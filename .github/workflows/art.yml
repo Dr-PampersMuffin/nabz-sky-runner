@@ -1,0 +1,73 @@
+name: Concept art
+
+# Generates the NABZ: SKY RUNNER concept art with OpenAI (tools/art/concept.py) on a cloud machine and saves the images
+# to the ci-reports branch under concept/run-N/. Run it from the Actions tab, or push a run/art-* branch.
+# Secrets used: OPENAI_API_KEY (and TRIPO_API_KEY / ELEVENLABS_API_KEY in later steps).
+on:
+  workflow_dispatch:
+    inputs:
+      names:
+        description: "Image names to make (blank = all missing)"
+        type: string
+        default: ""
+  push:
+    branches: ["run/art-*"]
+
+concurrency:
+  group: nabz-art
+  cancel-in-progress: false
+
+jobs:
+  concept:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check secrets are set (names only, never values)
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          TRIPO_API_KEY: ${{ secrets.TRIPO_API_KEY }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+        run: |
+          for n in OPENAI_API_KEY TRIPO_API_KEY ELEVENLABS_API_KEY NABIL_REF_A NABIL_REF_B; do
+            if [ -n "${!n}" ]; then echo "secret $n: set"; else echo "secret $n: MISSING"; fi
+          done | tee secrets-check.txt
+          [ -n "$OPENAI_API_KEY" ] || { echo "::error::OPENAI_API_KEY secret is missing"; exit 1; }
+      - name: Generate
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          NABIL_REF_A: ${{ secrets.NABIL_REF_A }}
+          NABIL_REF_B: ${{ secrets.NABIL_REF_B }}
+        run: |
+          pip install -q requests pillow
+          export NABZ_REF_DIR="$RUNNER_TEMP/ref"; mkdir -p "$NABZ_REF_DIR"
+          printf %s "$NABIL_REF_A" | base64 -d > "$NABZ_REF_DIR/nabil_ref_a.jpg"
+          printf %s "$NABIL_REF_B" | base64 -d > "$NABZ_REF_DIR/nabil_ref_b.jpg"
+          python3 tools/art/concept.py ${{ inputs.names }} 2>&1 | tee art-log.txt
+      - name: Save to ci-reports
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          n=${{ github.run_number }}
+          mkdir -p out/concept/run-$n
+          python3 - <<'EOF'
+          import glob, os
+          from PIL import Image
+          n = os.environ.get("GITHUB_RUN_NUMBER")
+          for p in glob.glob("art/concept/v1/*.png"):
+              Image.open(p).convert("RGB").save(f"out/concept/run-{n}/" + os.path.basename(p)[:-4] + ".jpg", quality=92)
+          EOF
+          cp art-log.txt secrets-check.txt out/concept/run-$n/ 2>/dev/null || true
+          git init -q r && cd r
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/$REPO.git"
+          git fetch -q origin ci-reports 2>/dev/null && git checkout -q -b ci-reports FETCH_HEAD || git checkout -q --orphan ci-reports
+          mkdir -p concept && cp -r ../out/concept/run-$n concept/
+          git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "concept art run $n"
+          git push -q origin ci-reports

@@ -1,0 +1,22 @@
+client/Library/
+client/Temp/
+client/Obj/
+client/Logs/
+client/UserSettings/
+client/Build/
+build/
+*.csproj
+*.sln
+.DS_Store
+node_modules/
+
+# CC0 assets fetched at build time (tools/art/fetch_cc0.py)
+client/Assets/DriftKuwait/Resources/DriftKuwait/Tex/pbr_*
+client/Assets/DriftKuwait/Resources/DriftKuwait/Tex/sky_hdri.*
+client/Assets/DriftKuwait/Resources/DriftKuwait/Tex/cc0_credits.txt*
+art/models/**/*.glb
+art/models/**/*.webp
+!art/models/**/preview.webp
+
+# hero reference photos live only in repo secrets
+art/ref/

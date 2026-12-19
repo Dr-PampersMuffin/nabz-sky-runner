@@ -1,0 +1,120 @@
+"""NABZ: SKY RUNNER concept art (OpenAI gpt-image-2), same pipeline as Khazna's concept_v2.py.
+
+Hero images are edits that use Nabil's reference photos (art/ref/), so the stylised hero keeps his real face and hair.
+Output: art/concept/v1/<name>.png. Existing files are skipped, so a re-run only makes what is missing.
+Usage: python3 tools/art/concept.py [name ...]
+Needs OPENAI_API_KEY in the environment (a repository secret in CI).
+"""
+import base64
+import concurrent.futures as cf
+import os
+import sys
+
+import requests
+
+K = os.environ["OPENAI_API_KEY"]
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+OUT = os.path.join(ROOT, "art/concept/v1")
+os.makedirs(OUT, exist_ok=True)
+# Nabil's reference photos are never stored in the repo: CI writes them from the NABIL_REF_A / NABIL_REF_B secrets
+# (base64 JPEG) into a temporary folder and passes it in NABZ_REF_DIR.
+REF_DIR = os.environ.get("NABZ_REF_DIR", os.path.join(ROOT, "art/ref"))
+REFS = [os.path.join(REF_DIR, n) for n in ("nabil_ref_a.jpg", "nabil_ref_b.jpg")]
+TURN = os.path.join(OUT, "01_nabz_turnaround.png")
+
+ORIGINAL = (" This is an original game with its own original world and characters: do not imitate any existing video game,"
+            " character, mascot, logo or level design. No checkered track surfaces, no spiky animal characters. No text,"
+            " no logos, no watermark.")
+LOOK = (" Nabz is an 11-year-old boy based on the reference photos: the same face, warm smile, light-olive skin and the same"
+        " big voluminous dark curly hair. Stylised premium 3D animated-feature look, appealing and recognisable, not photo-real."
+        " Outfit, identical in every image: a pearl-white athletic runner suit with thin antique-gold seams, a round glowing"
+        " gold Sky Core emblem on the chest, a long flowing coral-red wind scarf, navy fingerless gloves with thin teal light"
+        " lines, a navy wrist gauntlet with a small glowing screen on the left forearm, white high-top sneakers with glowing"
+        " teal soles, small teal visor goggles pushed up into his curls. Kid-friendly, modest, energetic.")
+
+# name: (uses_hero, reference, size, prompt)
+P = {
+ "01_nabz_turnaround": (True, "photos", "1536x1024",
+  "Character design turnaround sheet of NABZ, the hero of the VR game NABZ: SKY RUNNER. Front view, side view, back view and"
+  " three-quarter view in a neutral studio, standing in a confident ready-to-run pose, plus one small close-up of his face"
+  " grinning. Exactly the same proportions, outfit and hair in every view. Clean light-grey background, soft studio light."),
+ "02_sky_isles_panorama": (False, None, "1536x1024",
+  "First-person view from a VR headset: you stand at the start of a smooth pearl-white running track with glowing teal light"
+  " strips along both edges and bright gold chevron arrows pointing forward. The track sweeps out over the void and drops into"
+  " a giant loop, then corkscrews around a waterfall pouring off a floating island. Lush jungle islands float above a sparkling"
+  " turquoise sea, carved sandstone towers and arches on the islands, huge white clouds, a gigantic gold ring gate with a crown"
+  " shape on top hanging in the sky ahead. Bright sunny saturated colours, painterly stylised 3D, enormous sense of height and scale."),
+ "03_mega_coaster_drop": (True, "turn", "1536x1024",
+  "Dynamic action shot: Nabz racing down an almost vertical drop on the pearl-white track with teal edge lights and gold chevrons,"
+  " curls blown back, coral scarf streaming, huge grin, teal speed trails from his sneakers. Below him the track bends into a"
+  " gigantic loop over the sea and a double corkscrew wraps around a floating island with a waterfall. Motion blur, wind streaks,"
+  " sparkling cream teardrop-shaped gem collectibles in a spiral along the track. Stylised 3D game key art, dramatic low camera."),
+ "04_sky_dive_crown_gates": (True, "turn", "1536x1024",
+  "Nabz free-falling and gliding through a chain of giant gold ring gates topped with crown shapes, each gate the size of a house,"
+  " high above a sea of clouds with floating jungle islands below. Arms spread, coral scarf flowing, teal light trails behind him,"
+  " sunbeams through clouds. Feeling of pure speed and freedom. Stylised 3D game key art."),
+ "05_rail_rush": (True, "turn", "1536x1024",
+  "Nabz grinding on a glowing gold energy rail that spirals around an enormous ancient tree growing on a floating island,"
+  " sparks flying from his sneakers, two small rounded grey fog-coloured hover drones with coral eye lights chasing him."
+  " Other rails branch off to different islands. Bright daylight, stylised 3D action game shot."),
+ "06_thornback_boss": (False, None, "1536x1024",
+  "Creature design sheet for THORNBACK, the first boss: a giant ancient tortoise-like guardian made of mossy sandstone and brass"
+  " machinery, shell of overgrown stone plates with three glowing teal energy nodes, wisps of grey fog leaking from its joints,"
+  " heavy and powerful but kid-friendly, not gory or terrifying. Front, side, three-quarter views and a rolling charge pose."
+  " Jungle island arena background, stylised 3D."),
+ "07_zuzu_and_drones": (False, None, "1536x1024",
+  "Prop and character sheet: ZUZU, a small friendly pearl-shaped flying helper drone, glossy white with a thin gold band and one"
+  " round teal eye light, tiny thruster glow underneath, cute and expressive, several poses. Also two enemy SCOUT DRONES:"
+  " rounded toy-like hovering robots in grey fog colours with a single coral eye light. Clean light background, stylised 3D."),
+ "08_collectibles_gates": (False, None, "1536x1024",
+  "Game asset sheet: SKY PEARL (glowing cream teardrop gem with an antique-gold rim, the main collectible, shown single, in a"
+  " spiral cluster and in a sparkle pickup burst), STAR CORE (coral five-point star crystal with inner glow), SKY KEY (teal glowing"
+  " key), CROWN GATE (giant gold ring gate with a crown shape on top and a soft energy film inside), BOOST PAD (pearl track"
+  " section with pulsing gold chevrons). Clean dark navy background, premium stylised 3D game assets."),
+ "09_vr_first_person_hud": (False, None, "1536x1024",
+  "What the player sees inside a VR headset in NABZ: SKY RUNNER, first person. The player's own hands in navy fingerless gloves"
+  " with teal light lines are visible at the bottom; the left wrist wears a navy gauntlet with a small glowing screen showing a"
+  " gem count. Ahead, the pearl-white track with teal edges and gold chevrons rushes toward a giant gold crown gate, floating"
+  " jungle islands and sea below, a coral targeting diamond locked onto a small grey drone. Clean, uncluttered, immersive."),
+ "10_key_art_poster": (True, "turn", "1024x1536",
+  "Vertical store key art poster for NABZ: SKY RUNNER. Nabz leaping toward the viewer off the end of a pearl-white track, arms"
+  " wide, big grin, curls and coral scarf flying, a giant gold crown gate behind him, floating jungle islands, a huge loop of track"
+  " curling through the sky, sea and clouds far below. Leave clean empty sky at the top third for the logo. Stylised 3D, epic."),
+}
+
+
+def run(name):
+    hero, ref, size, prompt = P[name]
+    out = os.path.join(OUT, name + ".png")
+    if os.path.exists(out):
+        return name, "exists"
+    full = prompt + (LOOK if hero else "") + ORIGINAL
+    H = {"Authorization": "Bearer " + K}
+    if hero:
+        paths = REFS if ref == "photos" or not os.path.exists(TURN) else [TURN] + REFS[:1]
+        files = [("image[]", (os.path.basename(p), open(p, "rb"), "image/jpeg" if p.endswith(".jpg") else "image/png")) for p in paths]
+        r = requests.post("https://api.openai.com/v1/images/edits", headers=H, timeout=900,
+                          data={"model": "gpt-image-2", "prompt": full, "size": size, "quality": "high", "n": "1"},
+                          files=files)
+        for _, (_, fh, _) in files:
+            fh.close()
+    else:
+        r = requests.post("https://api.openai.com/v1/images/generations", headers=H, timeout=900,
+                          json={"model": "gpt-image-2", "prompt": full, "size": size, "quality": "high", "n": 1})
+    if r.status_code != 200:
+        return name, f"{r.status_code} {r.text[:300]}"
+    with open(out, "wb") as f:
+        f.write(base64.b64decode(r.json()["data"][0]["b64_json"]))
+    return name, "ok"
+
+
+if __name__ == "__main__":
+    names = sys.argv[1:] or list(P)
+    # The turnaround first: the other hero shots use it as their reference so Nabz looks the same everywhere.
+    first = [n for n in names if n == "01_nabz_turnaround"]
+    rest = [n for n in names if n != "01_nabz_turnaround"]
+    for n in first:
+        print(*run(n), flush=True)
+    with cf.ThreadPoolExecutor(4) as ex:
+        for n, st in ex.map(run, rest):
+            print(n, st, flush=True)
