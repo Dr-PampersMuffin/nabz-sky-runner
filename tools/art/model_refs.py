@@ -46,6 +46,18 @@ A = {
                   "One Star Core from the sheet: coral five-point star crystal with an inner glow, standing upright."),
     "sky_key": ("08_collectibles_gates.jpg",
                 "One Sky Key from the sheet: teal glowing ornate key, standing upright."),
+    "floating_island": ("02_sky_isles_panorama.jpg",
+                        "One floating island from the panorama: grassy jungle top with a few palms, layered red-sandstone"
+                        " cliffs tapering to a rocky point underneath, small waterfall pouring off one edge, seen from the side."),
+    "sandstone_tower": ("02_sky_isles_panorama.jpg",
+                        "One carved sandstone tower from the panorama: round ancient tower with arched windows, a teal-tiled"
+                        " dome with a small gold spire, ivy on the stone, standing on a square base."),
+    "palm_tree": ("02_sky_isles_panorama.jpg",
+                  "One tropical palm tree as on the islands: curved trunk, lush bright-green fronds, coconuts, on a small"
+                  " grass tuft."),
+    "jungle_tree": ("05_rail_rush.jpg",
+                    "One big rounded jungle tree as on the floating islands: thick twisting trunk, dense bright-green"
+                    " canopy, a few hanging vines, on a small grass tuft."),
 }
 
 

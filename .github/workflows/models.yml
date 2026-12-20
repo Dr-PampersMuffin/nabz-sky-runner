@@ -38,14 +38,14 @@ jobs:
         run: |
           pip install -q requests pillow
           set -o pipefail
-          list="${ASSETS:-nabz zuzu scout_drone thornback crown_gate sky_pearl star_core sky_key}"
+          list="$ASSETS"; [ -z "$list" ] && [ -f tools/art/next_models.txt ] && list=$(cat tools/art/next_models.txt)
           # recover models from finished Tripo tasks first (free), then make only what is still missing
           [ -f tools/art/recover_tasks.txt ] && python3 tools/art/tripo_fetch.py $(cat tools/art/recover_tasks.txt) 2>&1 | tee -a models-log.txt || true
           python3 tools/art/model_refs.py $list 2>&1 | tee -a models-log.txt
           echo "Tripo credits before: $(python3 tools/art/tripo.py balance)" | tee -a models-log.txt
           # faces: hero and boss detailed, props light (Quest 3 budget)
           for a in $list; do
-            case $a in nabz|thornback) f=30000;; zuzu|scout_drone|crown_gate) f=8000;; *) f=2500;; esac
+            case $a in nabz|thornback|floating_island) f=30000;; sandstone_tower|jungle_tree|palm_tree) f=12000;; zuzu|scout_drone|crown_gate) f=8000;; *) f=2500;; esac
             [ -f "art/model_refs/$a.png" ] || { echo "$a: no reference"; continue; }
             ls art/models/$a/*.glb >/dev/null 2>&1 && { echo "$a: model exists"; continue; }
             [ "$(python3 tools/art/tripo.py balance | tr -dc 0-9)" -ge 40 ] || { echo "$a: skipped, not enough Tripo credits"; continue; }
