@@ -194,7 +194,7 @@ public static class BuildScript
         EditorUserBuildSettings.buildAppBundle = false;
 
         // signing: the permanent Nabz key (store updates must always be signed with the same key)
-        string ks = Environment.GetEnvironmentVariable("NABZ_KEYSTORE_PATH");
+        string ks = Arg("-keystorePath", Environment.GetEnvironmentVariable("NABZ_KEYSTORE_PATH") ?? "");
         string pass = Arg("-keystorePass", "");
         if (!string.IsNullOrEmpty(ks) && File.Exists(ks) && pass.Length > 0)
         {

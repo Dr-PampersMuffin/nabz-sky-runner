@@ -76,7 +76,7 @@ jobs:
           targetPlatform: Android
           buildName: nabz
           buildMethod: BuildScript.BuildQuest
-          customParameters: -versionCode ${{ github.run_number }} -appVersion 0.1.${{ github.run_number }} -keystorePass ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          customParameters: -versionCode ${{ github.run_number }} -appVersion 0.1.${{ github.run_number }} -keystorePath /github/workspace/client/nabz.keystore -keystorePass ${{ secrets.ANDROID_KEYSTORE_PASS }}
           allowDirtyBuild: true
 
       - name: Find APK
