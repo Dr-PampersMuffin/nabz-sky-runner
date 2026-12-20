@@ -1,0 +1,74 @@
+"""Single-object reference images for Tripo (one clean object, 3/4 front view, plain background).
+
+Each image is an OpenAI edit of the approved concept art (art/concept/approved/), so the 3D models match what was approved.
+Output: art/model_refs/<asset>.png (existing files are skipped).
+Usage: python3 tools/art/model_refs.py [asset ...]
+"""
+import base64
+import concurrent.futures as cf
+import os
+import sys
+
+import requests
+
+K = os.environ["OPENAI_API_KEY"]
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+APPROVED = os.path.join(ROOT, "art/concept/approved")
+OUT = os.path.join(ROOT, "art/model_refs")
+os.makedirs(OUT, exist_ok=True)
+
+CLEAN = (" Single object only, centred, whole object in frame with margin, three-quarter front view, even soft studio"
+         " lighting, no shadows on the floor, plain light grey background, no text, no logo. Original design for the game"
+         " NABZ: SKY RUNNER; do not imitate any existing game character or prop.")
+
+# asset: (approved concept to follow, prompt)
+A = {
+    "nabz": ("01_nabz_turnaround.jpg",
+             "Full-body 3D character model reference of Nabz exactly as on the turnaround sheet: same face, big dark curls,"
+             " teal goggles on his hair, pearl-white suit with gold seams and gold chest core, coral scarf hanging down"
+             " (not flying), navy fingerless gloves, navy wrist gauntlet, white high-tops with teal soles. Standing in a"
+             " relaxed A-pose, arms 30 degrees away from the body, legs slightly apart, looking forward."),
+    "zuzu": ("07_zuzu_and_drones.jpg",
+             "Zuzu the pearl-shaped white helper drone with the thin gold band, small gold antenna and one round teal eye"
+             " light, exactly as in the sheet, neutral happy expression."),
+    "scout_drone": ("07_zuzu_and_drones.jpg",
+                    "One grey Scout Drone from the sheet: rounded toy-like hovering robot, single coral eye light, small"
+                    " side fins."),
+    "thornback": ("06_thornback_boss.jpg",
+                  "Thornback exactly as in the sheet: giant tortoise-like guardian of mossy sandstone and brass, three"
+                  " glowing teal nodes on the shell, standing on all four legs, head forward."),
+    "crown_gate": ("08_collectibles_gates.jpg",
+                   "The Crown Gate from the sheet: a big gold ring gate with a crown shape on top, seen from the front,"
+                   " standing upright, empty centre (no energy film)."),
+    "sky_pearl": ("08_collectibles_gates.jpg",
+                  "One Sky Pearl from the sheet: glowing cream teardrop gem with an antique-gold rim, standing upright."),
+    "star_core": ("08_collectibles_gates.jpg",
+                  "One Star Core from the sheet: coral five-point star crystal with an inner glow, standing upright."),
+    "sky_key": ("08_collectibles_gates.jpg",
+                "One Sky Key from the sheet: teal glowing ornate key, standing upright."),
+}
+
+
+def run(name):
+    src, prompt = A[name]
+    out = os.path.join(OUT, name + ".png")
+    if os.path.exists(out):
+        return name, "exists"
+    with open(os.path.join(APPROVED, src), "rb") as fh:
+        r = requests.post("https://api.openai.com/v1/images/edits",
+                          headers={"Authorization": "Bearer " + K}, timeout=900,
+                          data={"model": "gpt-image-2", "prompt": prompt + CLEAN, "size": "1024x1024",
+                                "quality": "high", "n": "1"},
+                          files=[("image[]", (src, fh, "image/jpeg"))])
+    if r.status_code != 200:
+        return name, f"{r.status_code} {r.text[:300]}"
+    with open(out, "wb") as f:
+        f.write(base64.b64decode(r.json()["data"][0]["b64_json"]))
+    return name, "ok"
+
+
+if __name__ == "__main__":
+    names = sys.argv[1:] or list(A)
+    with cf.ThreadPoolExecutor(4) as ex:
+        for n, st in ex.map(run, names):
+            print(n, st, flush=True)

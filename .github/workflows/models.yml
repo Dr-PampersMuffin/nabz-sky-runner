@@ -1,0 +1,62 @@
+name: 3D models
+
+# Approved concept art -> clean single-object references (OpenAI) -> 3D models (Tripo, PBR .glb).
+# The .glb files are committed to main under client/Assets/Nabz/Models/<asset>/ so Unity imports them;
+# reference images and a credits log go to art/models/. Run from the Actions tab or push a run/models-* branch.
+on:
+  workflow_dispatch:
+    inputs:
+      assets:
+        description: "Assets to make (blank = all)"
+        type: string
+        default: ""
+  push:
+    branches: ["run/models-*"]
+
+concurrency:
+  group: nabz-models
+  cancel-in-progress: false
+
+jobs:
+  models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: References and models
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          TRIPO_API_KEY: ${{ secrets.TRIPO_API_KEY }}
+          ASSETS: ${{ inputs.assets }}
+        run: |
+          pip install -q requests pillow
+          set -o pipefail
+          list="${ASSETS:-nabz zuzu scout_drone thornback crown_gate sky_pearl star_core sky_key}"
+          python3 tools/art/model_refs.py $list 2>&1 | tee -a models-log.txt
+          echo "Tripo credits before: $(python3 tools/art/tripo.py balance)" | tee -a models-log.txt
+          # faces: hero and boss detailed, props light (Quest 3 budget)
+          for a in $list; do
+            case $a in nabz|thornback) f=30000;; zuzu|scout_drone|crown_gate) f=8000;; *) f=2500;; esac
+            [ -f "art/model_refs/$a.png" ] || { echo "$a: no reference"; continue; }
+            ls art/models/$a/*.glb >/dev/null 2>&1 && { echo "$a: model exists"; continue; }
+            python3 tools/art/tripo.py model "$a" "art/model_refs/$a.png" --version v3.1-20260211 --faces $f 2>&1 | tee -a models-log.txt || echo "$a: FAILED" | tee -a models-log.txt
+          done
+          echo "Tripo credits after: $(python3 tools/art/tripo.py balance)" | tee -a models-log.txt
+      - name: Commit models
+        if: always()
+        run: |
+          for d in art/models/*/; do
+            a=$(basename "$d"); mkdir -p "client/Assets/Nabz/Models/$a"
+            for g in "$d"*.glb; do [ -f "$g" ] && cp "$g" "client/Assets/Nabz/Models/$a/"; done
+          done
+          mkdir -p art/models && cp models-log.txt art/models/ 2>/dev/null || true
+          git add art/model_refs art/models client/Assets/Nabz/Models 2>/dev/null || true
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "3D models (run ${{ github.run_number }})" || exit 0
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done
