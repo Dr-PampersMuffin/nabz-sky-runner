@@ -1,0 +1,14 @@
+nabz ok 13082032 bytes
+zuzu ok 9682620 bytes
+scout_drone ok 12871408 bytes
+thornback ok 23709016 bytes
+nabz ok
+zuzu ok
+scout_drone ok
+thornback ok
+crown_gate ok
+sky_pearl ok
+star_core ok
+sky_key ok
+Tripo credits before: balance: 35
+Tripo credits after: balance: 35
