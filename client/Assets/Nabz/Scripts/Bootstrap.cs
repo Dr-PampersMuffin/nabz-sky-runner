@@ -64,12 +64,27 @@ namespace Nabz
             rider.OnFinish = Finish;
             rider.FlightTarget = NextGate;
             zuzu = MakeZuzu();
+            TitleLogo();
 
             rider.PlaceOnTrack(0, 2f, 0f);
             rider.State = Rider.Mode.Intro;
             yield return null;
             XRSetup.FloorOrigin();
             Hud.Toast("NABZ: SKY RUNNER\n\nHold the RIGHT TRIGGER to run\nLeft stick: steer   A: jump\nY: comfort level", 9f);
+        }
+
+        /// The NABZ: SKY RUNNER logo floating in the sky ahead of the start ledge.
+        void TitleLogo()
+        {
+            var tex = Resources.Load<Texture2D>("NabzLogo");
+            if (tex == null) return;
+            var mat = Gfx.Fade(Color.white);
+            mat.SetTexture("_BaseMap", tex);
+            var q = Gfx.Prim(PrimitiveType.Quad, mat, null, Vector3.zero, new Vector3(18f, 18f * tex.height / tex.width, 1f));
+            q.name = "TitleLogo";
+            rider.Tracks[0].Eval(30f, out var p, out var f, out _);
+            q.transform.position = p + f * 22f + Vector3.up * 9f;
+            q.transform.rotation = Quaternion.LookRotation(f);
         }
 
         Transform MakeZuzu()

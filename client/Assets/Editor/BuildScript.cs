@@ -207,6 +207,8 @@ public static class BuildScript
         PlayerSettings.colorSpace = ColorSpace.Linear;
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
         PlayerSettings.SplashScreen.show = false;
+        var icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Nabz/Resources/NabzIcon.png");
+        if (icon != null) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
         PlayerSettings.Android.forceInternetPermission = false;
         EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC;
         EditorUserBuildSettings.buildAppBundle = false;
