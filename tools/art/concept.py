@@ -82,6 +82,22 @@ P = {
   " curling through the sky, sea and clouds far below. Leave clean empty sky at the top third for the logo. Stylised 3D, epic."),
 }
 
+LOGO = ' Premium AAA video game logo, glossy and high-end, rendered like polished metal and crystal with studio lighting, crisp bevelled edges, subtle sparkle highlights, perfectly legible from far away, centred, isolated on a transparent background, no other text, no characters, no mascot. Completely original logo design: do not imitate any existing game logo, no winged banner, no blue-and-yellow badge, no ring around the name.'
+P.update({
+ "11_logo_a_crown_wind": (False, None, "1536x1024",
+  "Logo reading exactly NABZ on the first line in huge chunky italic letters of polished antique gold with a pearl-white inner bevel,"
+  " a long coral-red wind ribbon sweeping through and behind the letters, a small gold crown sitting on the Z, teal speed streaks"
+  " trailing to the left; second line, smaller, SKY RUNNER in clean pearl-white italic capitals on a slim deep-navy plate with gold trim." + LOGO),
+ "12_logo_b_sky_gem": (False, None, "1536x1024",
+  "Logo reading exactly NABZ in bold forward-leaning letters made of glowing pearl-white crystal outlined in thick antique gold,"
+  " the A shaped like a launch ramp with a teal comet trail shooting off it, the dot-free letters catching sunlight; under it SKY RUNNER"
+  " in coral-red chrome italic capitals with a thin gold underline that becomes a speed line." + LOGO),
+ "13_logo_c_loop": (False, None, "1536x1024",
+  "Logo reading exactly NABZ in heavy dynamic gold-chrome letters with deep-navy outline and coral inner glow, a pearl-white track"
+  " ribbon with tiny gold chevrons looping once around the word like a roller coaster loop, a sparkling teardrop gem as an accent;"
+  " SKY RUNNER underneath in wide-spaced teal-and-white metallic italic capitals." + LOGO),
+})
+
 
 def run(name):
     hero, ref, size, prompt = P[name]
@@ -100,7 +116,8 @@ def run(name):
             fh.close()
     else:
         r = requests.post("https://api.openai.com/v1/images/generations", headers=H, timeout=900,
-                          json={"model": "gpt-image-2", "prompt": full, "size": size, "quality": "high", "n": 1})
+                          json={"model": "gpt-image-2", "prompt": full, "size": size, "quality": "high", "n": 1,
+                                **({"background": "transparent", "output_format": "png"} if "logo" in name else {})})
     if r.status_code != 200:
         return name, f"{r.status_code} {r.text[:300]}"
     with open(out, "wb") as f:

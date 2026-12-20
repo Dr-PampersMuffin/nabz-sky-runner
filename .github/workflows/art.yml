@@ -48,7 +48,8 @@ jobs:
           export NABZ_REF_DIR="$RUNNER_TEMP/ref"; mkdir -p "$NABZ_REF_DIR"
           printf %s "$NABIL_REF_A" | base64 -d > "$NABZ_REF_DIR/nabil_ref_a.jpg"
           printf %s "$NABIL_REF_B" | base64 -d > "$NABZ_REF_DIR/nabil_ref_b.jpg"
-          python3 tools/art/concept.py ${{ inputs.names }} 2>&1 | tee art-log.txt
+          names="${{ inputs.names }}"; [ -z "$names" ] && [ -f tools/art/next_art.txt ] && names=$(cat tools/art/next_art.txt)
+          python3 tools/art/concept.py $names 2>&1 | tee art-log.txt
       - name: Save to ci-reports
         if: always()
         env:
@@ -62,7 +63,10 @@ jobs:
           from PIL import Image
           n = os.environ.get("GITHUB_RUN_NUMBER")
           for p in glob.glob("art/concept/v1/*.png"):
-              Image.open(p).convert("RGB").save(f"out/concept/run-{n}/" + os.path.basename(p)[:-4] + ".jpg", quality=92)
+              b = os.path.basename(p)[:-4]
+              im = Image.open(p)
+              if "logo" in b: im.save(f"out/concept/run-{n}/{b}.png")
+              else: im.convert("RGB").save(f"out/concept/run-{n}/{b}.jpg", quality=92)
           EOF
           cp art-log.txt secrets-check.txt out/concept/run-$n/ 2>/dev/null || true
           git init -q r && cd r
