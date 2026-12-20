@@ -1,0 +1,3 @@
+11_logo_a_crown_wind ok
+12_logo_b_sky_gem ok
+13_logo_c_loop ok
