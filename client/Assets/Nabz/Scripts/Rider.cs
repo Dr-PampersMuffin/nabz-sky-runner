@@ -1,0 +1,259 @@
+using UnityEngine;
+using UnityEngine.InputSystem.XR;
+
+namespace Nabz
+{
+    public enum Comfort { Breeze, Rush, Storm }
+
+    /// The player: XR rig that rides the Pearl Track and flies between tracks.
+    /// Physics is coaster-style: gravity pulls you down drops and slows you up hills, crests hold you for a beat,
+    /// airtime hills lift you off the deck. Your real head is never rotated by the game: the rig yaws (and, in
+    /// Rush/Storm, pitches or fully rolls) while head tracking stays yours.
+    public class Rider : MonoBehaviour
+    {
+        public enum Mode { Intro, Track, Fly, Done }
+
+        public Mode State = Mode.Intro;
+        public Comfort ComfortLevel = Comfort.Breeze;
+        public TrackPath Path;
+        public TrackPath[] Tracks;
+        public int TrackIndex;
+        public float S, Speed, Lat, JumpH;
+        public Vector3 Velocity;          // flight
+        public Transform Head, LeftHand, RightHand;
+        public Vector3 BodyCentre => transform.position + transform.up * 1.1f;
+        public System.Func<Vector3> FlightTarget;   // steering assist (next Crown Gate / landing)
+        public System.Action OnFinish;
+        public float Overdrive;           // 0..1 meter, filled by Star Cores and gates
+
+        float jumpV, yaw, pitch, airLift, slowMo;
+        bool sliding;
+        Vector3 lastFwd = Vector3.forward;
+        int crestIx;
+
+        const float G = 9.81f;
+        public float MaxSpeed => ComfortLevel == Comfort.Breeze ? 30f : ComfortLevel == Comfort.Rush ? 42f : 55f;
+
+        public static Rider Create()
+        {
+            var rig = new GameObject("Rider");
+            var r = rig.AddComponent<Rider>();
+            var offset = new GameObject("CameraOffset").transform;
+            offset.SetParent(rig.transform, false);
+
+            var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
+            camGo.transform.SetParent(offset, false);
+            var cam = camGo.AddComponent<Camera>();
+            cam.nearClipPlane = 0.05f; cam.farClipPlane = 4000f;
+            cam.clearFlags = CameraClearFlags.Skybox;
+            camGo.AddComponent<AudioListener>();
+            var tpd = camGo.AddComponent<TrackedPoseDriver>();
+            tpd.positionInput = new UnityEngine.InputSystem.InputActionProperty(new UnityEngine.InputSystem.InputAction(binding: "<XRHMD>/centerEyePosition"));
+            tpd.rotationInput = new UnityEngine.InputSystem.InputActionProperty(new UnityEngine.InputSystem.InputAction(binding: "<XRHMD>/centerEyeRotation"));
+            if (!XRSetup.Active) camGo.transform.localPosition = new Vector3(0f, 1.6f, 0f);
+            r.Head = camGo.transform;
+
+            r.LeftHand = Hand(offset, "LeftHand", "{LeftHand}", true);
+            r.RightHand = Hand(offset, "RightHand", "{RightHand}", false);
+            return r;
+        }
+
+        static Transform Hand(Transform parent, string name, string usage, bool left)
+        {
+            var g = new GameObject(name);
+            g.transform.SetParent(parent, false);
+            var tpd = g.AddComponent<TrackedPoseDriver>();
+            tpd.positionInput = new UnityEngine.InputSystem.InputActionProperty(new UnityEngine.InputSystem.InputAction(binding: $"<XRController>{usage}/devicePosition"));
+            tpd.rotationInput = new UnityEngine.InputSystem.InputActionProperty(new UnityEngine.InputSystem.InputAction(binding: $"<XRController>{usage}/deviceRotation"));
+            if (!XRSetup.Active) g.transform.localPosition = new Vector3(left ? -0.25f : 0.25f, 1.1f, 0.35f);
+            // stand-in glove: navy palm with a teal light line (Tripo hands replace this)
+            var glove = Gfx.Prim(PrimitiveType.Cube, Gfx.Solid(Gfx.Navy, 0.35f), g.transform, new Vector3(0f, -0.01f, -0.03f), new Vector3(0.085f, 0.03f, 0.11f));
+            Gfx.Prim(PrimitiveType.Cube, Gfx.Glow(Gfx.Teal), glove.transform, new Vector3(0f, 0.55f, 0f), new Vector3(0.12f, 0.1f, 0.9f));
+            Gfx.Prim(PrimitiveType.Cylinder, Gfx.Solid(Gfx.Navy, 0.5f, 0.3f), g.transform, new Vector3(0f, -0.01f, -0.12f), new Vector3(0.07f, 0.045f, 0.07f)).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            return g.transform;
+        }
+
+        public void PlaceOnTrack(int index, float s, float speed)
+        {
+            TrackIndex = index; Path = Tracks[index]; S = s; Speed = speed; JumpH = 0f; jumpV = 0f; Lat = 0f;
+            State = Mode.Track; crestIx = 0;
+            while (crestIx < Path.Crests.Count && Path.Crests[crestIx] < S) crestIx++;
+            Path.Eval(S, out var p, out var f, out _);
+            yaw = Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg;
+            transform.SetPositionAndRotation(p, Quaternion.Euler(0f, yaw, 0f));
+        }
+
+        void Update()
+        {
+            float dt = Time.unscaledDeltaTime;
+            if (slowMo > 0f) { slowMo -= dt; Time.timeScale = Mathf.Lerp(1f, 0.45f, Mathf.Clamp01(slowMo / 0.6f)); }
+            else Time.timeScale = 1f;
+            dt *= Time.timeScale;
+
+            if (NabzInput.Comfort)
+            {
+                ComfortLevel = (Comfort)(((int)ComfortLevel + 1) % 3);
+                Hud.Toast("Comfort: " + ComfortLevel + (ComfortLevel == Comfort.Breeze ? "  (gentle)" : ComfortLevel == Comfort.Rush ? "  (full speed)" : "  (everything, VR veterans)"));
+            }
+
+            switch (State)
+            {
+                case Mode.Track: TrackUpdate(dt); break;
+                case Mode.Fly: FlyUpdate(dt); break;
+            }
+        }
+
+        void TrackUpdate(float dt)
+        {
+            Path.Eval(S, out var p, out var f, out var u);
+
+            // coaster physics: gravity along the slope, rolling friction and air drag
+            Speed += -G * f.y * dt;
+            Speed -= (0.02f * Speed * Speed * 0.05f + 0.3f) * dt;
+            float run = NabzInput.Run;
+            float od = NabzInput.Overdrive && Overdrive > 0.05f ? 1f : 0f;
+            if (od > 0f) Overdrive = Mathf.Max(0f, Overdrive - dt * 0.25f);
+            Speed += (run * 9f + od * 18f) * dt;
+
+            float cap = MaxSpeed + od * 10f;
+            float minS = 8f;
+            foreach (var z in Path.Zones)
+                if (S >= z.x && S <= z.y) { minS = z.z; cap = Mathf.Min(cap, z.w); }
+            foreach (var b in Path.Boosts)
+                if (S >= b.x && S <= b.y) { Speed += b.z * dt; cap = Mathf.Max(cap, MaxSpeed + 12f); NabzInput.Rumble(0.35f, 0.05f); }
+            Speed = Mathf.Clamp(Speed, minS, cap);
+
+            // steer across the deck; slide crouches
+            Lat = Mathf.Clamp(Lat + NabzInput.Steer.x * 7f * dt, -TrackMesh.HalfWidth + 0.7f, TrackMesh.HalfWidth - 0.7f);
+            sliding = NabzInput.Slide;
+
+            // jump / airtime float
+            if (NabzInput.Jump && JumpH <= 0.01f) { jumpV = 7.5f; Sfx.Play(Sfx.Whoosh, 0.6f, 1.3f); NabzInput.Rumble(0.3f, 0.08f); }
+            if (crestIx < Path.Crests.Count && S >= Path.Crests[crestIx] - 4f)
+            {
+                // airtime: at a fast crest your body floats up off the deck for a moment
+                if (Speed > 16f) { jumpV = Mathf.Max(jumpV, 2.2f + Speed * 0.06f); airLift = 0.8f; NabzInput.Rumble(0.6f, 0.25f); Sfx.Play(Sfx.Whoosh, 0.9f, 0.8f); }
+                crestIx++;
+            }
+            jumpV -= G * 1.6f * dt;
+            JumpH = Mathf.Max(0f, JumpH + jumpV * dt);
+            if (JumpH <= 0f) jumpV = 0f;
+            airLift = Mathf.Max(0f, airLift - dt);
+
+            S += Speed * dt;
+            Sfx.Speed = Speed / 55f;
+
+            // drop rumble: steep descent shakes the controllers
+            if (f.y < -0.55f) NabzInput.Rumble(Mathf.InverseLerp(-0.55f, -0.95f, f.y) * 0.5f, dt * 1.5f);
+
+            if (S >= Path.Length)
+            {
+                if (Path.EndsInLaunch)
+                {
+                    Velocity = f * Mathf.Max(Speed, 30f) + Vector3.up * 9f;
+                    State = Mode.Fly;
+                    slowMo = 1.1f;                          // the launch apex hangs for a moment
+                    Sfx.Play(Sfx.Whoosh, 1f, 0.6f);
+                    NabzInput.Rumble(1f, 0.3f);
+                    Hud.Toast("FLY!  Lean the left stick to steer, pull back to dive");
+                    return;
+                }
+                State = Mode.Done;
+                Speed = 0f;
+                OnFinish?.Invoke();
+                return;
+            }
+
+            Vector3 r = Vector3.Cross(u, f).normalized;
+            Vector3 body = p + r * Lat + u * (JumpH + (sliding ? -0.5f : 0f));
+            Pose(body, f, u, dt);
+        }
+
+        void FlyUpdate(float dt)
+        {
+            Vector2 st = NabzInput.Steer;
+            Vector3 flat = new Vector3(Velocity.x, 0f, Velocity.z);
+            float hs = flat.magnitude;
+            // turn
+            float turn = st.x * 55f;
+            if (FlightTarget != null && ComfortLevel != Comfort.Storm)
+            {
+                // gentle assist toward the next gate so nobody gets lost in the sky
+                Vector3 to = FlightTarget() - transform.position; to.y = 0f;
+                float ang = Vector3.SignedAngle(flat, to, Vector3.up);
+                turn += Mathf.Clamp(ang, -40f, 40f) * (ComfortLevel == Comfort.Breeze ? 1.2f : 0.5f);
+            }
+            flat = Quaternion.AngleAxis(turn * dt, Vector3.up) * flat;
+            // glide: lift holds you up, stick back (down) dives and gains speed, stick forward climbs a little
+            float dive = Mathf.Clamp01(-st.y), climb = Mathf.Clamp01(st.y);
+            float vy = Velocity.y;
+            vy += (-G * (0.45f + dive * 1.1f) + climb * 4f) * dt;
+            vy = Mathf.Max(vy, -28f);
+            hs += (dive * 6f - climb * 3f - 0.4f + NabzInput.Run * 3f) * dt;
+            hs = Mathf.Clamp(hs, 14f, MaxSpeed + 10f);
+            if (flat.sqrMagnitude < 1e-4f) flat = transform.forward;
+            Velocity = flat.normalized * hs + Vector3.up * vy;
+            Sfx.Speed = Velocity.magnitude / 55f;
+
+            Vector3 pos = transform.position + Velocity * dt;
+
+            // land on the next track when close to its start
+            int next = TrackIndex + 1;
+            if (next < Tracks.Length)
+            {
+                var land = Tracks[next];
+                float s = land.Nearest(pos);
+                land.Eval(s, out var lp, out _, out var lu);
+                if (s < 60f && (pos - lp).sqrMagnitude < 9f * 9f && Vector3.Dot(pos - lp, lu) < 2.5f)
+                {
+                    PlaceOnTrack(next, s, Mathf.Clamp(Velocity.magnitude, 18f, MaxSpeed));
+                    NabzInput.Rumble(0.8f, 0.2f);
+                    Sfx.Play(Sfx.Land, 1f, 1f);
+                    Hud.Toast("Nice landing!");
+                    return;
+                }
+                // missed: never fall forever, the wind carries you back to the landing track
+                if (pos.y < lp.y - 25f || pos.y < 3f)
+                {
+                    PlaceOnTrack(next, 0f, 20f);
+                    Hud.Toast("Zuzu caught you!");
+                    return;
+                }
+            }
+            Pose(pos, Velocity.normalized, Vector3.up, dt);
+        }
+
+        /// Applies the comfort rule: which parts of the track's rotation reach your body.
+        void Pose(Vector3 body, Vector3 fwd, Vector3 up, float dt)
+        {
+            Vector3 flat = new Vector3(fwd.x, 0f, fwd.z);
+            // keep heading locked while the track is vertical or upside down (no sudden 180 flips in loops)
+            if (flat.sqrMagnitude > 0.04f && up.y > 0.35f) lastFwd = flat.normalized;
+            yaw = Mathf.Atan2(lastFwd.x, lastFwd.z) * Mathf.Rad2Deg;
+            Quaternion target;
+            switch (ComfortLevel)
+            {
+                case Comfort.Storm:
+                    target = Quaternion.LookRotation(fwd, up);
+                    break;
+                case Comfort.Rush:
+                    pitch = Mathf.Clamp(-Mathf.Asin(Mathf.Clamp(fwd.y, -1f, 1f)) * Mathf.Rad2Deg, -30f, 30f);
+                    if (up.y < 0.35f) pitch = 0f;
+                    target = Quaternion.Euler(pitch, yaw, 0f);
+                    break;
+                default:
+                    target = Quaternion.Euler(0f, yaw, 0f);
+                    break;
+            }
+            float k = 1f - Mathf.Exp(-(ComfortLevel == Comfort.Storm ? 14f : 8f) * dt);
+            transform.SetPositionAndRotation(body, Quaternion.Slerp(transform.rotation, target, k));
+        }
+
+        public void SpeedKick(float add, float overdrive)
+        {
+            if (State == Mode.Fly) Velocity += Velocity.normalized * add;
+            else Speed += add;
+            Overdrive = Mathf.Clamp01(Overdrive + overdrive);
+        }
+    }
+}

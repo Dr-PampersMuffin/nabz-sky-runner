@@ -20,3 +20,10 @@ art/models/**/*.webp
 
 # hero reference photos live only in repo secrets
 art/ref/
+client/Library/
+client/Temp/
+client/Logs/
+client/UserSettings/
+client/obj/
+build/
+*.keystore

@@ -1,0 +1,133 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.XR;
+
+namespace Nabz
+{
+    public static class XRSetup
+    {
+        public static bool Active
+        {
+            get
+            {
+                var list = new List<XRDisplaySubsystem>();
+                SubsystemManager.GetSubsystems(list);
+                foreach (var d in list) if (d.running) return true;
+                return false;
+            }
+        }
+
+        /// Floor-level tracking so your real height is your height in the game, seated or standing.
+        public static void FloorOrigin()
+        {
+            var list = new List<XRInputSubsystem>();
+            SubsystemManager.GetSubsystems(list);
+            foreach (var s in list) s.TrySetTrackingOriginMode(TrackingOriginModeFlags.Floor);
+        }
+    }
+
+    /// NABZ: SKY RUNNER. Builds World 1 at start-up and runs the ride: intro on the start ledge, the coaster,
+    /// the sky dive, the landing track and the Sky Crown finish, then ride again.
+    public class Bootstrap : MonoBehaviour
+    {
+        Rider rider;
+        Pickups pickups;
+        Drones drones;
+        Transform zuzu;
+        Vector3 crown;
+        float clock;
+        bool timing;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot()
+        {
+            if (FindAnyObjectByType<Bootstrap>() != null) return;
+            new GameObject("Nabz").AddComponent<Bootstrap>();
+        }
+
+        IEnumerator Start()
+        {
+            Application.targetFrameRate = 90;
+            QualitySettings.vSyncCount = 0;
+            NabzInput.Init();
+            XRSetup.FloorOrigin();
+
+            var world = new GameObject("World").transform;
+            World1.Sky(world);
+            rider = Rider.Create();
+            Sfx.Create(rider.Head);
+            Hud.Create(rider);
+            pickups = Pickups.Create(rider);
+            drones = Drones.Create(rider);
+            rider.Tracks = World1.Build(world, pickups, drones, out crown);
+            rider.OnFinish = Finish;
+            rider.FlightTarget = NextGate;
+            zuzu = MakeZuzu();
+
+            rider.PlaceOnTrack(0, 2f, 0f);
+            rider.State = Rider.Mode.Intro;
+            yield return null;
+            XRSetup.FloorOrigin();
+            Hud.Toast("NABZ: SKY RUNNER\n\nHold the RIGHT TRIGGER to run\nLeft stick: steer   A: jump\nY: comfort level", 9f);
+        }
+
+        Transform MakeZuzu()
+        {
+            // stand-in for the Tripo model: pearl body, gold band, teal eye
+            var g = new GameObject("Zuzu").transform;
+            Gfx.Prim(PrimitiveType.Sphere, Gfx.Solid(Gfx.Pearl, 0.9f, 0.1f), g, Vector3.zero, new Vector3(0.5f, 0.6f, 0.5f));
+            Gfx.MeshObj("Band", Gfx.Torus(0.25f, 0.025f, 24, 6), Gfx.Solid(Gfx.Gold, 0.8f, 1f), g).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            Gfx.Prim(PrimitiveType.Sphere, Gfx.Glow(Gfx.Teal), g, new Vector3(0f, 0.08f, 0.21f), Vector3.one * 0.15f);
+            return g;
+        }
+
+        Vector3 NextGate()
+        {
+            foreach (var gt in pickups.Gates)
+                if (!gt.Passed && Vector3.Dot(gt.transform.position - rider.transform.position, rider.Velocity) > 0f)
+                    return gt.transform.position;
+            var land = rider.Tracks[Mathf.Min(rider.TrackIndex + 1, rider.Tracks.Length - 1)];
+            return land.PosAt(10f);
+        }
+
+        void Update()
+        {
+            if (rider.State == Rider.Mode.Intro && NabzInput.Run > 0.3f)
+            {
+                rider.State = Rider.Mode.Track;
+                rider.Speed = 6f;
+                timing = true; clock = 0f;
+                Hud.Toast("GO!", 1.5f);
+            }
+            if (timing) clock += Time.deltaTime;
+
+            if (rider.State == Rider.Mode.Done && NabzInput.Continue && clock > 0f && Time.time > doneAt + 2f)
+            {
+                pickups.ResetAll(); drones.ResetAll();
+                Hud.Pearls = 0;
+                rider.PlaceOnTrack(0, 2f, 0f);
+                rider.State = Rider.Mode.Intro;
+                Hud.Toast("Hold the RIGHT TRIGGER to ride again", 5f);
+            }
+
+            // Zuzu flies just ahead and to the left of you, bobbing, always looking back at you
+            Vector3 want = rider.transform.position + rider.transform.forward * 4f - rider.transform.right * 1.6f + Vector3.up * 2.2f
+                         + Vector3.up * Mathf.Sin(Time.time * 2.4f) * 0.15f;
+            zuzu.position = Vector3.Lerp(zuzu.position, want, 1f - Mathf.Exp(-6f * Time.deltaTime));
+            zuzu.rotation = Quaternion.LookRotation(rider.Head.position - zuzu.position);
+        }
+
+        float doneAt;
+
+        void Finish()
+        {
+            timing = false; doneAt = Time.time;
+            Sfx.Play(Sfx.Bell, 1f, 0.8f);
+            Sfx.Play(Sfx.Bell, 0.8f, 1.2f);
+            NabzInput.Rumble(1f, 0.6f);
+            int secs = Mathf.RoundToInt(clock);
+            Hud.Toast($"SKY CROWN LIT!\n\n{Hud.Pearls} pearls   {secs / 60}:{secs % 60:00}\n\nPress A to ride again", 600f);
+        }
+    }
+}

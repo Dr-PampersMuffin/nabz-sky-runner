@@ -1,0 +1,187 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Nabz
+{
+    /// Materials, procedural textures and meshes. Everything is built at runtime until the Tripo models replace the
+    /// stand-ins. Shaders ship through the keeper materials made by BuildScript.
+    public static class Gfx
+    {
+        public static readonly Color Pearl = new Color(0.97f, 0.96f, 0.93f);
+        public static readonly Color Gold = new Color(0.95f, 0.70f, 0.24f);
+        public static readonly Color Coral = new Color(1f, 0.42f, 0.29f);
+        public static readonly Color Teal = new Color(0.36f, 0.89f, 0.94f);
+        public static readonly Color Navy = new Color(0.055f, 0.165f, 0.28f);
+
+        static Shader lit, unlit, particles;
+        static readonly Dictionary<string, Material> cache = new Dictionary<string, Material>();
+
+        static Shader Lit => lit ??= Shader.Find("Universal Render Pipeline/Lit");
+        static Shader Unlit => unlit ??= Shader.Find("Universal Render Pipeline/Unlit");
+        static Shader Particles => particles ??= Shader.Find("Universal Render Pipeline/Particles/Unlit");
+
+        public static Material Solid(Color c, float smooth = 0.4f, float metal = 0f, Color? emission = null)
+        {
+            string key = $"s{c}{smooth}{metal}{emission}";
+            if (cache.TryGetValue(key, out var m)) return m;
+            m = new Material(Lit) { enableInstancing = true };
+            m.SetColor("_BaseColor", c);
+            m.SetFloat("_Smoothness", smooth);
+            m.SetFloat("_Metallic", metal);
+            if (emission.HasValue)
+            {
+                m.EnableKeyword("_EMISSION");
+                m.SetColor("_EmissionColor", emission.Value);
+                m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            }
+            cache[key] = m;
+            return m;
+        }
+
+        public static Material Glow(Color c)
+        {
+            string key = $"g{c}";
+            if (cache.TryGetValue(key, out var m)) return m;
+            m = new Material(Unlit) { enableInstancing = true };
+            m.SetColor("_BaseColor", c);
+            cache[key] = m;
+            return m;
+        }
+
+        /// Transparent vertex-colour material (vignette, waterfall, speed lines).
+        public static Material Fade(Color tint)
+        {
+            var m = new Material(Particles);
+            m.SetFloat("_Surface", 1f);
+            m.SetFloat("_Blend", 0f);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.SetColor("_BaseColor", tint);
+            m.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            m.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+            m.SetInt("_ZWrite", 0);
+            m.renderQueue = (int)RenderQueue.Transparent;
+            return m;
+        }
+
+        /// Pearl track surface with gold chevrons pointing forward (v runs along the track).
+        public static Material TrackSurface()
+        {
+            if (cache.TryGetValue("track", out var m)) return m;
+            const int W = 128, H = 128;
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, anisoLevel = 4 };
+            var emi = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat };
+            var px = new Color32[W * H];
+            var pe = new Color32[W * H];
+            for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++)
+            {
+                float u = (x + 0.5f) / W - 0.5f;        // -0.5..0.5 across
+                float v = (y + 0.5f) / H;               // 0..1 along
+                float chevron = v - (0.55f - Mathf.Abs(u) * 0.55f);
+                bool gold = Mathf.Abs(u) < 0.28f && chevron > 0f && chevron < 0.14f;
+                bool edge = Mathf.Abs(u) > 0.46f;
+                Color c = edge ? Teal : gold ? Gold : Color.Lerp(Pearl, new Color(0.92f, 0.9f, 0.85f), Mathf.PerlinNoise(x * 0.08f, y * 0.08f) * 0.5f);
+                px[y * W + x] = c;
+                pe[y * W + x] = edge ? Teal * 1.2f : gold ? Gold * 0.45f : Color.black;
+            }
+            tex.SetPixels32(px); tex.Apply(true);
+            emi.SetPixels32(pe); emi.Apply(true);
+            m = new Material(Lit);
+            m.SetTexture("_BaseMap", tex);
+            m.SetColor("_BaseColor", Color.white);
+            m.SetFloat("_Smoothness", 0.75f);
+            m.EnableKeyword("_EMISSION");
+            m.SetTexture("_EmissionMap", emi);
+            m.SetColor("_EmissionColor", Color.white * 1.4f);
+            cache["track"] = m;
+            return m;
+        }
+
+        // ---------- meshes ----------
+
+        public static Mesh Torus(float R, float r, int seg = 48, int side = 12)
+        {
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var t = new List<int>();
+            for (int i = 0; i <= seg; i++)
+            {
+                float a = 2f * Mathf.PI * i / seg;
+                Vector3 c = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * R;
+                for (int j = 0; j <= side; j++)
+                {
+                    float b = 2f * Mathf.PI * j / side;
+                    Vector3 dir = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f) * Mathf.Cos(b) + Vector3.forward * Mathf.Sin(b);
+                    v.Add(c + dir * r); n.Add(dir);
+                }
+            }
+            for (int i = 0; i < seg; i++)
+            for (int j = 0; j < side; j++)
+            {
+                int a0 = i * (side + 1) + j, a1 = a0 + side + 1;
+                t.Add(a0); t.Add(a1); t.Add(a0 + 1);
+                t.Add(a1); t.Add(a1 + 1); t.Add(a0 + 1);
+            }
+            var m = new Mesh(); m.SetVertices(v); m.SetNormals(n); m.SetTriangles(t, 0); m.RecalculateBounds();
+            return m;
+        }
+
+        /// Lathe around Y: profile points (radius, height).
+        public static Mesh Lathe(Vector2[] prof, int seg = 16)
+        {
+            var v = new List<Vector3>(); var t = new List<int>();
+            for (int i = 0; i <= seg; i++)
+            {
+                float a = 2f * Mathf.PI * i / seg;
+                foreach (var pr in prof) v.Add(new Vector3(Mathf.Cos(a) * pr.x, pr.y, Mathf.Sin(a) * pr.x));
+            }
+            int k = prof.Length;
+            for (int i = 0; i < seg; i++)
+            for (int j = 0; j < k - 1; j++)
+            {
+                int a0 = i * k + j, a1 = a0 + k;
+                t.Add(a0); t.Add(a0 + 1); t.Add(a1);
+                t.Add(a1); t.Add(a0 + 1); t.Add(a1 + 1);
+            }
+            var m = new Mesh(); m.SetVertices(v); m.SetTriangles(t, 0); m.RecalculateNormals(); m.RecalculateBounds();
+            return m;
+        }
+
+        static Mesh pearl;
+        /// Sky Pearl: teardrop gem.
+        public static Mesh PearlMesh()
+        {
+            if (pearl != null) return pearl;
+            var prof = new List<Vector2>();
+            for (int i = 0; i <= 10; i++)
+            {
+                float y = i / 10f;
+                float r = Mathf.Sin(Mathf.PI * Mathf.Pow(y, 0.7f)) * (1f - y * 0.65f) * 0.55f;
+                prof.Add(new Vector2(r, y * 1.3f - 0.5f));
+            }
+            return pearl = Lathe(prof.ToArray(), 14);
+        }
+
+        public static GameObject Prim(PrimitiveType t, Material mat, Transform parent, Vector3 pos, Vector3 scale, bool keepCollider = false)
+        {
+            var g = GameObject.CreatePrimitive(t);
+            if (!keepCollider) Object.Destroy(g.GetComponent<Collider>());
+            g.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            g.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            g.transform.SetParent(parent, false);
+            g.transform.localPosition = pos;
+            g.transform.localScale = scale;
+            return g;
+        }
+
+        public static GameObject MeshObj(string name, Mesh mesh, Material mat, Transform parent)
+        {
+            var g = new GameObject(name);
+            g.transform.SetParent(parent, false);
+            g.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = g.AddComponent<MeshRenderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            return g;
+        }
+    }
+}
