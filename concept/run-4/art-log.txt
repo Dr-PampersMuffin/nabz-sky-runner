@@ -1,0 +1,24 @@
+11_logo_a_crown_wind 400 {
+  "error": {
+    "message": "Transparent background is not supported for this model.",
+    "type": "image_generation_user_error",
+    "param": "background",
+    "code": "invalid_value"
+  }
+}
+12_logo_b_sky_gem 400 {
+  "error": {
+    "message": "Transparent background is not supported for this model.",
+    "type": "image_generation_user_error",
+    "param": "background",
+    "code": "invalid_value"
+  }
+}
+13_logo_c_loop 400 {
+  "error": {
+    "message": "Transparent background is not supported for this model.",
+    "type": "image_generation_user_error",
+    "param": "background",
+    "code": "invalid_value"
+  }
+}
