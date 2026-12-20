@@ -84,6 +84,15 @@ jobs:
         run: |
           apk=$(sudo find build -name '*.apk' | head -1); echo "apk=$apk" >> "$GITHUB_OUTPUT"; ls -la "$apk"
 
+      - name: Verify the APK is a real VR app
+        run: |
+          apk="${{ steps.apk.outputs.apk }}"
+          aapt=$(ls -d /usr/local/lib/android/sdk/build-tools/*/aapt 2>/dev/null | tail -1)
+          sudo unzip -l "$apk" | grep -E "libopenxr_loader|libUnityOpenXR" | tee vr-check.txt
+          [ -n "$aapt" ] && "$aapt" dump xmltree "$apk" AndroidManifest.xml | grep -iE "intent.category|com.oculus|vr" | tee -a vr-check.txt
+          grep -q libopenxr_loader vr-check.txt || { echo "::error::No OpenXR loader in the APK: it would open as a flat window"; exit 1; }
+          grep -q "com.oculus.intent.category.VR" vr-check.txt || echo "::warning::VR launch category not found in manifest"
+
       - uses: actions/upload-artifact@v4
         with:
           name: nabz-apk-${{ github.run_number }}

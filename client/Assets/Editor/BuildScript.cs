@@ -139,14 +139,32 @@ public static class BuildScript
             AssetDatabase.CreateAsset(per, "Assets/XR/XRGeneralSettingsPerBuildTarget.asset");
             EditorBuildSettings.AddConfigObject(XRGeneralSettings.k_SettingsKey, per, true);
         }
-        if (!per.HasSettingsForBuildTarget(BuildTargetGroup.Android)) per.CreateDefaultSettingsForBuildTarget(BuildTargetGroup.Android);
-        if (!per.HasManagerSettingsForBuildTarget(BuildTargetGroup.Android)) per.CreateDefaultManagerSettingsForBuildTarget(BuildTargetGroup.Android);
+        // The Android settings and manager must be saved INSIDE the per-target asset, or the player ships with no XR
+        // loader and Quest opens the game as a flat 2D window (what build 3 did).
         var gs = per.SettingsForBuildTarget(BuildTargetGroup.Android);
+        if (gs == null || !AssetDatabase.Contains(gs))
+        {
+            gs = ScriptableObject.CreateInstance<XRGeneralSettings>();
+            gs.name = "Android Settings";
+            AssetDatabase.AddObjectToAsset(gs, per);
+            per.SetSettingsForBuildTarget(BuildTargetGroup.Android, gs);
+        }
+        if (gs.Manager == null || !AssetDatabase.Contains(gs.Manager))
+        {
+            var mgr = ScriptableObject.CreateInstance<XRManagerSettings>();
+            mgr.name = "Android Providers";
+            AssetDatabase.AddObjectToAsset(mgr, per);
+            gs.Manager = mgr;
+        }
         gs.InitManagerOnStart = true;
         bool ok = XRPackageMetadataStore.AssignLoader(gs.Manager, "UnityEngine.XR.OpenXR.OpenXRLoader", BuildTargetGroup.Android);
-        Debug.Log("[Build] OpenXR loader assigned: " + ok);
+        foreach (var l in gs.Manager.activeLoaders)
+            if (l != null && !AssetDatabase.Contains(l)) { AssetDatabase.AddObjectToAsset(l, per); }
         EditorUtility.SetDirty(per); EditorUtility.SetDirty(gs); EditorUtility.SetDirty(gs.Manager);
         AssetDatabase.SaveAssets();
+        AssetDatabase.ImportAsset("Assets/XR/XRGeneralSettingsPerBuildTarget.asset", ImportAssetOptions.ForceUpdate);
+        Debug.Log($"[Build] OpenXR loader assigned: {ok}, loaders: {gs.Manager.activeLoaders.Count}, init on start: {gs.InitManagerOnStart}");
+        if (gs.Manager.activeLoaders.Count == 0) throw new Exception("No XR loader for Android: refusing to build a flat app");
 
         UnityEditor.XR.OpenXR.Features.FeatureHelpers.RefreshFeatures(BuildTargetGroup.Android);
         var xr = UnityEngine.XR.OpenXR.OpenXRSettings.GetSettingsForBuildTargetGroup(BuildTargetGroup.Android);
