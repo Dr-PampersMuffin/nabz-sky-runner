@@ -82,7 +82,7 @@ P = {
   " curling through the sky, sea and clouds far below. Leave clean empty sky at the top third for the logo. Stylised 3D, epic."),
 }
 
-LOGO = ' Premium AAA video game logo, glossy and high-end, rendered like polished metal and crystal with studio lighting, crisp bevelled edges, subtle sparkle highlights, perfectly legible from far away, centred, isolated on a transparent background, no other text, no characters, no mascot. Completely original logo design: do not imitate any existing game logo, no winged banner, no blue-and-yellow badge, no ring around the name.'
+LOGO = ' Premium AAA video game logo, glossy and high-end, rendered like polished metal and crystal with studio lighting, crisp bevelled edges, subtle sparkle highlights, perfectly legible from far away, centred, isolated on a plain flat deep-navy background (#0E2A47) with nothing else on it, no other text, no characters, no mascot. Completely original logo design: do not imitate any existing game logo, no winged banner, no blue-and-yellow badge, no ring around the name.'
 P.update({
  "11_logo_a_crown_wind": (False, None, "1536x1024",
   "Logo reading exactly NABZ on the first line in huge chunky italic letters of polished antique gold with a pearl-white inner bevel,"
@@ -116,8 +116,7 @@ def run(name):
             fh.close()
     else:
         r = requests.post("https://api.openai.com/v1/images/generations", headers=H, timeout=900,
-                          json={"model": "gpt-image-2", "prompt": full, "size": size, "quality": "high", "n": 1,
-                                **({"background": "transparent", "output_format": "png"} if "logo" in name else {})})
+                          json={"model": "gpt-image-2", "prompt": full, "size": size, "quality": "high", "n": 1})
     if r.status_code != 200:
         return name, f"{r.status_code} {r.text[:300]}"
     with open(out, "wb") as f:
