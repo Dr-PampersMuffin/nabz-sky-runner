@@ -40,14 +40,63 @@ namespace Nabz
             any = Make("any", InputActionType.Button, "<XRController>{RightHand}/{PrimaryButton}", "<XRController>{RightHand}/{TriggerButton}", "<Keyboard>/enter", "<Keyboard>/w");
         }
 
-        public static float Run => Mathf.Clamp01(run.ReadValue<float>());
-        public static Vector2 Steer => Vector2.ClampMagnitude(steer.ReadValue<Vector2>(), 1f);
-        public static bool Jump => jump.WasPressedThisFrame();
-        public static bool Slide => slide.IsPressed();
-        public static bool Strike => strike.WasPressedThisFrame();
-        public static bool Comfort => comfort.WasPressedThisFrame();
-        public static bool Overdrive => run.ReadValue<float>() > 0.8f && leftTrig.ReadValue<float>() > 0.8f;
-        public static bool Continue => any.WasPressedThisFrame();
+        // ---- direct XR device reads (Quest controllers through OpenXR), merged with the Input System ----
+        static int frame = -1;
+        static float xrRunR, xrTrigL, xrGrip;
+        static Vector2 xrStick;
+        static bool a, b, x, y, pa, pb, px, py, trigBtn, pTrig;
+
+        static float F(XRNode n, InputFeatureUsage<float> u) { var d = InputDevices.GetDeviceAtXRNode(n); return d.isValid && d.TryGetFeatureValue(u, out float v) ? v : 0f; }
+        static bool B(XRNode n, InputFeatureUsage<bool> u) { var d = InputDevices.GetDeviceAtXRNode(n); return d.isValid && d.TryGetFeatureValue(u, out bool v) && v; }
+
+        static void Poll()
+        {
+            if (frame == Time.frameCount) return;
+            frame = Time.frameCount;
+            pa = a; pb = b; px = x; py = y; pTrig = trigBtn;
+            xrRunR = F(XRNode.RightHand, UnityEngine.XR.CommonUsages.trigger);
+            xrTrigL = F(XRNode.LeftHand, UnityEngine.XR.CommonUsages.trigger);
+            xrGrip = Mathf.Max(F(XRNode.RightHand, UnityEngine.XR.CommonUsages.grip), F(XRNode.LeftHand, UnityEngine.XR.CommonUsages.grip));
+            var ld = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
+            xrStick = ld.isValid && ld.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primary2DAxis, out Vector2 st) ? st : Vector2.zero;
+            a = B(XRNode.RightHand, UnityEngine.XR.CommonUsages.primaryButton);
+            b = B(XRNode.RightHand, UnityEngine.XR.CommonUsages.secondaryButton);
+            x = B(XRNode.LeftHand, UnityEngine.XR.CommonUsages.primaryButton);
+            y = B(XRNode.LeftHand, UnityEngine.XR.CommonUsages.secondaryButton);
+            trigBtn = xrRunR > 0.5f;
+        }
+
+        static float SafeF(InputAction act) { try { return act.ReadValue<float>(); } catch { return 0f; } }
+        static bool Pressed(InputAction act) { try { return act.WasPressedThisFrame(); } catch { return false; } }
+
+        public static float Run { get { Poll(); return Mathf.Clamp01(Mathf.Max(SafeF(run), xrRunR)); } }
+        public static float LeftTrigger { get { Poll(); return Mathf.Max(SafeF(leftTrig), xrTrigL); } }
+        public static Vector2 Steer
+        {
+            get
+            {
+                Poll();
+                Vector2 v; try { v = steer.ReadValue<Vector2>(); } catch { v = Vector2.zero; }
+                return Vector2.ClampMagnitude(v.sqrMagnitude > xrStick.sqrMagnitude ? v : xrStick, 1f);
+            }
+        }
+        public static bool Jump { get { Poll(); return Pressed(jump) || (a && !pa); } }
+        public static bool Slide { get { Poll(); bool k; try { k = slide.IsPressed(); } catch { k = false; } return k || b; } }
+        public static bool Strike { get { Poll(); return Pressed(strike) || (x && !px); } }
+        public static bool Comfort { get { Poll(); return Pressed(comfort) || (y && !py); } }
+        public static bool Overdrive => Run > 0.8f && LeftTrigger > 0.8f;
+        public static bool Continue { get { Poll(); return Pressed(any) || (a && !pa) || (trigBtn && !pTrig); } }
+
+        /// Controller pose straight from the XR device (tracking-space), used to place the gloves.
+        public static bool HandPose(XRNode n, out Vector3 pos, out Quaternion rot)
+        {
+            var d = InputDevices.GetDeviceAtXRNode(n);
+            pos = Vector3.zero; rot = Quaternion.identity;
+            return d.isValid && d.TryGetFeatureValue(UnityEngine.XR.CommonUsages.devicePosition, out pos)
+                             && d.TryGetFeatureValue(UnityEngine.XR.CommonUsages.deviceRotation, out rot);
+        }
+
+        public static string Debug() { Poll(); return $"trig {xrRunR:0.0}  stick {xrStick.x:0.0},{xrStick.y:0.0}"; }
 
         /// Controller rumble (0..1). Uses the XR device haptics directly, which OpenXR supports on Quest.
         public static void Rumble(float amp, float seconds, bool left = true, bool right = true)

@@ -23,9 +23,9 @@ namespace Nabz
             inst.rider = r;
             inst.band = Text(r.LeftHand, new Vector3(0f, 0.035f, -0.1f), Quaternion.Euler(70f, 0f, 0f), 0.0035f, Gfx.Gold);
             inst.toastRoot = new GameObject("Toast").transform;
-            inst.toastRoot.SetParent(r.Head, false);
-            inst.toastRoot.localPosition = new Vector3(0f, -0.15f, 1.6f);
-            inst.toast = Text(inst.toastRoot, Vector3.zero, Quaternion.identity, 0.012f, Color.white);
+            inst.toastRoot.SetParent(r.transform, false);
+            inst.toastRoot.localPosition = new Vector3(0f, 1.5f, 3.2f);
+            inst.toast = Text(inst.toastRoot, Vector3.zero, Quaternion.identity, 0.022f, Color.white);
             inst.BuildVignette(r.Head);
             inst.BuildStreaks(r.transform);
         }
@@ -97,7 +97,7 @@ namespace Nabz
         void LateUpdate()
         {
             float spd = rider.State == Rider.Mode.Fly ? rider.Velocity.magnitude : rider.Speed;
-            band.text = $"{Pearls}  PEARLS\n{Mathf.RoundToInt(spd * 3.6f)} km/h\nOVERDRIVE {Mathf.RoundToInt(rider.Overdrive * 100)}%";
+            band.text = $"{Pearls}  PEARLS\n{Mathf.RoundToInt(spd * 3.6f)} km/h\nOVERDRIVE {Mathf.RoundToInt(rider.Overdrive * 100)}%\n{NabzInput.Debug()}";
 
             toastT -= Time.unscaledDeltaTime;
             toast.gameObject.SetActive(toastT > 0f);

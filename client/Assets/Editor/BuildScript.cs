@@ -207,6 +207,13 @@ public static class BuildScript
         PlayerSettings.colorSpace = ColorSpace.Linear;
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
         PlayerSettings.SplashScreen.show = false;
+        var psAssets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset");
+        if (psAssets != null && psAssets.Length > 0)
+        {
+            var so = new SerializedObject(psAssets[0]);
+            var ih = so.FindProperty("activeInputHandler");
+            if (ih != null) { Debug.Log("[Build] input handler was " + ih.intValue + ", set to Both"); ih.intValue = 2; so.ApplyModifiedPropertiesWithoutUndo(); }
+        }
         var icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Nabz/Resources/NabzIcon.png");
         if (icon != null) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
         PlayerSettings.Android.forceInternetPermission = false;

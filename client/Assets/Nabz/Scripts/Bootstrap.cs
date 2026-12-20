@@ -108,8 +108,15 @@ namespace Nabz
 
         void Update()
         {
-            if (rider.State == Rider.Mode.Intro && NabzInput.Run > 0.3f)
+            if (rider.State == Rider.Mode.Intro)
             {
+                introT += Time.deltaTime;
+                int left = Mathf.CeilToInt(10f - introT);
+                if (left != lastCount && left <= 5 && left > 0) { lastCount = left; Hud.Toast(left.ToString(), 1f); Sfx.Play(Sfx.Chime, 0.6f, 0.8f); }
+            }
+            if (rider.State == Rider.Mode.Intro && (NabzInput.Run > 0.3f || introT > 10f))
+            {
+                introT = 0f; lastCount = 0;
                 rider.State = Rider.Mode.Track;
                 rider.Speed = 6f;
                 timing = true; clock = 0f;
@@ -133,7 +140,8 @@ namespace Nabz
             zuzu.rotation = Quaternion.LookRotation(rider.Head.position - zuzu.position);
         }
 
-        float doneAt;
+        float doneAt, introT;
+        int lastCount;
 
         void Finish()
         {

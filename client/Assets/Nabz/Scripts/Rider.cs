@@ -83,6 +83,12 @@ namespace Nabz
             transform.SetPositionAndRotation(p, Quaternion.Euler(0f, yaw, 0f));
         }
 
+        void LateUpdate()
+        {
+            if (NabzInput.HandPose(UnityEngine.XR.XRNode.LeftHand, out var lp, out var lr)) LeftHand.SetLocalPositionAndRotation(lp, lr);
+            if (NabzInput.HandPose(UnityEngine.XR.XRNode.RightHand, out var rp, out var rr)) RightHand.SetLocalPositionAndRotation(rp, rr);
+        }
+
         void Update()
         {
             float dt = Time.unscaledDeltaTime;
