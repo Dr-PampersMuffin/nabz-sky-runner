@@ -146,25 +146,26 @@ namespace Nabz
             return m;
         }
 
-        static Mesh pearl;
-        /// Sky Pearl: teardrop gem.
-        public static Mesh PearlMesh()
+        static Mesh shard;
+        /// Aether Shard: a faceted energy crystal (hexagonal, pointed at both ends, flat-shaded facets).
+        public static Mesh ShardMesh()
         {
-            if (pearl != null) return pearl;
-            var prof = new List<Vector2>();
-            for (int i = 0; i <= 10; i++)
-            {
-                float y = i / 10f;
-                float r = Mathf.Sin(Mathf.PI * Mathf.Pow(y, 0.7f)) * (1f - y * 0.65f) * 0.55f;
-                prof.Add(new Vector2(r, y * 1.3f - 0.5f));
-            }
-            return pearl = Lathe(prof.ToArray(), 14);
+            if (shard != null) return shard;
+            var prof = new[] { new Vector2(0f, -0.75f), new Vector2(0.32f, -0.25f), new Vector2(0.32f, 0.3f), new Vector2(0f, 0.85f) };
+            var m = Lathe(prof, 6);
+            // flat shading: unshare vertices so each facet catches the light separately
+            var v = m.vertices; var t = m.triangles;
+            var nv = new Vector3[t.Length]; var nt = new int[t.Length];
+            for (int i = 0; i < t.Length; i++) { nv[i] = v[t[i]]; nt[i] = i; }
+            m = new Mesh { vertices = nv, triangles = nt };
+            m.RecalculateNormals(); m.RecalculateBounds();
+            return shard = m;
         }
 
         public static GameObject Prim(PrimitiveType t, Material mat, Transform parent, Vector3 pos, Vector3 scale, bool keepCollider = false)
         {
             var g = GameObject.CreatePrimitive(t);
-            if (!keepCollider) Object.Destroy(g.GetComponent<Collider>());
+            if (!keepCollider) { var c = g.GetComponent<Collider>(); if (Application.isPlaying) Object.Destroy(c); else Object.DestroyImmediate(c); }
             g.GetComponent<MeshRenderer>().sharedMaterial = mat;
             g.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
             g.transform.SetParent(parent, false);

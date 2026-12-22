@@ -27,3 +27,4 @@ client/UserSettings/
 client/obj/
 build/
 *.keystore
+ci-shots/

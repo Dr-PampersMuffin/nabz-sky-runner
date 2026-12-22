@@ -97,7 +97,7 @@ namespace Nabz
         void LateUpdate()
         {
             float spd = rider.State == Rider.Mode.Fly ? rider.Velocity.magnitude : rider.Speed;
-            band.text = $"{Pearls}  PEARLS\n{Mathf.RoundToInt(spd * 3.6f)} km/h\nOVERDRIVE {Mathf.RoundToInt(rider.Overdrive * 100)}%\n{NabzInput.Debug()}";
+            band.text = $"{Pearls}  SHARDS\n{Mathf.RoundToInt(spd * 3.6f)} km/h\nOVERDRIVE {Mathf.RoundToInt(rider.Overdrive * 100)}%\n{NabzInput.Debug()}";
 
             toastT -= Time.unscaledDeltaTime;
             toast.gameObject.SetActive(toastT > 0f);

@@ -150,7 +150,7 @@ namespace Nabz
             Sfx.Play(Sfx.Bell, 0.8f, 1.2f);
             NabzInput.Rumble(1f, 0.6f);
             int secs = Mathf.RoundToInt(clock);
-            Hud.Toast($"SKY CROWN LIT!\n\n{Hud.Pearls} pearls   {secs / 60}:{secs % 60:00}\n\nPress A to ride again", 600f);
+            Hud.Toast($"SKY CROWN LIT!\n\n{Hud.Pearls} Aether Shards   {secs / 60}:{secs % 60:00}\n\nPress A to ride again", 600f);
         }
     }
 }

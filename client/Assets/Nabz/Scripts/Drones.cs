@@ -81,7 +81,7 @@ namespace Nabz
             rider.Speed *= 0.6f;
             Sfx.Play(Sfx.Land, 1f, 0.7f);
             NabzInput.Rumble(1f, 0.25f);
-            Hud.Toast(lost > 0 ? $"Ouch! Dropped {lost} pearls" : "Ouch!");
+            Hud.Toast(lost > 0 ? $"Ouch! Dropped {lost} shards" : "Ouch!");
         }
 
         public void ResetAll()

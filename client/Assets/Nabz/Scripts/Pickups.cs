@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Nabz
 {
-    /// Sky Pearls, Star Cores and Crown Gates, all checked against the rider's body each frame (no physics needed).
+    /// Aether Shards, Pulse Cores and Crown Gates, all checked against the rider's body each frame (no physics needed).
     public class Pickups : MonoBehaviour
     {
         class Item { public Transform T; public int Kind; public bool Taken; public float Spin; }
@@ -17,9 +17,9 @@ namespace Nabz
         {
             var p = new GameObject("Pickups").AddComponent<Pickups>();
             p.rider = r;
-            p.pearlMat = Gfx.Solid(new Color(1f, 0.97f, 0.86f), 0.9f, 0.1f, new Color(1f, 0.9f, 0.6f) * 0.8f);
+            p.pearlMat = Gfx.Solid(new Color(0.75f, 0.97f, 1f), 0.95f, 0.2f, new Color(0.35f, 0.85f, 1f) * 1.3f);
             p.coreMat = Gfx.Solid(Gfx.Coral, 0.8f, 0f, Gfx.Coral * 1.2f);
-            p.pearlMesh = Gfx.PearlMesh();
+            p.pearlMesh = Gfx.ShardMesh();
             p.coreMesh = Gfx.Lathe(new[] { new Vector2(0f, -0.5f), new Vector2(0.45f, 0f), new Vector2(0f, 0.5f) }, 5);
             return p;
         }
@@ -29,13 +29,13 @@ namespace Nabz
 
         void Add(Vector3 pos, int kind, Mesh mesh, Material mat, float scale)
         {
-            var g = Gfx.MeshObj(kind == 0 ? "SkyPearl" : "StarCore", mesh, mat, transform);
+            var g = Gfx.MeshObj(kind == 0 ? "AetherShard" : "PulseCore", mesh, mat, transform);
             g.transform.position = pos;
             g.transform.localScale = Vector3.one * scale;
             items.Add(new Item { T = g.transform, Kind = kind, Spin = Random.Range(0f, 360f) });
         }
 
-        /// Pearls along a stretch of track in a pattern: 0 line, 1 slalom, 2 spiral arch over your head.
+        /// Aether Shards along a stretch of track in a pattern: 0 line, 1 slalom, 2 spiral arch over your head.
         public void PearlRun(TrackPath path, float s0, float s1, int pattern, float every = 3f)
         {
             int k = 0;
@@ -82,7 +82,7 @@ namespace Nabz
                     it.Taken = true;
                     it.T.gameObject.SetActive(false);
                     if (it.Kind == 0) { Hud.Pearls++; Sfx.PearlChime(); NabzInput.Rumble(0.15f, 0.03f); }
-                    else { rider.SpeedKick(4f, 0.35f); Sfx.Play(Sfx.Bell, 0.7f, 1.6f); NabzInput.Rumble(0.5f, 0.1f); Hud.Toast("Star Core!  Overdrive charged"); }
+                    else { rider.SpeedKick(4f, 0.35f); Sfx.Play(Sfx.Bell, 0.7f, 1.6f); NabzInput.Rumble(0.5f, 0.1f); Hud.Toast("PULSE CORE!  Overdrive charged"); }
                 }
             }
             foreach (var g in gates) g.Check(rider);

@@ -63,6 +63,78 @@ public static class BuildScript
         }
     }
 
+
+    /// Pass 1 (separate Unity launch, before the real build): switch the input backend to the Input System +
+    /// legacy ("Both"). OpenXR on Quest needs the Input System for head tracking and controllers. The switch only
+    /// takes effect for the next launch, which is why it cannot happen inside BuildQuest.
+    public static void Prepare()
+    {
+        try
+        {
+            var ps = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset");
+            var so = new SerializedObject(ps[0]);
+            var ih = so.FindProperty("activeInputHandler");
+            Debug.Log("[Prepare] input handler was " + ih.intValue);
+            ih.intValue = 2;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.SaveAssets();
+            EditorApplication.Exit(0);
+        }
+        catch (Exception e) { Debug.LogError("[Prepare] failed: " + e); EditorApplication.Exit(1); }
+    }
+
+    /// Cloud visual test: builds World 1 in the editor and renders what the player sees at points along the ride,
+    /// into ci-shots/*.png. Runs before every build so a broken or empty world is caught before it reaches the headset.
+    public static void Capture()
+    {
+        try
+        {
+            EnsureUrp();
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var root = new GameObject("World").transform;
+            Nabz.World1.Sky(root);
+            var pk = Nabz.Pickups.Create(null);
+            var dr = Nabz.Drones.Create(null);
+            var tracks = Nabz.World1.Build(root, pk, dr, out var crown);
+            var cam = new GameObject("CaptureCam").AddComponent<Camera>();
+            cam.nearClipPlane = 0.05f; cam.farClipPlane = 4000f; cam.fieldOfView = 90f;
+            cam.clearFlags = CameraClearFlags.Skybox;
+            Directory.CreateDirectory("../ci-shots");
+            var rt = new RenderTexture(1280, 720, 24) { antiAliasing = 4 };
+            cam.targetTexture = rt;
+            var A = tracks[0];
+            var shots = new (string, float)[] { ("01_start_ledge", 3f), ("02_crest", 80f), ("03_drop", 110f), ("04_loop_entry", 200f),
+                                                ("05_airtime", 290f), ("06_roll", 470f), ("07_launch", A.Length - 15f) };
+            int n = 0;
+            foreach (var (name, s) in shots)
+            {
+                A.Eval(s, out var p, out var f, out var u);
+                cam.transform.SetPositionAndRotation(p + u * 1.6f, Quaternion.LookRotation(f, u));
+                Save(cam, rt, name); n++;
+            }
+            var B = tracks[1];
+            A.Eval(A.Length, out var lp, out var lf, out _);
+            cam.transform.SetPositionAndRotation(lp + Vector3.up * 8f, Quaternion.LookRotation(B.PosAt(0f) - lp));
+            Save(cam, rt, "08_sky_dive_view"); n++;
+            cam.transform.SetPositionAndRotation(new Vector3(-160f, 170f, -120f), Quaternion.LookRotation(new Vector3(120f, -110f, 320f)));
+            Save(cam, rt, "09_overview"); n++;
+            Debug.Log($"[Capture] {n} shots, tracks {A.Length:0} m + {B.Length:0} m, renderers {UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Length}");
+            EditorApplication.Exit(0);
+        }
+        catch (Exception e) { Debug.LogError("[Capture] failed: " + e); EditorApplication.Exit(1); }
+    }
+
+    static void Save(Camera cam, RenderTexture rt, string name)
+    {
+        cam.Render();
+        RenderTexture.active = rt;
+        var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+        tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+        tex.Apply();
+        File.WriteAllBytes("../ci-shots/" + name + ".png", tex.EncodeToPNG());
+        RenderTexture.active = null;
+    }
+
     // ---------- rendering ----------
 
     static void EnsureUrp()
@@ -207,13 +279,6 @@ public static class BuildScript
         PlayerSettings.colorSpace = ColorSpace.Linear;
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
         PlayerSettings.SplashScreen.show = false;
-        var psAssets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset");
-        if (psAssets != null && psAssets.Length > 0)
-        {
-            var so = new SerializedObject(psAssets[0]);
-            var ih = so.FindProperty("activeInputHandler");
-            if (ih != null) { Debug.Log("[Build] input handler was " + ih.intValue + ", set to Both"); ih.intValue = 2; so.ApplyModifiedPropertiesWithoutUndo(); }
-        }
         var icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Nabz/Resources/NabzIcon.png");
         if (icon != null) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
         PlayerSettings.Android.forceInternetPermission = false;
