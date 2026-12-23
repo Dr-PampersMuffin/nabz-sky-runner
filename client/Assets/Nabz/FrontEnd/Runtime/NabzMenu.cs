@@ -1,0 +1,184 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Nabz.FrontEnd
+{
+    /// Curved carousel of cards floating 2.4 m away at eye level. Scroll with either stick, point with the
+    /// right controller ray, select with A or trigger, B goes back. Cards move, the camera never does.
+    public class NabzMenu : MonoBehaviour
+    {
+        class Item
+        {
+            public string title; public Func<string> sub; public Action act; public bool locked; public Color accent = new Color(1f, 0.82f, 0.35f);
+        }
+        class Card
+        {
+            public Transform root; public TextMesh title, sub; public Renderer frame, halo; public BoxCollider col; public float appear;
+        }
+
+        NabzFrontEnd fe;
+        readonly List<Item> items = new List<Item>();
+        readonly List<Card> cards = new List<Card>();
+        readonly Stack<Action> back = new Stack<Action>();
+        TextMesh header, footer;
+        Material textMat;
+        int index; float scroll, scrollVel, subTimer;
+        const float Radius = 2.4f, Spacing = 24f;
+
+        public static NabzMenu Create(NabzFrontEnd fe, Vector3 center, Quaternion facing)
+        {
+            var m = new GameObject("NabzMenu").AddComponent<NabzMenu>();
+            m.transform.SetParent(fe.transform, false);
+            m.transform.SetPositionAndRotation(center, facing);
+            m.fe = fe;
+            m.textMat = NabzRes.FontMat(NabzRes.Text);
+            m.header = NabzRes.MakeText(m.transform, "", new Vector3(0f, 0.62f, Radius + 0.1f), 0.11f, new Color(0.55f, 1f, 1f), m.textMat);
+            m.footer = NabzRes.MakeText(m.transform, "Stick or point to choose     A / Trigger: select     B: back", new Vector3(0f, -0.62f, Radius - 0.1f), 0.045f, new Color(1f, 1f, 1f, 0.7f), m.textMat);
+            m.MainPage();
+            fe.Ray.enabled = true;
+            return m;
+        }
+
+        void MainPage()
+        {
+            back.Clear();
+            Show("MAIN  MENU", new List<Item>
+            {
+                new Item { title = "PLAY", sub = () => "World 1  ·  Sky Isles\nAether Shards  " + NabzSettings.AetherShards, act = () => fe.Play() },
+                new Item { title = "WORLDS", sub = () => "8 worlds\n1 unlocked", act = WorldsPage },
+                new Item { title = "COMFORT", sub = () => NabzSettings.ComfortName(NabzSettings.Comfort) + "\n" + NabzSettings.ComfortBlurb(NabzSettings.Comfort), act = CycleComfort, accent = new Color(0.4f, 1f, 0.95f) },
+                new Item { title = "SETTINGS", sub = () => "Play style, music,\nturning", act = SettingsPage },
+                new Item { title = "SYSTEM  CHECK", sub = NabzDiagnostics.Summary, act = () => { NabzAudio.I.Play("chime", 0.4f); }, accent = new Color(0.7f, 0.5f, 1f) },
+                new Item { title = "QUIT", sub = () => "See you in\nthe sky!", act = () => fe.Quit(), accent = new Color(1f, 0.5f, 0.45f) },
+            }, 0);
+        }
+
+        void WorldsPage()
+        {
+            back.Push(MainPage);
+            string[] names = { "SKY ISLES", "SUNKEN DESERT", "NEON VELOCITY", "CLOUD KINGDOM", "ABYSSAL KINGDOM", "INFERNO CORE", "FRACTURED DIMENSION", "NULL CITADEL" };
+            var list = new List<Item>();
+            for (int i = 0; i < names.Length; i++)
+            {
+                int w = i;
+                list.Add(new Item
+                {
+                    title = names[i], locked = w > 0,
+                    sub = () => w == 0 ? "World 1\nReady to ride" : "World " + (w + 1) + "\nLocked",
+                    act = () => { if (w == 0) fe.Play(); else { NabzAudio.I.Play("back", 0.5f); NabzInput.Haptic(true, 0.2f, 0.05f); } }
+                });
+            }
+            Show("WORLDS", list, 0);
+        }
+
+        void SettingsPage()
+        {
+            back.Push(MainPage);
+            Show("SETTINGS", new List<Item>
+            {
+                new Item { title = "PLAY  STYLE", sub = () => NabzSettings.Seated ? "SEATED" : "STANDING", act = () => { NabzSettings.Seated = !NabzSettings.Seated; } },
+                new Item { title = "MUSIC", sub = () => NabzSettings.MusicOn ? "ON" : "OFF", act = () => { NabzSettings.MusicOn = !NabzSettings.MusicOn; NabzAudio.I.FadeMusic(NabzSettings.MusicOn ? 0.55f : 0f); if (NabzSettings.MusicOn) NabzAudio.I.StartMusic(0.55f); } },
+                new Item { title = "TURNING", sub = () => NabzSettings.SnapTurn ? "SNAP  (comfort)" : "SMOOTH", act = () => { NabzSettings.SnapTurn = !NabzSettings.SnapTurn; } },
+                new Item { title = "BACK", sub = () => "", act = GoBack },
+            }, 0);
+        }
+
+        void CycleComfort()
+        {
+            NabzSettings.Comfort = (ComfortLevel)(((int)NabzSettings.Comfort + 1) % 3);
+            NabzInput.Haptic(true, NabzSettings.Comfort == ComfortLevel.Storm ? 0.8f : 0.3f, 0.1f);
+        }
+
+        void GoBack()
+        {
+            if (back.Count == 0) return;
+            NabzAudio.I.Play("back", 0.5f);
+            back.Pop()();
+        }
+
+        void Show(string title, List<Item> list, int start)
+        {
+            foreach (var c in cards) Destroy(c.root.gameObject);
+            cards.Clear(); items.Clear(); items.AddRange(list);
+            header.text = title;
+            index = Mathf.Clamp(start, 0, items.Count - 1);
+            scroll = index; scrollVel = 0f;
+            for (int i = 0; i < items.Count; i++) cards.Add(MakeCard(items[i], i));
+            subTimer = 0f;
+        }
+
+        Card MakeCard(Item it, int i)
+        {
+            var c = new Card();
+            c.root = new GameObject("Card_" + it.title).transform;
+            c.root.SetParent(transform, false);
+            NabzRes.Quad(c.root, "Panel", Vector3.zero, new Vector2(0.66f, 0.84f), NabzRes.Panel);
+            c.frame = NabzRes.Quad(c.root, "Frame", new Vector3(0f, 0f, -0.002f), new Vector2(0.7f, 0.88f), NabzRes.Tinted(NabzRes.Frame, it.accent)).GetComponent<Renderer>();
+            c.halo = NabzRes.Quad(c.root, "Halo", new Vector3(0f, 0f, 0.02f), new Vector2(1.3f, 1.5f), NabzRes.Tinted(NabzRes.Dot, new Color(it.accent.r, it.accent.g, it.accent.b, 0f))).GetComponent<Renderer>();
+            c.title = NabzRes.MakeText(c.root, it.title, new Vector3(0f, 0.2f, -0.01f), it.title.Length > 12 ? 0.055f : 0.075f, it.locked ? new Color(0.6f, 0.6f, 0.7f) : Color.white, textMat);
+            c.sub = NabzRes.MakeText(c.root, it.sub(), new Vector3(0f, -0.12f, -0.01f), 0.036f, it.locked ? new Color(0.55f, 0.55f, 0.65f) : new Color(0.75f, 0.95f, 1f), textMat);
+            if (it.locked) NabzRes.MakeText(c.root, "LOCKED", new Vector3(0f, -0.33f, -0.01f), 0.04f, new Color(1f, 0.5f, 0.45f), textMat);
+            c.col = c.root.gameObject.AddComponent<BoxCollider>();
+            c.col.size = new Vector3(0.66f, 0.84f, 0.05f);
+            c.appear = -i * 0.06f;
+            return c;
+        }
+
+        void Update()
+        {
+            NabzInput.Tick();
+            float dt = Time.deltaTime;
+            int before = index;
+
+            // pointing
+            Card hovered = null;
+            var hand = fe.RightHand;
+            Vector3 o = hand.position, d = hand.forward;
+            float len = 3.5f;
+            if (Physics.Raycast(o, d, out var hit, 6f))
+            {
+                for (int i = 0; i < cards.Count; i++)
+                    if (hit.collider == cards[i].col) { hovered = cards[i]; index = i; len = hit.distance; break; }
+            }
+            fe.Ray.SetPosition(0, o); fe.Ray.SetPosition(1, o + d * len);
+
+            index = Mathf.Clamp(index + NabzInput.StepX, 0, items.Count - 1);
+            if (index != before) { NabzAudio.I.Play("tick", 0.5f); NabzInput.Haptic(true, 0.15f, 0.02f); }
+
+            if (NabzInput.ADown || NabzInput.TriggerDown)
+            {
+                var it = items[index];
+                if (!it.locked) { NabzAudio.I.Play("select", 0.6f); NabzInput.Haptic(true, 0.4f, 0.06f); }
+                it.act?.Invoke();
+                if (cards.Count > 0 && index < cards.Count && index < items.Count) cards[index].sub.text = items[index].sub();
+            }
+            else if (NabzInput.BDown) GoBack();
+
+            scroll = Mathf.SmoothDamp(scroll, index, ref scrollVel, 0.12f);
+            subTimer -= dt;
+            bool refreshSubs = subTimer <= 0f;
+            if (refreshSubs) subTimer = 0.5f;
+            for (int i = 0; i < cards.Count && i < items.Count; i++)
+            {
+                var c = cards[i];
+                c.appear = Mathf.Min(1f, c.appear + dt * 3f);
+                float ap = Mathf.Clamp01(c.appear);
+                float a = (i - scroll) * Spacing * Mathf.Deg2Rad;
+                bool sel = i == index;
+                float r = Radius - (sel ? 0.25f : 0f) * ap;
+                c.root.localPosition = new Vector3(Mathf.Sin(a) * r, Mathf.Sin(Time.time * 1.2f + i) * 0.01f, Mathf.Cos(a) * r);
+                c.root.localRotation = Quaternion.Euler(0f, a * Mathf.Rad2Deg, 0f);
+                float s = (sel ? 1.12f : 0.92f) * Mathf.Lerp(0.3f, 1f, ap);
+                c.root.localScale = Vector3.one * s;
+                bool visible = Mathf.Abs(a) < 85f * Mathf.Deg2Rad;
+                if (c.root.gameObject.activeSelf != visible) c.root.gameObject.SetActive(visible);
+                var hc = c.halo.sharedMaterial.GetColor("_Color");
+                hc.a = sel ? 0.35f + 0.15f * Mathf.Sin(Time.time * 4f) : 0f;
+                c.halo.sharedMaterial.SetColor("_Color", hc);
+                c.title.color = items[i].locked ? new Color(0.6f, 0.6f, 0.7f) : (sel ? new Color(1f, 0.85f, 0.4f) : Color.white);
+                if (refreshSubs && items[i].sub != null) c.sub.text = items[i].sub();
+            }
+        }
+    }
+}

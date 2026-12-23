@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem.XR;
 
 namespace Nabz
 {
@@ -47,25 +46,23 @@ namespace Nabz
             cam.nearClipPlane = 0.05f; cam.farClipPlane = 4000f;
             cam.clearFlags = CameraClearFlags.Skybox;
             camGo.AddComponent<AudioListener>();
-            var tpd = camGo.AddComponent<TrackedPoseDriver>();
-            tpd.positionInput = new UnityEngine.InputSystem.InputActionProperty(new UnityEngine.InputSystem.InputAction(binding: "<XRHMD>/centerEyePosition"));
-            tpd.rotationInput = new UnityEngine.InputSystem.InputActionProperty(new UnityEngine.InputSystem.InputAction(binding: "<XRHMD>/centerEyeRotation"));
-            if (!XRSetup.Active) camGo.transform.localPosition = new Vector3(0f, 1.6f, 0f);
             r.Head = camGo.transform;
-
-            r.LeftHand = Hand(offset, "LeftHand", "{LeftHand}", true);
-            r.RightHand = Hand(offset, "RightHand", "{RightHand}", false);
+            r.LeftHand = Hand(offset, "LeftHand", true);
+            r.RightHand = Hand(offset, "RightHand", false);
+            // Head and hands straight from OpenXR every frame and right before render (no head-locked picture).
+            var ht = camGo.AddComponent<Nabz.FrontEnd.NabzHeadTracker>();
+            ht.leftHand = r.LeftHand; ht.rightHand = r.RightHand;
+            // choices made in the menu
+            r.ComfortLevel = (Comfort)(int)Nabz.FrontEnd.NabzSettings.Comfort;
+            if (Nabz.FrontEnd.NabzSettings.Seated) offset.localPosition = new Vector3(0f, 0.45f, 0f);
             return r;
         }
 
-        static Transform Hand(Transform parent, string name, string usage, bool left)
+        static Transform Hand(Transform parent, string name, bool left)
         {
             var g = new GameObject(name);
             g.transform.SetParent(parent, false);
-            var tpd = g.AddComponent<TrackedPoseDriver>();
-            tpd.positionInput = new UnityEngine.InputSystem.InputActionProperty(new UnityEngine.InputSystem.InputAction(binding: $"<XRController>{usage}/devicePosition"));
-            tpd.rotationInput = new UnityEngine.InputSystem.InputActionProperty(new UnityEngine.InputSystem.InputAction(binding: $"<XRController>{usage}/deviceRotation"));
-            if (!XRSetup.Active) g.transform.localPosition = new Vector3(left ? -0.25f : 0.25f, 1.1f, 0.35f);
+            g.transform.localPosition = new Vector3(left ? -0.25f : 0.25f, 1.1f, 0.35f);
             // stand-in glove: navy palm with a teal light line (Tripo hands replace this)
             var glove = Gfx.Prim(PrimitiveType.Cube, Gfx.Solid(Gfx.Navy, 0.35f), g.transform, new Vector3(0f, -0.01f, -0.03f), new Vector3(0.085f, 0.03f, 0.11f));
             Gfx.Prim(PrimitiveType.Cube, Gfx.Glow(Gfx.Teal), glove.transform, new Vector3(0f, 0.55f, 0f), new Vector3(0.12f, 0.1f, 0.9f));
@@ -81,12 +78,6 @@ namespace Nabz
             Path.Eval(S, out var p, out var f, out _);
             yaw = Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg;
             transform.SetPositionAndRotation(p, Quaternion.Euler(0f, yaw, 0f));
-        }
-
-        void LateUpdate()
-        {
-            if (NabzInput.HandPose(UnityEngine.XR.XRNode.LeftHand, out var lp, out var lr)) LeftHand.SetLocalPositionAndRotation(lp, lr);
-            if (NabzInput.HandPose(UnityEngine.XR.XRNode.RightHand, out var rp, out var rr)) RightHand.SetLocalPositionAndRotation(rp, rr);
         }
 
         void Update()

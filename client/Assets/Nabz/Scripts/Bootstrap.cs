@@ -48,6 +48,8 @@ namespace Nabz
 
         IEnumerator Start()
         {
+            // The front end (intro cinematic, title, menu) runs first; PLAY reloads this scene and the ride starts then.
+            if (Nabz.FrontEnd.NabzFrontEnd.I != null) { Destroy(gameObject); yield break; }
             Application.targetFrameRate = 90;
             QualitySettings.vSyncCount = 0;
             NabzInput.Init();
