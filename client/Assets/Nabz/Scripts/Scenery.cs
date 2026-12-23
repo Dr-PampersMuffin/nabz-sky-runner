@@ -44,11 +44,13 @@ namespace Nabz
                 r.transform.localRotation = Quaternion.Euler(Mathf.Sin(a) * 35f, 0f, -Mathf.Cos(a) * 35f);
             }
             var rnd = new System.Random(5);
-            for (int i = 0; i < 14; i++)         // canopy with blossoms
+            for (int i = 0; i < 30; i++)         // a full, layered green canopy, a few blossom clusters on top
             {
-                float a = (float)rnd.NextDouble() * Mathf.PI * 2f, d = (float)rnd.NextDouble() * radius * 1.6f;
-                var col = i % 3 == 0 ? Blossom[i % Blossom.Length] : (i % 2 == 0 ? Jungle : new Color(0.24f, 0.72f, 0.3f));
-                Gfx.Prim(PrimitiveType.Sphere, Mat(col), g, new Vector3(Mathf.Cos(a) * d, 160f + (float)rnd.NextDouble() * 18f, Mathf.Sin(a) * d), Vector3.one * (18f + (float)rnd.NextDouble() * 14f));
+                float a = (float)rnd.NextDouble() * Mathf.PI * 2f, d = Mathf.Sqrt((float)rnd.NextDouble()) * radius * 1.9f;
+                bool bloom = i % 6 == 0;
+                var col = bloom ? Blossom[i % Blossom.Length] : Color.Lerp(Jungle, new Color(0.38f, 0.8f, 0.3f), (float)rnd.NextDouble());
+                float sz = bloom ? 12f + (float)rnd.NextDouble() * 6f : 30f + (float)rnd.NextDouble() * 18f;
+                Gfx.Prim(PrimitiveType.Sphere, Mat(col), g, new Vector3(Mathf.Cos(a) * d, 165f + (float)rnd.NextDouble() * 14f + (bloom ? 14f : 0f), Mathf.Sin(a) * d), new Vector3(sz, sz * 0.62f, sz));
             }
             Gfx.Prim(PrimitiveType.Cylinder, Mat(new Color(0.3f, 0.55f, 0.25f)), g, new Vector3(0f, 1f, 0f), new Vector3(radius * 3.4f, 1f, radius * 3.4f));
         }

@@ -224,6 +224,7 @@ namespace Nabz
                 sky.SetFloat("_Exposure", 1.25f);
             }
             RenderSettings.skybox = sky;
+            DynamicGI.UpdateEnvironment();
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.62f, 0.75f, 0.95f);
             RenderSettings.ambientEquatorColor = new Color(0.62f, 0.72f, 0.75f);
