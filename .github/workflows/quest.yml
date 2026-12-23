@@ -85,6 +85,30 @@ jobs:
 
       # Pass 2: the Quest build.
       - name: Build with Unity
+        id: build1
+        continue-on-error: true
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          NABZ_KEYSTORE_PATH: /github/workspace/client/nabz.keystore
+        with:
+          projectPath: client
+          targetPlatform: Android
+          buildName: nabz
+          buildMethod: BuildScript.BuildQuest
+          customParameters: -versionCode ${{ github.run_number }} -appVersion 0.1.${{ github.run_number }} -keystorePath /github/workspace/client/nabz.keystore -keystorePass ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          allowDirtyBuild: true
+
+
+      # Retry once: the Android packager downloads libraries and public servers sometimes rate-limit (HTTP 429).
+      - name: Wait before retry
+        if: steps.build1.outcome == 'failure'
+        run: sleep 90
+
+      - name: Build with Unity (retry)
+        if: steps.build1.outcome == 'failure'
         uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
