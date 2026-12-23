@@ -71,6 +71,7 @@ namespace Nabz
             Sfx.Play(Sfx.Whoosh, 0.7f, 1.5f);
             NabzInput.Rumble(0.8f, 0.12f, false, true);
             Hud.Pearls += 10;
+            Stage.DronesPopped++;
         }
 
         void Hit(D d)
@@ -83,6 +84,8 @@ namespace Nabz
             NabzInput.Rumble(1f, 0.25f);
             Hud.Toast(lost > 0 ? $"Ouch! Dropped {lost} shards" : "Ouch!");
         }
+
+        public int Count => list.Count;
 
         public void ResetAll()
         {

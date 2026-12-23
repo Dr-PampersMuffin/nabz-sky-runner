@@ -73,6 +73,8 @@ namespace Nabz
             pickups = Pickups.Create(rider);
             drones = Drones.Create(rider);
             rider.Tracks = World1.Build(world, pickups, drones, out crown);
+            stage = Stage.Create(rider, pickups.ShardCount, pickups.Gates.Count, drones.Count);
+            stage.ShowBoard(true);
             rider.OnFinish = Finish;
             rider.FlightTarget = NextGate;
             zuzu = MakeZuzu();
@@ -82,7 +84,7 @@ namespace Nabz
             rider.State = Rider.Mode.Intro;
             yield return null;
             XRSetup.FloorOrigin();
-            Hud.Toast("NABZ: SKY RUNNER\n\nHold the RIGHT TRIGGER to run\nLeft stick: steer   A: jump\nY: comfort level", 9f);
+            Hud.Toast("Hold the RIGHT TRIGGER to start", 9f);
         }
 
         /// The NABZ: SKY RUNNER logo floating in the sky ahead of the start ledge.
@@ -123,15 +125,16 @@ namespace Nabz
             if (rider.State == Rider.Mode.Intro)
             {
                 introT += Time.deltaTime;
-                int left = Mathf.CeilToInt(10f - introT);
+                int left = Mathf.CeilToInt(20f - introT);
                 if (left != lastCount && left <= 5 && left > 0) { lastCount = left; Hud.Toast(left.ToString(), 1f); Sfx.Play(Sfx.Chime, 0.6f, 0.8f); }
             }
-            if (rider.State == Rider.Mode.Intro && (NabzInput.Run > 0.3f || introT > 10f))
+            if (rider.State == Rider.Mode.Intro && (NabzInput.Run > 0.3f || introT > 20f))
             {
                 introT = 0f; lastCount = 0;
                 rider.State = Rider.Mode.Track;
                 rider.Speed = 6f;
                 timing = true; clock = 0f;
+                stage.ShowBoard(false);
                 Hud.Toast("GO!", 1.5f);
             }
             if (timing) clock += Time.deltaTime;
@@ -140,6 +143,8 @@ namespace Nabz
             {
                 pickups.ResetAll(); drones.ResetAll();
                 Hud.Pearls = 0;
+                Stage.ResetCounts();
+                stage.ShowBoard(true);
                 rider.PlaceOnTrack(0, 2f, 0f);
                 rider.State = Rider.Mode.Intro;
                 Hud.Toast("Hold the RIGHT TRIGGER to ride again", 5f);
@@ -153,6 +158,7 @@ namespace Nabz
         }
 
         float doneAt, introT;
+        Stage stage;
         int lastCount;
 
         void Finish()
@@ -161,8 +167,7 @@ namespace Nabz
             Sfx.Play(Sfx.Bell, 1f, 0.8f);
             Sfx.Play(Sfx.Bell, 0.8f, 1.2f);
             NabzInput.Rumble(1f, 0.6f);
-            int secs = Mathf.RoundToInt(clock);
-            Hud.Toast($"SKY CROWN LIT!\n\n{Hud.Pearls} Aether Shards   {secs / 60}:{secs % 60:00}\n\nPress A to ride again", 600f);
+            Hud.Toast(stage.Results(clock), 600f);
         }
     }
 }

@@ -1,0 +1,159 @@
+using UnityEngine;
+
+namespace Nabz
+{
+    /// Stage objectives, the progress gauge and the results card for a stage.
+    /// Targets come from what is actually placed in the stage, so the numbers are always reachable.
+    ///
+    /// FIRST LIGHT objectives
+    ///   1. Reach the Sky Crown                  (finish)        required
+    ///   2. Collect N Aether Shards              (~70% of all)   star
+    ///   3. Fly through every Crown Gate                         star
+    ///   4. Pop M Scout Drones                                   star
+    ///   bonus: beat the par time                                shown on results
+    public class Stage : MonoBehaviour
+    {
+        public static Stage I;
+        public static int ShardsGot, GatesPassed, DronesPopped;
+
+        public string Name = "FIRST LIGHT";
+        public int TotalShards, TotalGates, TotalDrones;
+        public int ShardTarget, DroneTarget;
+        public float ParSeconds;
+
+        Rider rider;
+        float lenA, lenB;
+        Transform gauge, fill, marker;
+        TextMesh gaugeText, board;
+        const float GaugeW = 1.6f;
+
+        static readonly string[] Milestones = { "DROP", "LOOP", "ROLLS", "LAUNCH", "SKY DIVE", "CROWN" };
+        static readonly float[] MilestoneAt = { 0.12f, 0.22f, 0.45f, 0.62f, 0.7f, 1f };
+
+        public static Stage Create(Rider r, int shards, int gates, int drones)
+        {
+            var s = new GameObject("Stage").AddComponent<Stage>();
+            I = s;
+            s.rider = r;
+            s.TotalShards = shards; s.TotalGates = gates; s.TotalDrones = drones;
+            s.ShardTarget = Mathf.Max(10, Mathf.RoundToInt(shards * 0.7f / 10f) * 10);
+            s.DroneTarget = Mathf.Min(5, drones);
+            s.lenA = r.Tracks[0].Length; s.lenB = r.Tracks.Length > 1 ? r.Tracks[1].Length : 0f;
+            s.ParSeconds = Mathf.Round(((s.lenA + s.lenB) / 22f + 15f) / 5f) * 5f;
+            s.BuildGauge();
+            s.BuildBoard();
+            ResetCounts();
+            return s;
+        }
+
+        public static void ResetCounts() { ShardsGot = 0; GatesPassed = 0; DronesPopped = 0; }
+
+        static TextMesh Text(Transform parent, Vector3 pos, float size, Color c, TextAnchor anchor = TextAnchor.MiddleCenter)
+        {
+            var g = new GameObject("Text");
+            g.transform.SetParent(parent, false);
+            g.transform.localPosition = pos;
+            var tm = g.AddComponent<TextMesh>();
+            tm.font = Resources.Load<Font>("NabzFX/NabzFont") ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            g.GetComponent<MeshRenderer>().sharedMaterial = tm.font.material;
+            tm.fontSize = 72; tm.characterSize = size; tm.anchor = anchor;
+            tm.alignment = anchor == TextAnchor.MiddleLeft || anchor == TextAnchor.UpperLeft ? TextAlignment.Left : TextAlignment.Center;
+            tm.richText = true; tm.color = c;
+            return tm;
+        }
+
+        /// Progress gauge: a bar floating ahead and above you (moves with your body, not your head),
+        /// with a Nabz marker sliding along it and the stage milestones marked.
+        void BuildGauge()
+        {
+            gauge = new GameObject("StageGauge").transform;
+            gauge.SetParent(rider.transform, false);
+            gauge.localPosition = new Vector3(0f, 2.75f, 3.6f);
+            var back = Gfx.Prim(PrimitiveType.Cube, Gfx.Glow(new Color(0.04f, 0.1f, 0.24f)), gauge, Vector3.zero, new Vector3(GaugeW + 0.06f, 0.09f, 0.01f));
+            back.name = "Back";
+            fill = Gfx.Prim(PrimitiveType.Cube, Gfx.Glow(Gfx.Gold), gauge, new Vector3(-GaugeW * 0.5f, 0f, -0.006f), new Vector3(0.001f, 0.055f, 0.01f)).transform;
+            for (int i = 0; i < Milestones.Length; i++)
+            {
+                float x = -GaugeW * 0.5f + GaugeW * MilestoneAt[i];
+                Gfx.Prim(PrimitiveType.Cube, Gfx.Glow(Gfx.Teal), gauge, new Vector3(x, 0f, -0.012f), new Vector3(0.012f, 0.11f, 0.01f));
+                var t = Text(gauge, new Vector3(x, -0.12f, -0.01f), 0.012f, Color.white);
+                t.text = Milestones[i];
+            }
+            marker = Gfx.Prim(PrimitiveType.Sphere, Gfx.Glow(Gfx.Coral), gauge, new Vector3(-GaugeW * 0.5f, 0f, -0.02f), Vector3.one * 0.08f).transform;
+            gaugeText = Text(gauge, new Vector3(0f, 0.16f, -0.01f), 0.016f, Color.white);
+            gauge.gameObject.SetActive(false);
+        }
+
+        /// Objectives board shown on the start ledge before the countdown.
+        void BuildBoard()
+        {
+            var g = new GameObject("ObjectivesBoard").transform;
+            g.SetParent(rider.transform, false);
+            g.localPosition = new Vector3(0f, 1.75f, 3.0f);
+            Gfx.Prim(PrimitiveType.Cube, Gfx.Glow(new Color(0.04f, 0.1f, 0.24f)), g, new Vector3(0f, 0f, 0.02f), new Vector3(2.1f, 1.25f, 0.01f));
+            Gfx.Prim(PrimitiveType.Cube, Gfx.Glow(Gfx.Gold), g, new Vector3(0f, 0f, 0.03f), new Vector3(2.16f, 1.31f, 0.005f));
+            board = Text(g, new Vector3(0f, 0f, 0f), 0.02f, Color.white);
+            board.text =
+                "<color=#FFC83D>STAGE 1</color>  <color=#3FE3F0>FIRST LIGHT</color>\n\n" +
+                "<color=#8BEA4B>1</color>  Reach the <color=#FFC83D>SKY CROWN</color>\n" +
+                $"<color=#8BEA4B>2</color>  Collect <color=#3FE3F0>{ShardTarget}</color> Aether Shards  (of {TotalShards})\n" +
+                $"<color=#8BEA4B>3</color>  Fly through all <color=#FFC83D>{TotalGates}</color> Crown Gates\n" +
+                $"<color=#8BEA4B>4</color>  Pop <color=#FF6B4A>{DroneTarget}</color> Scout Drones  (point left hand + X)\n\n" +
+                $"Par time  <color=#B98CFF>{ParSeconds / 60:0}:{ParSeconds % 60:00}</color>      Each objective = 1 star";
+        }
+
+        public void ShowBoard(bool on)
+        {
+            board.transform.parent.gameObject.SetActive(on);
+            gauge.gameObject.SetActive(!on);
+        }
+
+        public float Progress()
+        {
+            if (rider.State == Rider.Mode.Done) return 1f;
+            float total = lenA + lenB + 260f;                         // ~260 m of sky dive between the tracks
+            if (rider.State == Rider.Mode.Fly)
+            {
+                var land = rider.Tracks[Mathf.Min(1, rider.Tracks.Length - 1)];
+                float d = Vector3.Distance(rider.transform.position, land.PosAt(0f));
+                return Mathf.Clamp01((lenA + Mathf.Clamp(260f - d, 0f, 260f)) / total);
+            }
+            float done = rider.TrackIndex == 0 ? rider.S : lenA + 260f + rider.S;
+            return Mathf.Clamp01(done / total);
+        }
+
+        void LateUpdate()
+        {
+            if (!gauge.gameObject.activeSelf) return;
+            float p = Progress();
+            fill.localScale = new Vector3(Mathf.Max(0.001f, GaugeW * p), 0.055f, 0.01f);
+            fill.localPosition = new Vector3(-GaugeW * 0.5f + GaugeW * p * 0.5f, 0f, -0.006f);
+            marker.localPosition = new Vector3(-GaugeW * 0.5f + GaugeW * p, 0f, -0.02f);
+            string ok(bool b) => b ? "<color=#8BEA4B>OK</color>" : "";
+            gaugeText.text =
+                $"<color=#3FE3F0>{ShardsGot}/{ShardTarget}</color> SHARDS {ok(ShardsGot >= ShardTarget)}    " +
+                $"<color=#FFC83D>{GatesPassed}/{TotalGates}</color> GATES {ok(GatesPassed >= TotalGates)}    " +
+                $"<color=#FF6B4A>{DronesPopped}/{DroneTarget}</color> DRONES {ok(DronesPopped >= DroneTarget)}    " +
+                $"{Mathf.RoundToInt(p * 100)}%";
+        }
+
+        /// Results card text for the finish.
+        public string Results(float seconds)
+        {
+            int stars = 1 + (ShardsGot >= ShardTarget ? 1 : 0) + (GatesPassed >= TotalGates ? 1 : 0) + (DronesPopped >= DroneTarget ? 1 : 0);
+            string starRow = "STARS  " + new string('*', stars) + "<color=#556070>" + new string('*', 4 - stars) + "</color>";
+            int s = Mathf.RoundToInt(seconds);
+            bool par = seconds <= ParSeconds;
+            string tick(bool b) => b ? "<color=#8BEA4B>DONE</color>" : "<color=#FF6B4A>MISSED</color>";
+            return
+                "<color=#FFC83D>SKY CROWN LIT!</color>\n" +
+                $"<color=#FFC83D>{starRow}</color>\n\n" +
+                $"Reach the Sky Crown   {tick(true)}\n" +
+                $"Shards  {ShardsGot}/{ShardTarget}   {tick(ShardsGot >= ShardTarget)}\n" +
+                $"Crown Gates  {GatesPassed}/{TotalGates}   {tick(GatesPassed >= TotalGates)}\n" +
+                $"Drones  {DronesPopped}/{DroneTarget}   {tick(DronesPopped >= DroneTarget)}\n" +
+                $"Time  {s / 60}:{s % 60:00}  (par {ParSeconds / 60:0}:{ParSeconds % 60:00})  {(par ? "<color=#8BEA4B>UNDER PAR!</color>" : "")}\n\n" +
+                "Press A to ride again";
+        }
+    }
+}

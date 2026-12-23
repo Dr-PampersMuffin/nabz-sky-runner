@@ -64,6 +64,7 @@ namespace Nabz
         }
 
         public IReadOnlyList<CrownGate> Gates => gates;
+        public int ShardCount { get { int n = 0; foreach (var it in items) if (it.Kind == 0) n++; return n; } }
 
         void Update()
         {
@@ -81,7 +82,7 @@ namespace Nabz
                 {
                     it.Taken = true;
                     it.T.gameObject.SetActive(false);
-                    if (it.Kind == 0) { Hud.Pearls++; Sfx.PearlChime(); NabzInput.Rumble(0.15f, 0.03f); }
+                    if (it.Kind == 0) { Hud.Pearls++; Stage.ShardsGot++; Sfx.PearlChime(); NabzInput.Rumble(0.15f, 0.03f); }
                     else { rider.SpeedKick(4f, 0.35f); Sfx.Play(Sfx.Bell, 0.7f, 1.6f); NabzInput.Rumble(0.5f, 0.1f); Hud.Toast("PULSE CORE!  Overdrive charged"); }
                 }
             }
@@ -134,6 +135,7 @@ namespace Nabz
             if (!Passed && lastSide < 0f && side > 0f && new Vector2(local.x, local.y).magnitude < radius * 1.1f)
             {
                 Passed = true;
+                Stage.GatesPassed++;
                 r.SpeedKick(6f, 0.15f);
                 Sfx.Play(Sfx.Bell, 1f, 1f);
                 NabzInput.Rumble(0.7f, 0.15f);
