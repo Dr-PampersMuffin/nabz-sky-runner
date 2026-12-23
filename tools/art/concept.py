@@ -98,6 +98,20 @@ P.update({
   " SKY RUNNER underneath in wide-spaced teal-and-white metallic italic capitals." + LOGO),
 })
 
+P.update({
+ "14_title_emblem": (True, "turn", "1024x1024",
+  "Title-screen emblem for NABZ: SKY RUNNER: Nabz bursting forward out of the centre of a big glossy antique-gold Crown Gate ring"
+  " (a thick gold ring with a small gold crown on top), one arm reaching toward the viewer, big grin, coral scarf streaming, teal"
+  " light trails from his sneakers, a burst of gold sparkles around the ring. The ring and Nabz are the only things in the image,"
+  " centred with margin, isolated on a plain flat deep-navy background (#0E2A47) with nothing else on it. Polished premium 3D render."),
+ "15_sky_panorama": (False, None, "1536x1024",
+  "Seamless 360-degree equirectangular panorama of the Sky Isles for a VR skybox: horizon exactly across the middle, bright blue sky"
+  " with warm sun rays and big soft white clouds in the upper half, a vast sea of clouds below the horizon with many distant floating"
+  " jungle islands of red sandstone cliffs, waterfalls pouring into the clouds, small carved sandstone towers with teal domes, a giant"
+  " ancient tree on one far island wrapped in thin gold spiral rails. Everything far away (no foreground objects), left and right edges"
+  " must match seamlessly, painterly stylised 3D, rich and luminous. No characters, no text."),
+})
+
 
 def run(name):
     hero, ref, size, prompt = P[name]
