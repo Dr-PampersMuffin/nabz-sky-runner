@@ -42,7 +42,7 @@ namespace Nabz
 
         // ---- direct XR device reads (Quest controllers through OpenXR), merged with the Input System ----
         static int frame = -1;
-        static float xrRunR, xrTrigL, xrGrip;
+        static float xrRunR, xrTrigL, xrGrip, xrGripL, xrGripR;
         static Vector2 xrStick;
         static bool a, b, x, y, pa, pb, px, py, trigBtn, pTrig;
 
@@ -56,7 +56,9 @@ namespace Nabz
             pa = a; pb = b; px = x; py = y; pTrig = trigBtn;
             xrRunR = F(XRNode.RightHand, UnityEngine.XR.CommonUsages.trigger);
             xrTrigL = F(XRNode.LeftHand, UnityEngine.XR.CommonUsages.trigger);
-            xrGrip = Mathf.Max(F(XRNode.RightHand, UnityEngine.XR.CommonUsages.grip), F(XRNode.LeftHand, UnityEngine.XR.CommonUsages.grip));
+            xrGripR = F(XRNode.RightHand, UnityEngine.XR.CommonUsages.grip);
+            xrGripL = F(XRNode.LeftHand, UnityEngine.XR.CommonUsages.grip);
+            xrGrip = Mathf.Max(xrGripL, xrGripR);
             var ld = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
             xrStick = ld.isValid && ld.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primary2DAxis, out Vector2 st) ? st : Vector2.zero;
             a = B(XRNode.RightHand, UnityEngine.XR.CommonUsages.primaryButton);
@@ -84,6 +86,10 @@ namespace Nabz
         public static bool Slide { get { Poll(); bool k; try { k = slide.IsPressed(); } catch { k = false; } return k || b; } }
         public static bool Strike { get { Poll(); return Pressed(strike) || (x && !px); } }
         public static bool Comfort { get { Poll(); return Pressed(comfort) || (y && !py); } }
+        public static float GripL { get { Poll(); return xrGripL; } }
+        public static float GripR { get { Poll(); return xrGripR; } }
+        /// Wing mode: hold BOTH grips and your hands become wings / steering.
+        public static bool Wings { get { Poll(); return xrGripL > 0.6f && xrGripR > 0.6f; } }
         public static bool Overdrive => Run > 0.8f && LeftTrigger > 0.8f;
         public static bool Continue { get { Poll(); return Pressed(any) || (a && !pa) || (trigBtn && !pTrig); } }
 

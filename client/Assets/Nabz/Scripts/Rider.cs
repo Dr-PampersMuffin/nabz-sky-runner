@@ -63,11 +63,17 @@ namespace Nabz
             var g = new GameObject(name);
             g.transform.SetParent(parent, false);
             g.transform.localPosition = new Vector3(left ? -0.25f : 0.25f, 1.1f, 0.35f);
-            // stand-in glove: navy palm with a teal light line (Tripo hands replace this)
-            var glove = Gfx.Prim(PrimitiveType.Cube, Gfx.Solid(Gfx.Navy, 0.35f), g.transform, new Vector3(0f, -0.01f, -0.03f), new Vector3(0.085f, 0.03f, 0.11f));
-            Gfx.Prim(PrimitiveType.Cube, Gfx.Glow(Gfx.Teal), glove.transform, new Vector3(0f, 0.55f, 0f), new Vector3(0.12f, 0.1f, 0.9f));
-            Gfx.Prim(PrimitiveType.Cylinder, Gfx.Solid(Gfx.Navy, 0.5f, 0.3f), g.transform, new Vector3(0f, -0.01f, -0.12f), new Vector3(0.07f, 0.045f, 0.07f)).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            g.AddComponent<Glove>().Build(left);
             return g.transform;
+        }
+
+        /// Hands relative to the head, in the rig's frame (for wing steering).
+        public bool HandsRel(out Vector3 l, out Vector3 r)
+        {
+            var off = Head.parent;
+            l = off.InverseTransformPoint(LeftHand.position) - Head.localPosition;
+            r = off.InverseTransformPoint(RightHand.position) - Head.localPosition;
+            return NabzInput.Wings;
         }
 
         public void PlaceOnTrack(int index, float s, float speed)
@@ -121,7 +127,9 @@ namespace Nabz
             Speed = Mathf.Clamp(Speed, minS, cap);
 
             // steer across the deck; slide crouches
-            Lat = Mathf.Clamp(Lat + NabzInput.Steer.x * 7f * dt, -TrackMesh.HalfWidth + 0.7f, TrackMesh.HalfWidth - 0.7f);
+            float handSteer = 0f;
+            if (HandsRel(out var hl, out var hr)) handSteer = Mathf.Clamp(((hl.x + hr.x) * 0.5f) / 0.25f, -1f, 1f);
+            Lat = Mathf.Clamp(Lat + Mathf.Clamp(NabzInput.Steer.x + handSteer, -1f, 1f) * 7f * dt, -TrackMesh.HalfWidth + 0.7f, TrackMesh.HalfWidth - 0.7f);
             sliding = NabzInput.Slide;
 
             // jump / airtime float
@@ -169,6 +177,15 @@ namespace Nabz
         void FlyUpdate(float dt)
         {
             Vector2 st = NabzInput.Steer;
+            if (HandsRel(out var wl, out var wr))
+            {
+                // arms out like wings: lower the right hand to bank right, hands down below the chest to dive,
+                // hands up above the shoulders to climb
+                float bank = Mathf.Clamp((wl.y - wr.y) / 0.35f, -1f, 1f);
+                float height = (wl.y + wr.y) * 0.5f;
+                float pitch = Mathf.Clamp((height + 0.3f) / 0.3f, -1f, 1f);
+                st = new Vector2(bank, pitch);
+            }
             Vector3 flat = new Vector3(Velocity.x, 0f, Velocity.z);
             float hs = flat.magnitude;
             // turn
