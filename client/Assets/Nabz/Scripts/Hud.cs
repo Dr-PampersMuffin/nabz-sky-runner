@@ -36,7 +36,7 @@ namespace Nabz
             g.transform.SetParent(parent, false);
             g.transform.localPosition = pos; g.transform.localRotation = rot;
             var tm = g.AddComponent<TextMesh>();
-            tm.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            tm.font = Resources.Load<Font>("NabzFX/NabzFont") ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             g.GetComponent<MeshRenderer>().sharedMaterial = tm.font.material;
             tm.fontSize = 64; tm.characterSize = size; tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center;
             tm.color = c;

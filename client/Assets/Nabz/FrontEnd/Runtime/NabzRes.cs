@@ -55,8 +55,8 @@ namespace Nabz.FrontEnd
             tm.font = Font; tm.fontSize = 96; tm.characterSize = height / 9.6f;
             tm.anchor = anchor;
             tm.alignment = anchor == TextAnchor.MiddleLeft || anchor == TextAnchor.UpperLeft ? TextAlignment.Left : TextAlignment.Center;
-            tm.color = color; tm.richText = false;
-            Font.RequestCharactersInTexture(text, tm.fontSize);
+            tm.color = color; tm.richText = true;
+            Font.RequestCharactersInTexture(System.Text.RegularExpressions.Regex.Replace(text ?? "", "<[^>]*>", ""), tm.fontSize);
             tm.text = text;
             go.GetComponent<MeshRenderer>().sharedMaterial = mat;
             return tm;

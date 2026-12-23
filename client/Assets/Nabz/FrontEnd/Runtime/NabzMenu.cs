@@ -48,6 +48,7 @@ namespace Nabz.FrontEnd
                 new Item { title = "PLAY", sub = () => "World 1  ·  Sky Isles\nAether Shards  " + NabzSettings.AetherShards, act = () => fe.Play() },
                 new Item { title = "WORLDS", sub = () => "8 worlds\n1 unlocked", act = WorldsPage },
                 new Item { title = "COMFORT", sub = () => NabzSettings.ComfortName(NabzSettings.Comfort) + "\n" + NabzSettings.ComfortBlurb(NabzSettings.Comfort), act = CycleComfort, accent = new Color(0.4f, 1f, 0.95f) },
+                new Item { title = "CONTROLS", sub = () => "How to run, jump,\nslide, strike and fly", act = ControlsPage, accent = new Color(0.55f, 0.95f, 0.4f) },
                 new Item { title = "SETTINGS", sub = () => "Play style, music,\nturning", act = SettingsPage },
                 new Item { title = "SYSTEM  CHECK", sub = NabzDiagnostics.Summary, act = () => { NabzAudio.I.Play("chime", 0.4f); }, accent = new Color(0.7f, 0.5f, 1f) },
                 new Item { title = "QUIT", sub = () => "See you in\nthe sky!", act = () => fe.Quit(), accent = new Color(1f, 0.5f, 0.45f) },
@@ -84,6 +85,39 @@ namespace Nabz.FrontEnd
             }, 0);
         }
 
+        static readonly string[] Palette = { "#FFC83D", "#FF6B4A", "#3FE3F0", "#B98CFF", "#8BEA4B", "#FF8FD0" };
+
+        /// Flamboyant cartoon titles: each letter in a different bright colour.
+        static string Rainbow(string text, int seed)
+        {
+            var sb = new System.Text.StringBuilder();
+            int k = seed;
+            foreach (char ch in text)
+            {
+                if (ch == ' ') { sb.Append(ch); continue; }
+                sb.Append("<color=").Append(Palette[k % Palette.Length]).Append('>').Append(ch).Append("</color>");
+                k++;
+            }
+            return sb.ToString();
+        }
+
+        void ControlsPage()
+        {
+            back.Push(MainPage);
+            Show("CONTROLS", new List<Item>
+            {
+                new Item { title = "RUN", sub = () => "Hold the\nRIGHT TRIGGER", act = () => { } },
+                new Item { title = "STEER", sub = () => "LEFT STICK\nleft and right", act = () => { } },
+                new Item { title = "JUMP", sub = () => "Press A", act = () => { } },
+                new Item { title = "SLIDE", sub = () => "Hold B", act = () => { } },
+                new Item { title = "STRIKE", sub = () => "Point LEFT hand\nat a drone, press X", act = () => { } },
+                new Item { title = "OVERDRIVE", sub = () => "Both triggers\nwhen charged", act = () => { } },
+                new Item { title = "FLY", sub = () => "LEFT STICK steers\nback = dive", act = () => { } },
+                new Item { title = "COMFORT", sub = () => "Press Y in the ride\nBreeze, Rush, Storm", act = () => { } },
+                new Item { title = "BACK", sub = () => "", act = GoBack },
+            }, 0);
+        }
+
         void CycleComfort()
         {
             NabzSettings.Comfort = (ComfortLevel)(((int)NabzSettings.Comfort + 1) % 3);
@@ -113,11 +147,13 @@ namespace Nabz.FrontEnd
             var c = new Card();
             c.root = new GameObject("Card_" + it.title).transform;
             c.root.SetParent(transform, false);
-            NabzRes.Quad(c.root, "Panel", Vector3.zero, new Vector2(0.66f, 0.84f), NabzRes.Panel);
+            NabzRes.Quad(c.root, "Panel", Vector3.zero, new Vector2(0.66f, 0.84f), NabzRes.Tinted(NabzRes.Panel, new Color(0.04f, 0.1f, 0.24f, 0.96f)));
             c.frame = NabzRes.Quad(c.root, "Frame", new Vector3(0f, 0f, -0.002f), new Vector2(0.7f, 0.88f), NabzRes.Tinted(NabzRes.Frame, it.accent)).GetComponent<Renderer>();
             c.halo = NabzRes.Quad(c.root, "Halo", new Vector3(0f, 0f, 0.02f), new Vector2(1.3f, 1.5f), NabzRes.Tinted(NabzRes.Dot, new Color(it.accent.r, it.accent.g, it.accent.b, 0f))).GetComponent<Renderer>();
-            c.title = NabzRes.MakeText(c.root, it.title, new Vector3(0f, 0.2f, -0.01f), it.title.Length > 12 ? 0.055f : 0.075f, it.locked ? new Color(0.6f, 0.6f, 0.7f) : Color.white, textMat);
-            c.sub = NabzRes.MakeText(c.root, it.sub(), new Vector3(0f, -0.12f, -0.01f), 0.036f, it.locked ? new Color(0.55f, 0.55f, 0.65f) : new Color(0.75f, 0.95f, 1f), textMat);
+            float th = it.title.Length > 12 ? 0.06f : 0.085f;
+            NabzRes.MakeText(c.root, it.title, new Vector3(0.006f, 0.194f, -0.005f), th, new Color(0f, 0f, 0.05f, 0.9f), textMat);   // shadow
+            c.title = NabzRes.MakeText(c.root, it.locked ? it.title : Rainbow(it.title, i), new Vector3(0f, 0.2f, -0.01f), th, it.locked ? new Color(0.6f, 0.6f, 0.7f) : Color.white, textMat);
+            c.sub = NabzRes.MakeText(c.root, it.sub(), new Vector3(0f, -0.12f, -0.01f), 0.04f, it.locked ? new Color(0.7f, 0.7f, 0.8f) : Color.white, textMat);
             if (it.locked) NabzRes.MakeText(c.root, "LOCKED", new Vector3(0f, -0.33f, -0.01f), 0.04f, new Color(1f, 0.5f, 0.45f), textMat);
             c.col = c.root.gameObject.AddComponent<BoxCollider>();
             c.col.size = new Vector3(0.66f, 0.84f, 0.05f);
@@ -176,7 +212,7 @@ namespace Nabz.FrontEnd
                 var hc = c.halo.sharedMaterial.GetColor("_Color");
                 hc.a = sel ? 0.35f + 0.15f * Mathf.Sin(Time.time * 4f) : 0f;
                 c.halo.sharedMaterial.SetColor("_Color", hc);
-                c.title.color = items[i].locked ? new Color(0.6f, 0.6f, 0.7f) : (sel ? new Color(1f, 0.85f, 0.4f) : Color.white);
+                c.title.color = items[i].locked ? new Color(0.6f, 0.6f, 0.7f) : Color.white;
                 if (refreshSubs && items[i].sub != null) c.sub.text = items[i].sub();
             }
         }
