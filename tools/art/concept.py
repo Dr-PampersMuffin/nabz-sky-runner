@@ -112,6 +112,28 @@ P.update({
   " must match seamlessly, painterly stylised 3D, rich and luminous. No characters, no text."),
 })
 
+GAME = (" In-game screenshot from inside a VR headset, first-person view at eye height, realistic stylised 3D game graphics"
+        " (high-end real-time rendering, rich detail, atmospheric depth, volumetric light), vivid saturated colours.")
+P.update({
+ "16_preview_drop": (False, None, "1536x1024",
+  "Stage 1 FIRST LIGHT, the big drop: you stand at the crest of a pearl-white track with teal glowing edges and gold chevrons that"
+  " plunges almost vertically 100 metres down into a lush jungle canyon. Below: a turquoise river, three tall waterfalls with mist"
+  " and a rainbow, giant flowering trees in pink, orange and purple, ancient sandstone ruins wrapped in vines, a giant gold Crown"
+  " Gate ring over the track far below, Aether Shard crystals glowing cyan along the track, birds flying past, sun rays through"
+  " the mist, floating islands in the distance. The rider's own navy fingerless gloves with teal lines grip the air at the bottom"
+  " of the view. Heart-in-your-throat height and speed." + GAME),
+ "17_preview_loop": (False, None, "1536x1024",
+  "Stage 1 FIRST LIGHT, the giant loop: the view from halfway up a huge vertical loop of pearl-white track with teal edge lights,"
+  " the world tilting, a massive waterfall pouring right beside the loop from a floating island, spray and mist sparkling in the sun,"
+  " rainbow arcs, cyan Aether Shard crystals spiralling through the loop, speed streaks of wind, lush jungle and giant colourful"
+  " flowers on the islands, teal light trails from the rider's gloved fingertips." + GAME),
+ "18_preview_skydive": (False, None, "1536x1024",
+  "Stage 1 FIRST LIGHT, the sky dive: flying with arms spread like wings (the rider's navy fingerless gloves with teal light trails"
+  " visible at both sides of the view) toward a chain of six giant glowing gold Crown Gates curving through a canyon of floating"
+  " jungle islands, each gate bursting with gold sparkles, golden hour sunlight, sea of clouds far below, flocks of birds, a giant"
+  " ancient tree with gold spiral rails ahead, and in the distance the glowing gold Sky Crown on the final island." + GAME),
+})
+
 
 def run(name):
     hero, ref, size, prompt = P[name]
