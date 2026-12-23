@@ -52,6 +52,18 @@ namespace Nabz.FrontEnd
                     Add(q.GetComponent<Renderer>(), i / (float)(Layers - 1), new Vector4(-0.5f, 0.5f, -0.5f, 0.5f));
                 }
                 faceMin = new Vector2(-width * 0.5f, -h * 0.5f); faceMax = -faceMin;
+
+                // Title emblem: Nabz flying out of the gold Crown Gate, behind and above the logo
+                var emblem = Resources.Load<Texture2D>("NabzFX/NabzEmblem");
+                if (emblem)
+                {
+                    var em = new Material(NabzRes.Gold) { mainTexture = emblem };
+                    em.SetFloat("_UseTexColor", 1f);
+                    float es = width * 0.78f;
+                    var eq = NabzRes.Quad(transform, "Emblem", new Vector3(0f, h * 0.62f, Layers * LayerGap + 0.04f), new Vector2(es, es), em);
+                    Add(eq.GetComponent<Renderer>(), 0f, new Vector4(-0.5f, 0.5f, -0.5f, 0.5f));
+                    faceMax = new Vector2(faceMax.x, h * 0.62f + es * 0.5f);
+                }
             }
             else
             {
