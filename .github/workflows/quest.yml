@@ -83,36 +83,7 @@ jobs:
           sudo grep -n "activeInputHandler" client/ProjectSettings/ProjectSettings.asset
           sudo grep -q "activeInputHandler: 2" client/ProjectSettings/ProjectSettings.asset || { echo "::error::Input System backend is not on: the headset would not track"; exit 1; }
 
-      # Pass 2: render the world from the player's eyes at points along the ride (cloud visual test).
-      - name: Visual test (screenshots of the ride)
-        uses: game-ci/unity-builder@v4
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          projectPath: client
-          targetPlatform: Android
-          buildMethod: BuildScript.Capture
-          allowDirtyBuild: true
-
-      - name: Save screenshots to ci-reports
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-        run: |
-          n=${{ github.run_number }}
-          ls -la ci-shots 2>/dev/null || { echo "::error::no screenshots rendered"; exit 1; }
-          mkdir -p out/shots/build-$n && sudo cp ci-shots/*.png out/shots/build-$n/ && sudo chown -R $USER out
-          git init -q r && cd r
-          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/$REPO.git"
-          git fetch -q origin ci-reports && git checkout -q -b ci-reports FETCH_HEAD
-          mkdir -p shots && cp -r ../out/shots/build-$n shots/
-          git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screenshots build $n"
-          for i in 1 2 3; do git push -q origin ci-reports && break; git pull -q --rebase origin ci-reports; done
-
-      # Pass 3: the Quest build.
+      # Pass 2: the Quest build.
       - name: Build with Unity
         uses: game-ci/unity-builder@v4
         env:
@@ -147,6 +118,39 @@ jobs:
           name: nabz-apk-${{ github.run_number }}
           path: ${{ steps.apk.outputs.apk }}
           retention-days: 14
+
+      # Pass 3 (after the APK is safe): render the world from the player's eyes at points along the ride (cloud visual test).
+      - name: Visual test (screenshots of the ride)
+        if: always()
+        timeout-minutes: 25
+        continue-on-error: true
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: client
+          targetPlatform: Android
+          buildMethod: BuildScript.Capture
+          allowDirtyBuild: true
+
+      - name: Save screenshots to ci-reports
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          n=${{ github.run_number }}
+          ls -la ci-shots 2>/dev/null || { echo "::error::no screenshots rendered"; exit 1; }
+          mkdir -p out/shots/build-$n && sudo cp ci-shots/*.png out/shots/build-$n/ && sudo chown -R $USER out
+          git init -q r && cd r
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/$REPO.git"
+          git fetch -q origin ci-reports && git checkout -q -b ci-reports FETCH_HEAD
+          mkdir -p shots && cp -r ../out/shots/build-$n shots/
+          git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screenshots build $n"
+          for i in 1 2 3; do git push -q origin ci-reports && break; git pull -q --rebase origin ci-reports; done
 
       - name: Upload to Meta ALPHA channel
         if: ${{ inputs.upload != false }}

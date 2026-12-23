@@ -100,7 +100,7 @@ public static class BuildScript
             cam.nearClipPlane = 0.05f; cam.farClipPlane = 4000f; cam.fieldOfView = 90f;
             cam.clearFlags = CameraClearFlags.Skybox;
             Directory.CreateDirectory("../ci-shots");
-            var rt = new RenderTexture(1280, 720, 24) { antiAliasing = 4 };
+            var rt = new RenderTexture(960, 540, 24);
             cam.targetTexture = rt;
             var A = tracks[0];
             var shots = new (string, float)[] { ("01_start_ledge", 3f), ("02_crest", 80f), ("03_drop", 110f), ("04_loop_entry", 200f),
@@ -111,6 +111,7 @@ public static class BuildScript
                 A.Eval(s, out var p, out var f, out var u);
                 cam.transform.SetPositionAndRotation(p + u * 1.6f, Quaternion.LookRotation(f, u));
                 Save(cam, rt, name); n++;
+                Debug.Log("[Capture] saved " + name);
             }
             var B = tracks[1];
             A.Eval(A.Length, out var lp, out var lf, out _);
