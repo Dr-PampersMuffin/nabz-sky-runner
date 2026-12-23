@@ -48,8 +48,12 @@ namespace Nabz
             UnityEngine.SceneManagement.SceneManager.sceneLoaded += (scene, mode) => Spawn();
         }
 
+        /// Set by the pause menu's MAIN MENU: the next scene load shows the front-end menu instead of the ride.
+        public static bool GoToMenu;
+
         static void Spawn()
         {
+            if (GoToMenu) { GoToMenu = false; new GameObject("NabzFrontEnd").AddComponent<Nabz.FrontEnd.NabzFrontEnd>(); return; }
             if (Nabz.FrontEnd.NabzFrontEnd.I != null) return;            // intro/menu still running
             if (FindAnyObjectByType<Bootstrap>() != null) return;
             new GameObject("Nabz").AddComponent<Bootstrap>();
@@ -75,6 +79,11 @@ namespace Nabz
             rider.Tracks = World1.Build(world, pickups, drones, out crown);
             stage = Stage.Create(rider, pickups.ShardCount, pickups.Gates.Count, drones.Count);
             stage.ShowBoard(true);
+            var pause = PauseMenu.Create(rider.transform);
+            pause.Capture = Capture;
+            pause.Apply = ApplySave;
+            pause.Restart = RestartStage;
+            pause.MainMenu = () => { GoToMenu = true; UnityEngine.SceneManagement.SceneManager.LoadScene(0); };
             rider.OnFinish = Finish;
             rider.FlightTarget = NextGate;
             zuzu = MakeZuzu();
@@ -82,6 +91,13 @@ namespace Nabz
 
             rider.PlaceOnTrack(0, 2f, 0f);
             rider.State = Rider.Mode.Intro;
+            int pending = SaveSystem.PendingLoad;
+            if (pending >= 0)
+            {
+                SaveSystem.PendingLoad = -1;
+                var d = SaveSystem.Read(pending);
+                if (d != null) { ApplySave(d); Hud.Toast("Continuing from " + SaveSystem.SlotName(pending), 3f); }
+            }
             yield return null;
             XRSetup.FloorOrigin();
             Hud.Toast("Hold the RIGHT TRIGGER to start", 9f);
@@ -155,6 +171,40 @@ namespace Nabz
                          + Vector3.up * Mathf.Sin(Time.time * 2.4f) * 0.15f;
             zuzu.position = Vector3.Lerp(zuzu.position, want, 1f - Mathf.Exp(-6f * Time.deltaTime));
             zuzu.rotation = Quaternion.LookRotation(rider.Head.position - zuzu.position);
+        }
+
+        SaveData Capture()
+        {
+            var d = new SaveData();
+            if (rider.State == Rider.Mode.Fly) { d.track = Mathf.Min(rider.TrackIndex + 1, rider.Tracks.Length - 1); d.s = 0f; d.speed = 20f; }
+            else if (rider.State == Rider.Mode.Intro) { d.track = 0; d.s = 2f; d.speed = 0f; }
+            else { d.track = rider.TrackIndex; d.s = rider.S; d.speed = rider.Speed; }
+            d.clock = clock; d.pearls = Hud.Pearls;
+            d.shardsGot = Stage.ShardsGot; d.gatesPassed = Stage.GatesPassed; d.dronesPopped = Stage.DronesPopped;
+            d.progress = stage.Progress();
+            d.taken = pickups.TakenIndices(); d.gates = pickups.GateIndices(); d.drones = drones.DeadIndices();
+            return d;
+        }
+
+        void ApplySave(SaveData d)
+        {
+            pickups.Restore(d.taken, d.gates);
+            drones.Restore(d.drones);
+            Hud.Pearls = d.pearls;
+            Stage.ShardsGot = d.shardsGot; Stage.GatesPassed = d.gatesPassed; Stage.DronesPopped = d.dronesPopped;
+            clock = d.clock; timing = true;
+            stage.ShowBoard(false);
+            rider.PlaceOnTrack(Mathf.Clamp(d.track, 0, rider.Tracks.Length - 1), d.s, Mathf.Max(8f, d.speed));
+        }
+
+        void RestartStage()
+        {
+            pickups.ResetAll(); drones.ResetAll();
+            Hud.Pearls = 0; Stage.ResetCounts();
+            timing = false; clock = 0f; introT = 0f; lastCount = 0;
+            stage.ShowBoard(true);
+            rider.PlaceOnTrack(0, 2f, 0f);
+            rider.State = Rider.Mode.Intro;
         }
 
         float doneAt, introT;

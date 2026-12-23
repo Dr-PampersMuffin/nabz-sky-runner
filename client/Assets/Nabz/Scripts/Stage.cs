@@ -48,7 +48,7 @@ namespace Nabz
 
         public static void ResetCounts() { ShardsGot = 0; GatesPassed = 0; DronesPopped = 0; }
 
-        static TextMesh Text(Transform parent, Vector3 pos, float size, Color c, TextAnchor anchor = TextAnchor.MiddleCenter)
+        public static TextMesh Text(Transform parent, Vector3 pos, float size, Color c, TextAnchor anchor = TextAnchor.MiddleCenter)
         {
             var g = new GameObject("Text");
             g.transform.SetParent(parent, false);

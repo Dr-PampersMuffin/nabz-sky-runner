@@ -89,6 +89,15 @@ namespace Nabz
             foreach (var g in gates) g.Check(rider);
         }
 
+        public int[] TakenIndices() { var l = new List<int>(); for (int i = 0; i < items.Count; i++) if (items[i].Taken) l.Add(i); return l.ToArray(); }
+        public int[] GateIndices() { var l = new List<int>(); for (int i = 0; i < gates.Count; i++) if (gates[i].Passed) l.Add(i); return l.ToArray(); }
+        public void Restore(int[] taken, int[] passed)
+        {
+            ResetAll();
+            foreach (int i in taken) if (i >= 0 && i < items.Count) { items[i].Taken = true; items[i].T.gameObject.SetActive(false); }
+            foreach (int i in passed) if (i >= 0 && i < gates.Count) gates[i].Passed = true;
+        }
+
         public void ResetAll()
         {
             foreach (var it in items) { it.Taken = false; it.T.gameObject.SetActive(true); }

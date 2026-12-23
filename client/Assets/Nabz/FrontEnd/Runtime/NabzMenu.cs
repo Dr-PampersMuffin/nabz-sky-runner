@@ -45,7 +45,10 @@ namespace Nabz.FrontEnd
             back.Clear();
             Show("MAIN  MENU", new List<Item>
             {
-                new Item { title = "PLAY", sub = () => "World 1  ·  Sky Isles\nAether Shards  " + NabzSettings.AetherShards, act = () => fe.Play() },
+                new Item { title = "CONTINUE", sub = () => Nabz.SaveSystem.Any() ? "Pick up where\nyou stopped" : "No saved game yet", locked = !Nabz.SaveSystem.Any(),
+                           act = () => { if (!Nabz.SaveSystem.Any()) return; int last = Nabz.SaveSystem.Last; Nabz.SaveSystem.PendingLoad = last >= 0 ? last : 0; fe.Play(); }, accent = new Color(0.55f, 0.95f, 0.4f) },
+                new Item { title = "NEW  GAME", sub = () => "World 1  ·  Sky Isles\nFirst Light", act = () => { Nabz.SaveSystem.PendingLoad = -1; fe.Play(); } },
+                new Item { title = "LOAD  GAME", sub = () => "Auto save and\n3 save slots", act = LoadPage, accent = new Color(1f, 0.78f, 0.25f) },
                 new Item { title = "WORLDS", sub = () => "8 worlds\n1 unlocked", act = WorldsPage },
                 new Item { title = "COMFORT", sub = () => NabzSettings.ComfortName(NabzSettings.Comfort) + "\n" + NabzSettings.ComfortBlurb(NabzSettings.Comfort), act = CycleComfort, accent = new Color(0.4f, 1f, 0.95f) },
                 new Item { title = "CONTROLS", sub = () => "How to run, jump,\nslide, strike and fly", act = ControlsPage, accent = new Color(0.55f, 0.95f, 0.4f) },
@@ -101,6 +104,26 @@ namespace Nabz.FrontEnd
             return sb.ToString();
         }
 
+        void LoadPage()
+        {
+            back.Push(MainPage);
+            var list = new List<Item>();
+            for (int i = 0; i < Nabz.SaveSystem.Slots; i++)
+            {
+                int slot = i;
+                bool has = Nabz.SaveSystem.Read(slot) != null;
+                list.Add(new Item
+                {
+                    title = Nabz.SaveSystem.SlotName(slot), locked = !has,
+                    sub = () => Nabz.SaveSystem.Summary(slot),
+                    act = () => { if (Nabz.SaveSystem.Read(slot) == null) return; Nabz.SaveSystem.PendingLoad = slot; fe.Play(); },
+                    accent = new Color(1f, 0.78f, 0.25f)
+                });
+            }
+            list.Add(new Item { title = "BACK", sub = () => "", act = GoBack });
+            Show("LOAD  GAME", list, 0);
+        }
+
         void ControlsPage()
         {
             back.Push(MainPage);
@@ -114,6 +137,8 @@ namespace Nabz.FrontEnd
                 new Item { title = "OVERDRIVE", sub = () => "Both triggers\nwhen charged", act = () => { } },
                 new Item { title = "FLY", sub = () => "LEFT STICK steers\nback = dive", act = () => { } },
                 new Item { title = "COMFORT", sub = () => "Press Y in the ride\nBreeze, Rush, Storm", act = () => { } },
+                new Item { title = "WING  MODE", sub = () => "Hold BOTH grips:\nyour hands steer and fly", act = () => { } },
+                new Item { title = "PAUSE / SAVE", sub = () => "LEFT MENU button\nor take the headset off", act = () => { } },
                 new Item { title = "BACK", sub = () => "", act = GoBack },
             }, 0);
         }

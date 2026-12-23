@@ -86,6 +86,12 @@ namespace Nabz
         }
 
         public int Count => list.Count;
+        public int[] DeadIndices() { var l = new List<int>(); for (int i = 0; i < list.Count; i++) if (list[i].Dead) l.Add(i); return l.ToArray(); }
+        public void Restore(int[] dead)
+        {
+            ResetAll();
+            foreach (int i in dead) if (i >= 0 && i < list.Count) { list[i].Dead = true; list[i].T.gameObject.SetActive(false); }
+        }
 
         public void ResetAll()
         {

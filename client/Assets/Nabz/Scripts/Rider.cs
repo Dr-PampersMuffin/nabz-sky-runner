@@ -88,6 +88,7 @@ namespace Nabz
 
         void Update()
         {
+            if (PauseMenu.I != null && PauseMenu.I.Open) return;      // paused: the world waits for RESUME
             float dt = Time.unscaledDeltaTime;
             if (slowMo > 0f) { slowMo -= dt; Time.timeScale = Mathf.Lerp(1f, 0.45f, Mathf.Clamp01(slowMo / 0.6f)); }
             else Time.timeScale = 1f;
