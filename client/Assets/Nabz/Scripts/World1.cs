@@ -182,7 +182,7 @@ namespace Nabz
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional; sun.intensity = 1.35f; sun.color = new Color(1f, 0.96f, 0.88f);
             sun.shadows = LightShadows.None;
-            sun.transform.rotation = Quaternion.Euler(42f, -35f, 0f);
+            sun.transform.rotation = Quaternion.Euler(38f, 155f, 0f);   // sun behind the rider: the ride ahead is front-lit
             RenderSettings.sun = sun;
 
             var sea = Gfx.Prim(PrimitiveType.Plane, Gfx.Solid(new Color(0.12f, 0.55f, 0.72f), 0.92f), root, Vector3.zero, new Vector3(600f, 1f, 600f));

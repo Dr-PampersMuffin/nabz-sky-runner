@@ -42,8 +42,18 @@ namespace Nabz
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
+            Spawn();
+            // RuntimeInitializeOnLoad runs only once per app launch. The menu's PLAY reloads the scene, so the ride
+            // must also start on every later scene load (this was why PLAY led to an empty world in build 10).
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += (scene, mode) => Spawn();
+        }
+
+        static void Spawn()
+        {
+            if (Nabz.FrontEnd.NabzFrontEnd.I != null) return;            // intro/menu still running
             if (FindAnyObjectByType<Bootstrap>() != null) return;
             new GameObject("Nabz").AddComponent<Bootstrap>();
+            Debug.Log("[NABZ] Ride started");
         }
 
         IEnumerator Start()
