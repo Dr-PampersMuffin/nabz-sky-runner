@@ -13,7 +13,10 @@ namespace Nabz.FrontEnd
         [Range(0, 1)] public float alpha = 1f;
         public bool glints;
         const int Layers = 14;
-        const float LayerGap = 0.012f;
+        const float LayerGap = 0.02f;
+        const int Slices = 12;
+        readonly List<Transform> slices = new List<Transform>();
+        Transform emblemT; Vector3 emblemBase; float logoH, popT = -1f;
 
         Material mat;
         readonly List<Renderer> rends = new List<Renderer>();
@@ -46,23 +49,45 @@ namespace Nabz.FrontEnd
                 mat = new Material(NabzRes.Gold) { mainTexture = NabzRes.Logo };
                 mat.SetFloat("_UseTexColor", 1f);
                 float h = width * NabzRes.Logo.height / Mathf.Max(1f, NabzRes.Logo.width);
-                for (int i = Layers - 1; i >= 0; i--)
+                // The logo is cut into vertical slices that bounce in a rolling wave, left to right,
+                // so the whole wordmark jumps and squashes like a cartoon title. Every slice keeps all its depth layers.
+                float du = 1f / Slices;
+                for (int sIdx = 0; sIdx < Slices; sIdx++)
                 {
-                    var q = NabzRes.Quad(transform, "LogoLayer" + i, new Vector3(0f, 0f, i * LayerGap), new Vector2(width, h), mat);
-                    Add(q.GetComponent<Renderer>(), i / (float)(Layers - 1), new Vector4(-0.5f, 0.5f, -0.5f, 0.5f));
+                    float u0 = sIdx * du;
+                    var slice = new GameObject("Slice" + sIdx).transform;
+                    slice.SetParent(transform, false);
+                    slice.localPosition = new Vector3((u0 + du * 0.5f - 0.5f) * width, 0f, 0f);
+                    slices.Add(slice);
+                    for (int i = Layers - 1; i >= 0; i--)
+                    {
+                        var q = NabzRes.Quad(slice, "L" + i, new Vector3(0f, 0f, i * LayerGap), new Vector2(width * du * 1.002f, h), mat);
+                        var mf = q.GetComponent<MeshFilter>();
+                        var m = Instantiate(mf.sharedMesh);
+                        var uv = m.uv;
+                        for (int k = 0; k < uv.Length; k++) uv[k].x = u0 + uv[k].x * du;
+                        m.uv = uv; mf.sharedMesh = m;
+                        Add(q.GetComponent<Renderer>(), i / (float)(Layers - 1), new Vector4(-0.5f - u0 / du, -0.5f + (1f - u0) / du, -0.5f, 0.5f));
+                    }
                 }
                 faceMin = new Vector2(-width * 0.5f, -h * 0.5f); faceMax = -faceMin;
+                logoH = h;
 
-                // Title emblem: Nabz flying out of the gold Crown Gate, behind and above the logo
+                // Nabz bursts out of the gold Crown Gate in front of the wordmark
                 var emblem = Resources.Load<Texture2D>("NabzFX/NabzEmblem");
                 if (emblem)
                 {
                     var em = new Material(NabzRes.Gold) { mainTexture = emblem };
                     em.SetFloat("_UseTexColor", 1f);
-                    float es = width * 0.78f;
-                    var eq = NabzRes.Quad(transform, "Emblem", new Vector3(0f, h * 0.62f, Layers * LayerGap + 0.04f), new Vector2(es, es), em);
+                    float es = width * 0.42f;
+                    emblemT = new GameObject("EmblemPivot").transform;
+                    emblemT.SetParent(transform, false);
+                    emblemBase = new Vector3(0f, h * 0.5f + es * 0.36f, -0.05f);
+                    emblemT.localPosition = emblemBase;
+                    var eq = NabzRes.Quad(emblemT, "Emblem", Vector3.zero, new Vector2(es, es), em);
                     Add(eq.GetComponent<Renderer>(), 0f, new Vector4(-0.5f, 0.5f, -0.5f, 0.5f));
-                    faceMax = new Vector2(faceMax.x, h * 0.62f + es * 0.5f);
+                    eq.GetComponent<Renderer>().sortingOrder = 40;
+                    faceMax = new Vector2(faceMax.x, emblemBase.y + es * 0.5f);
                 }
             }
             else
@@ -132,8 +157,29 @@ namespace Nabz.FrontEnd
                 mpb.SetVector("_Bounds", new Vector4(b.min.x, b.max.x, b.min.y, b.max.y));
                 r.SetPropertyBlock(mpb);
             }
-            // gentle float and sway so the depth reads in VR
             sway += dt;
+            // the wordmark bounces in a rolling wave, with squash and stretch on every landing
+            for (int i = 0; i < slices.Count; i++)
+            {
+                float ph = sway * 3.2f - i * 0.42f;
+                float hop = Mathf.Max(0f, Mathf.Sin(ph));
+                float squash = 1f - Mathf.Max(0f, -Mathf.Sin(ph)) * 0.12f;
+                var sl = slices[i];
+                var lp = sl.localPosition; lp.y = hop * hop * logoH * 0.13f * reveal; sl.localPosition = lp;
+                sl.localScale = new Vector3(1f + (1f - squash) * 0.6f, Mathf.Lerp(1f, squash, reveal) * (1f + hop * 0.05f), 1f);
+                sl.localRotation = Quaternion.Euler(0f, 0f, Mathf.Cos(ph) * 2.5f * reveal);
+            }
+            // Nabz pops out: overshoot towards you, settle, then a heroic hover and wobble
+            if (emblemT)
+            {
+                if (reveal > 0.6f && popT < 0f) { popT = 0f; if (NabzAudio.I) NabzAudio.I.Play("boom", 0.35f); }
+                if (popT >= 0f) popT += dt;
+                float k = popT < 0f ? 0f : Mathf.Clamp01(popT / 0.9f);
+                float over = k <= 0f ? 0f : 1f + Mathf.Sin(k * Mathf.PI * 2.5f) * (1f - k) * 0.45f;
+                emblemT.localScale = Vector3.one * over * (1f + Mathf.Sin(sway * 2.4f) * 0.03f);
+                emblemT.localPosition = emblemBase + new Vector3(0f, Mathf.Sin(sway * 1.7f) * 0.06f, -Mathf.Lerp(0f, 0.55f, Mathf.Sin(Mathf.Min(k, 1f) * Mathf.PI * 0.5f)));
+                emblemT.localRotation = Quaternion.Euler(0f, Mathf.Sin(sway * 0.9f) * 8f, Mathf.Sin(sway * 1.3f) * 4f);
+            }
             transform.localPosition = basePos + Vector3.up * Mathf.Sin(sway * 0.9f) * 0.04f;
             transform.localRotation = Quaternion.Euler(Mathf.Sin(sway * 0.6f) * 1.5f, Mathf.Sin(sway * 0.45f) * 4f, 0f);
             UpdateGlints(dt);

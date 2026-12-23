@@ -33,8 +33,8 @@ namespace Nabz.FrontEnd
             m.transform.SetPositionAndRotation(center, facing);
             m.fe = fe;
             m.textMat = NabzRes.FontMat(NabzRes.Text);
-            m.header = NabzRes.MakeText(m.transform, "", new Vector3(0f, 0.62f, Radius + 0.1f), 0.11f, new Color(0.55f, 1f, 1f), m.textMat);
-            m.footer = NabzRes.MakeText(m.transform, "Stick or point to choose     A / Trigger: select     B: back", new Vector3(0f, -0.62f, Radius - 0.1f), 0.045f, new Color(1f, 1f, 1f, 0.7f), m.textMat);
+            m.header = NabzRes.MakeText(m.transform, "", new Vector3(0f, 0.62f, Radius + 0.1f), 0.11f, new Color(1f, 0.85f, 0.35f), m.textMat);
+            m.footer = NabzRes.MakeText(m.transform, "Point or stick   ·   A select   ·   B back", new Vector3(0f, -0.62f, Radius - 0.1f), 0.045f, new Color(1f, 1f, 1f, 0.7f), m.textMat);
             m.MainPage();
             fe.Ray.enabled = true;
             return m;
@@ -45,16 +45,15 @@ namespace Nabz.FrontEnd
             back.Clear();
             Show("MAIN  MENU", new List<Item>
             {
-                new Item { title = "CONTINUE", sub = () => Nabz.SaveSystem.Any() ? "Pick up where\nyou stopped" : "No saved game yet", locked = !Nabz.SaveSystem.Any(),
+                new Item { title = "CONTINUE", sub = () => Nabz.SaveSystem.Any() ? "Resume your ride" : "No save yet", locked = !Nabz.SaveSystem.Any(),
                            act = () => { if (!Nabz.SaveSystem.Any()) return; int last = Nabz.SaveSystem.Last; Nabz.SaveSystem.PendingLoad = last >= 0 ? last : 0; fe.Play(); }, accent = new Color(0.55f, 0.95f, 0.4f) },
-                new Item { title = "NEW  GAME", sub = () => "World 1  ·  Sky Isles\nFirst Light", act = () => { Nabz.SaveSystem.PendingLoad = -1; fe.Play(); } },
-                new Item { title = "LOAD  GAME", sub = () => "Auto save and\n3 save slots", act = LoadPage, accent = new Color(1f, 0.78f, 0.25f) },
-                new Item { title = "WORLDS", sub = () => "8 worlds\n1 unlocked", act = WorldsPage },
-                new Item { title = "COMFORT", sub = () => NabzSettings.ComfortName(NabzSettings.Comfort) + "\n" + NabzSettings.ComfortBlurb(NabzSettings.Comfort), act = CycleComfort, accent = new Color(0.4f, 1f, 0.95f) },
-                new Item { title = "CONTROLS", sub = () => "How to run, jump,\nslide, strike and fly", act = ControlsPage, accent = new Color(0.55f, 0.95f, 0.4f) },
-                new Item { title = "SETTINGS", sub = () => "Play style, music,\nturning", act = SettingsPage },
-                new Item { title = "SYSTEM  CHECK", sub = NabzDiagnostics.Summary, act = () => { NabzAudio.I.Play("chime", 0.4f); }, accent = new Color(0.7f, 0.5f, 1f) },
-                new Item { title = "QUIT", sub = () => "See you in\nthe sky!", act = () => fe.Quit(), accent = new Color(1f, 0.5f, 0.45f) },
+                new Item { title = "NEW  GAME", sub = () => "Sky Isles\nFirst Light", act = () => { Nabz.SaveSystem.PendingLoad = -1; fe.Play(); } },
+                new Item { title = "LOAD  GAME", sub = () => "3 slots + auto", act = LoadPage, accent = new Color(1f, 0.78f, 0.25f) },
+                new Item { title = "WORLDS", sub = () => "1 of 8 open", act = WorldsPage },
+                new Item { title = "COMFORT", sub = () => NabzSettings.ComfortName(NabzSettings.Comfort), act = CycleComfort, accent = new Color(0.4f, 1f, 0.95f) },
+                new Item { title = "CONTROLS", sub = () => "Run, jump, fly", act = ControlsPage, accent = new Color(0.55f, 0.95f, 0.4f) },
+                new Item { title = "SETTINGS", sub = () => "Style, music, turning", act = SettingsPage },
+                new Item { title = "QUIT", sub = () => "See you soon", act = () => fe.Quit(), accent = new Color(1f, 0.5f, 0.45f) },
             }, 0);
         }
 
@@ -84,6 +83,7 @@ namespace Nabz.FrontEnd
                 new Item { title = "PLAY  STYLE", sub = () => NabzSettings.Seated ? "SEATED" : "STANDING", act = () => { NabzSettings.Seated = !NabzSettings.Seated; } },
                 new Item { title = "MUSIC", sub = () => NabzSettings.MusicOn ? "ON" : "OFF", act = () => { NabzSettings.MusicOn = !NabzSettings.MusicOn; NabzAudio.I.FadeMusic(NabzSettings.MusicOn ? 0.55f : 0f); if (NabzSettings.MusicOn) NabzAudio.I.StartMusic(0.55f); } },
                 new Item { title = "TURNING", sub = () => NabzSettings.SnapTurn ? "SNAP  (comfort)" : "SMOOTH", act = () => { NabzSettings.SnapTurn = !NabzSettings.SnapTurn; } },
+                new Item { title = "SYSTEM  CHECK", sub = NabzDiagnostics.Summary, act = () => { NabzAudio.I.Play("chime", 0.4f); }, accent = new Color(0.7f, 0.5f, 1f) },
                 new Item { title = "BACK", sub = () => "", act = GoBack },
             }, 0);
         }
@@ -163,9 +163,11 @@ namespace Nabz.FrontEnd
             header.text = title;
             index = Mathf.Clamp(start, 0, items.Count - 1);
             scroll = index; scrollVel = 0f;
-            for (int i = 0; i < items.Count; i++) cards.Add(MakeCard(items[i], i));
+            for (int i = 0; i < items.Count; i++) { var c = MakeCard(items[i], i); c.appear = -0.12f * Mathf.Abs(i - index); cards.Add(c); }
             subTimer = 0f;
         }
+
+        static readonly Color Calm = new Color(1f, 0.8f, 0.32f);   // one accent colour across every card
 
         Card MakeCard(Item it, int i)
         {
@@ -173,11 +175,11 @@ namespace Nabz.FrontEnd
             c.root = new GameObject("Card_" + it.title).transform;
             c.root.SetParent(transform, false);
             NabzRes.Quad(c.root, "Panel", Vector3.zero, new Vector2(0.66f, 0.84f), NabzRes.Tinted(NabzRes.Panel, new Color(0.04f, 0.1f, 0.24f, 0.96f)));
-            c.frame = NabzRes.Quad(c.root, "Frame", new Vector3(0f, 0f, -0.002f), new Vector2(0.7f, 0.88f), NabzRes.Tinted(NabzRes.Frame, it.accent)).GetComponent<Renderer>();
-            c.halo = NabzRes.Quad(c.root, "Halo", new Vector3(0f, 0f, 0.02f), new Vector2(1.3f, 1.5f), NabzRes.Tinted(NabzRes.Dot, new Color(it.accent.r, it.accent.g, it.accent.b, 0f))).GetComponent<Renderer>();
+            c.frame = NabzRes.Quad(c.root, "Frame", new Vector3(0f, 0f, -0.002f), new Vector2(0.7f, 0.88f), NabzRes.Tinted(NabzRes.Frame, Calm)).GetComponent<Renderer>();
+            c.halo = NabzRes.Quad(c.root, "Halo", new Vector3(0f, 0f, 0.02f), new Vector2(1.3f, 1.5f), NabzRes.Tinted(NabzRes.Dot, new Color(Calm.r, Calm.g, Calm.b, 0f))).GetComponent<Renderer>();
             float th = it.title.Length > 12 ? 0.06f : 0.085f;
             NabzRes.MakeText(c.root, it.title, new Vector3(0.006f, 0.194f, -0.005f), th, new Color(0f, 0f, 0.05f, 0.9f), textMat);   // shadow
-            c.title = NabzRes.MakeText(c.root, it.locked ? it.title : Rainbow(it.title, i), new Vector3(0f, 0.2f, -0.01f), th, it.locked ? new Color(0.6f, 0.6f, 0.7f) : Color.white, textMat);
+            c.title = NabzRes.MakeText(c.root, it.locked ? it.title : it.title, new Vector3(0f, 0.2f, -0.01f), th, it.locked ? new Color(0.6f, 0.6f, 0.7f) : Color.white, textMat);
             c.sub = NabzRes.MakeText(c.root, it.sub(), new Vector3(0f, -0.12f, -0.01f), 0.04f, it.locked ? new Color(0.7f, 0.7f, 0.8f) : Color.white, textMat);
             if (it.locked) NabzRes.MakeText(c.root, "LOCKED", new Vector3(0f, -0.33f, -0.01f), 0.04f, new Color(1f, 0.5f, 0.45f), textMat);
             c.col = c.root.gameObject.AddComponent<BoxCollider>();
@@ -223,21 +225,22 @@ namespace Nabz.FrontEnd
             for (int i = 0; i < cards.Count && i < items.Count; i++)
             {
                 var c = cards[i];
-                c.appear = Mathf.Min(1f, c.appear + dt * 3f);
-                float ap = Mathf.Clamp01(c.appear);
+                c.appear = Mathf.Min(1f, c.appear + dt * 2.6f);
+                float ap = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(c.appear));
                 float a = (i - scroll) * Spacing * Mathf.Deg2Rad;
                 bool sel = i == index;
                 float r = Radius - (sel ? 0.25f : 0f) * ap;
-                c.root.localPosition = new Vector3(Mathf.Sin(a) * r, Mathf.Sin(Time.time * 1.2f + i) * 0.01f, Mathf.Cos(a) * r);
+                c.root.localPosition = new Vector3(Mathf.Sin(a) * r, (1f - ap) * -0.35f, Mathf.Cos(a) * r);
                 c.root.localRotation = Quaternion.Euler(0f, a * Mathf.Rad2Deg, 0f);
                 float s = (sel ? 1.12f : 0.92f) * Mathf.Lerp(0.3f, 1f, ap);
                 c.root.localScale = Vector3.one * s;
                 bool visible = Mathf.Abs(a) < 85f * Mathf.Deg2Rad;
                 if (c.root.gameObject.activeSelf != visible) c.root.gameObject.SetActive(visible);
                 var hc = c.halo.sharedMaterial.GetColor("_Color");
-                hc.a = sel ? 0.35f + 0.15f * Mathf.Sin(Time.time * 4f) : 0f;
+                hc.a = sel ? 0.22f + 0.05f * Mathf.Sin(Time.time * 2f) : 0f;
                 c.halo.sharedMaterial.SetColor("_Color", hc);
-                c.title.color = items[i].locked ? new Color(0.6f, 0.6f, 0.7f) : Color.white;
+                c.title.color = items[i].locked ? new Color(0.6f, 0.6f, 0.7f) : sel ? new Color(1f, 0.84f, 0.3f) : Color.white;
+                c.sub.color = sel ? Color.white : new Color(0.8f, 0.85f, 0.95f, 0.75f);
                 if (refreshSubs && items[i].sub != null) c.sub.text = items[i].sub();
             }
         }

@@ -10,7 +10,7 @@ namespace Nabz
     /// Rush/Storm, pitches or fully rolls) while head tracking stays yours.
     public class Rider : MonoBehaviour
     {
-        public enum Mode { Intro, Track, Fly, Done }
+        public enum Mode { Intro, Track, Fly, Gap, Done }
 
         public Mode State = Mode.Intro;
         public Comfort ComfortLevel = Comfort.Breeze;
@@ -26,6 +26,7 @@ namespace Nabz
         public float Overdrive;           // 0..1 meter, filled by Star Cores and gates
 
         float jumpV, yaw, pitch, airLift, slowMo;
+        bool wingsWas, crestHush;
         bool sliding;
         Vector3 lastFwd = Vector3.forward;
         int crestIx;
@@ -104,6 +105,7 @@ namespace Nabz
             {
                 case Mode.Track: TrackUpdate(dt); break;
                 case Mode.Fly: FlyUpdate(dt); break;
+                case Mode.Gap: GapUpdate(dt); break;
             }
         }
 
@@ -148,12 +150,28 @@ namespace Nabz
 
             S += Speed * dt;
             Sfx.Speed = Speed / 55f;
+            bool inCrest = false;
+            foreach (var z in Path.Zones) if (S >= z.x && S <= z.y && z.w < 10f) inCrest = true;
+            if (inCrest && !crestHush) { NabzInput.Rumble(0.25f, 0.6f); }
+            if (!inCrest && crestHush) { Sfx.Play(Sfx.Whoosh, 1f, 0.55f); NabzInput.Rumble(1f, 0.6f); }   // the floor drops away
+            crestHush = inCrest;
+            Sfx.Hush = inCrest;
+            if (f.y > 0.25f && Speed < 16f) Sfx.Click(S);       // chain-lift clicks on the climbs
 
             // drop rumble: steep descent shakes the controllers
             if (f.y < -0.55f) NabzInput.Rumble(Mathf.InverseLerp(-0.55f, -0.95f, f.y) * 0.5f, dt * 1.5f);
 
             if (S >= Path.Length)
             {
+                if (Path.GapJump && TrackIndex + 1 < Tracks.Length)
+                {
+                    gapFrom = transform.position; gapT = 0f; gapSpeed = Speed;
+                    gapTo = Tracks[TrackIndex + 1].PosAt(2f);
+                    State = Mode.Gap; slowMo = 1.6f;
+                    Sfx.Play(Sfx.Whoosh, 1f, 0.5f); NabzInput.Rumble(0.9f, 0.25f);
+                    Hud.Toast("THE TRACK ENDS... HOLD ON!", 2f);
+                    return;
+                }
                 if (Path.EndsInLaunch)
                 {
                     Velocity = f * Mathf.Max(Speed, 30f) + Vector3.up * 9f;
@@ -175,6 +193,26 @@ namespace Nabz
             Pose(body, f, u, dt);
         }
 
+        Vector3 gapFrom, gapTo; float gapT, gapSpeed;
+
+        void GapUpdate(float dt)
+        {
+            gapT += dt / 2.2f;
+            float t = Mathf.Clamp01(gapT);
+            Vector3 apex = (gapFrom + gapTo) * 0.5f + Vector3.up * 14f;
+            Vector3 p = Vector3.Lerp(Vector3.Lerp(gapFrom, apex, t), Vector3.Lerp(apex, gapTo, t), t);
+            Vector3 d = (Vector3.Lerp(apex, gapTo, t) - Vector3.Lerp(gapFrom, apex, t)).normalized;
+            Pose(p, d, Vector3.up, dt);
+            Sfx.Speed = gapSpeed / 55f;
+            if (t >= 1f)
+            {
+                PlaceOnTrack(TrackIndex + 1, 2f, Mathf.Max(gapSpeed, 22f));
+                NabzInput.Rumble(1f, 0.35f);                 // slam onto the catch track
+                Sfx.Play(Sfx.Land, 1f, 0.8f);
+                Hud.Toast("CAUGHT IT!", 1.2f);
+            }
+        }
+
         void FlyUpdate(float dt)
         {
             Vector2 st = NabzInput.Steer;
@@ -191,7 +229,11 @@ namespace Nabz
             float hs = flat.magnitude;
             // turn
             float turn = st.x * 55f;
-            if (FlightTarget != null && ComfortLevel != Comfort.Storm)
+            bool wings = NabzInput.Wings;
+            if (wings && !wingsWas) { Hud.Toast("WINGS ON  -  your arms steer", 1.6f); NabzInput.Rumble(0.6f, 0.15f); }
+            wingsWas = wings;
+            if (wings) turn = st.x * 85f;                     // arms get full authority
+            if (!wings && FlightTarget != null && ComfortLevel != Comfort.Storm)
             {
                 // gentle assist toward the next gate so nobody gets lost in the sky
                 Vector3 to = FlightTarget() - transform.position; to.y = 0f;

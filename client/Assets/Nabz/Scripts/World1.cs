@@ -10,86 +10,121 @@ namespace Nabz
     {
         public static TrackPath[] Build(Transform root, Pickups pk, Drones dr, out Vector3 crownPos)
         {
-            // ---------- ride A: launch ledge to the sky ----------
-            var a = new TrackBuilder(new Vector3(0f, 120f, 0f), Vector3.forward);
-            a.Run(40f)                       // start ledge (tutorial: hold the trigger)
-             .Run(30f, 12f)                  // climb... heart starts pounding
-             .Drop(75f, 95f, 10f, 4f)        // crest holds you, then the plunge
-             .Run(20f)                       // pull out just over the sea
-             .Loop(18f, 9f)                  // giant loop
-             .Hill(60f, 22f)                 // airtime
-             .Turn(120f, 38f, 55f, 10f)      // banked sweeping turn
-             .Roll(50f, 1f)                  // heartline roll
-             .Hill(48f, 16f)                 // airtime again
-             .Drop(30f, 14f, 2f, 999f)       // sudden dip
-             .Turn(-90f, 32f, 50f)
-             .Roll(70f, 2f)                  // double roll
-             .Boost(20f, 14f)
-             .Run(60f, 48f);                 // launch ramp
+            // ================= RIDE A: catapult, tree spiral, cloud-break plunge, canyon, archway roll,
+            //                   two camelbacks, Crown booster, crystal helix, broken-track jump =================
+            var a = new TrackBuilder(new Vector3(0f, 60f, 0f), Vector3.forward);
+            a.Run(25f)                                // hangar start (tutorial)
+             .Boost(30f, 14f)                         // 1 catapult out of the sandstone hangar
+             .Run(15f)
+             .Turn(360f, 28f, 22f, 78f)               // 2 spiral climb around the giant tree into the clouds
+             .Drop(55f, 112f, 12f, 4f)                // 3 crest hang, then the plunge through the mist (~75 deg)
+             .Turn(-70f, 46f, 55f, -6f)               // 4 canyon skim, banking hard over the river
+             .Turn(85f, 40f, 60f, 0f)
+             .Roll(64f, 1f)                           // 5 upside down under the stone arch, then upright again
+             .Run(12f, 4f)
+             .Hill(55f, 20f)                          // 7 camelback 1
+             .Hill(68f, 30f)                          // 8 camelback 2, bigger
+             .Boost(22f, 18f)                         // 9 Crown Gate booster
+             .Turn(540f, 20f, 38f, 46f)               // 10 helix climb around the glowing crystal
+             .Run(30f, 12f);                          // 11 the track ends... broken-track jump
             var A = a.Build(true);
+            A.GapJump = true;
+            int iClimb = Mathf.RoundToInt(70f), iArch = 0;
 
-            // ---------- ride B: landing track to the Sky Crown ----------
-            A.Eval(A.Length, out var launch, out var lf, out _);
+            // ================= RIDE B: catch track, cliff dive, waterfall loop, airtime, launch to the sky dive =====
+            A.Eval(A.Length, out var aEnd, out var af, out _);
+            Vector3 aFlat = new Vector3(af.x, 0f, af.z).normalized;
+            var b = new TrackBuilder(aEnd + aFlat * 60f - Vector3.up * 8f, aFlat);
+            b.Run(14f)
+             .Drop(48f, 50f, 1f, 999f)                // 12 slam onto the catch track and dive down the cliff
+             .Turn(110f, 42f, 55f, -4f)
+             .Loop(24f, 11f)                          // giant loop beside the big waterfall
+             .Hill(52f, 20f)                          // airtime
+             .Turn(-95f, 36f, 52f)
+             .Boost(20f, 14f)
+             .Run(62f, 46f);                          // launch ramp into the sky dive
+            var B = b.Build(true);
+
+            // ================= RIDE C: landing track and the run through the Sky Crown ========================
+            B.Eval(B.Length, out var launch, out var lf, out _);
             Vector3 flat = new Vector3(lf.x, 0f, lf.z).normalized;
-            Vector3 landStart = launch + flat * 260f - Vector3.up * 35f + Vector3.Cross(Vector3.up, flat) * 40f;
-            var b = new TrackBuilder(landStart, flat);
-            b.Run(40f)
-             .Drop(55f, 30f, 2f, 999f)
-             .Turn(180f, 30f, 60f, -4f)
+            Vector3 side = Vector3.Cross(Vector3.up, flat);
+            Vector3 landStart = launch + flat * 380f - Vector3.up * 20f + side * 50f;
+            var c = new TrackBuilder(landStart, flat);
+            c.Run(36f)
+             .Drop(52f, 30f, 2f, 999f)
+             .Turn(160f, 32f, 58f, -4f)
              .Hill(42f, 12f)
              .Roll(40f, 1f)
-             .Boost(15f, 10f)
-             .Run(40f, -4f)
-             .Run(30f);
-            var B = b.Build(false);
+             .Run(30f, -4f)
+             .Run(34f, 16f);                          // rise straight through the Sky Crown: the finish line
+            var C = c.Build(false);
 
             TrackMesh.Build(A, root, "Ride_A");
             TrackMesh.Build(B, root, "Ride_B");
+            TrackMesh.Build(C, root, "Ride_C");
 
-            // ---------- pearls, cores, drones ----------
-            pk.PearlRun(A, 8f, 70f, 0, 3f);
-            pk.PearlRun(A, 130f, 190f, 1, 3f);
-            pk.PearlRun(A, 210f, 330f, 2, 2.5f);           // spiral through the loop and over the airtime hill
-            pk.PearlRun(A, 450f, 520f, 2, 2.5f);
-            pk.PearlRun(A, 600f, A.Length - 70f, 1, 3f);
-            pk.StarCore(A.PosAt(330f) + Vector3.up * 2f);
-            pk.PearlRun(B, 10f, 120f, 1, 3f);
-            pk.PearlRun(B, 200f, B.Length - 10f, 2, 2.5f);
-            pk.StarCore(B.PosAt(150f) + Vector3.up * 2f);
-            for (float s = 520f; s < A.Length - 80f; s += 55f)
+            // ---------- Aether Shards, Pulse Cores, drones ----------
+            pk.PearlRun(A, 6f, 70f, 0, 3f);
+            pk.PearlRun(A, 90f, 230f, 1, 3.5f);                       // up the tree spiral
+            pk.PearlRun(A, 330f, 420f, 1, 3f);                        // canyon slalom
+            pk.PearlRun(A, A.Length * 0.62f, A.Length * 0.78f, 2, 2.5f); // spirals over the camelbacks
+            pk.StarCore(A.PosAt(A.Length * 0.7f) + Vector3.up * 2.5f);
+            pk.PearlRun(B, 20f, 150f, 2, 2.5f);                       // spiral through the loop
+            pk.PearlRun(B, 200f, B.Length - 80f, 1, 3f);
+            pk.StarCore(B.PosAt(B.Length * 0.45f) + Vector3.up * 2.5f);
+            pk.PearlRun(C, 10f, C.Length - 40f, 2, 2.6f);
+            for (float s = A.Length * 0.45f; s < A.Length * 0.85f; s += 60f)
             {
                 A.Eval(s, out var p, out var f, out var u);
-                if (u.y > 0.8f) dr.Spawn(p + f * 30f + u * 3.2f);
+                if (u.y > 0.8f) dr.Spawn(p + f * 28f + u * 3.2f);
             }
-            dr.Spawn(B.PosAt(120f) + Vector3.up * 3.5f);
-
-            // ---------- Crown Gates over the track and along the sky dive ----------
-            pk.Gate(A.PosAt(45f) + Vector3.up * 0.5f, A.Fwd[45], 5f);
-            pk.Gate(A.PosAt(A.Length - 10f), Vector3.Slerp(lf, flat, 0.5f), 6f);
-            for (int i = 1; i <= 6; i++)
+            for (float s = 180f; s < B.Length - 90f; s += 70f)
             {
-                float t = i / 7f;
-                Vector3 g = Vector3.Lerp(launch, landStart, t) + Vector3.up * (Mathf.Sin(Mathf.PI * t) * 22f + 3f)
-                          + Vector3.Cross(Vector3.up, flat) * Mathf.Sin(t * Mathf.PI * 2f) * 18f;
-                Vector3 next = Vector3.Lerp(launch, landStart, t + 0.05f) + Vector3.up * (Mathf.Sin(Mathf.PI * (t + 0.05f)) * 22f + 3f);
-                pk.Gate(g, next - g, 7f);
+                B.Eval(s, out var p, out var f, out var u);
+                if (u.y > 0.8f) dr.Spawn(p + f * 28f + u * 3.2f);
             }
 
-            // ---------- islands ----------
-            Island(root, new Vector3(0f, 118f, 20f), 45f, true, true);                       // start ledge island
-            Island(root, A.PosAt(230f) + new Vector3(-45f, -5f, 10f), 30f, true, false);    // loop island with waterfall
-            Island(root, A.PosAt(420f) + new Vector3(50f, 8f, 0f), 26f, false, true);
-            Island(root, landStart + new Vector3(0f, -3f, 15f), 40f, true, true);            // landing island
-            crownPos = B.PosAt(B.Length) + flat * 18f;
-            Island(root, crownPos + Vector3.down * 3f, 32f, false, true);
-            SkyCrown(root, crownPos);
-            for (int i = 0; i < 14; i++)
+            // ---------- Crown Gates: hangar mouth, booster, and the long sky dive ----------
+            pk.Gate(A.PosAt(40f) + Vector3.up * 0.5f, A.Fwd[40], 5.5f);
+            float sBoost = A.Length * 0.80f;
+            pk.Gate(A.PosAt(sBoost) + Vector3.up * 0.5f, A.Fwd[Mathf.Clamp(Mathf.RoundToInt(sBoost), 0, A.Fwd.Count - 1)], 6f);
+            pk.Gate(B.PosAt(B.Length - 8f), Vector3.Slerp(lf, flat, 0.5f), 6.5f);
+            for (int g = 1; g <= 8; g++)
             {
-                float ang = i * 51f, rad = 240f + (i % 4) * 110f;
-                Vector3 c = new Vector3(Mathf.Cos(ang * Mathf.Deg2Rad) * rad, 30f + (i * 37 % 90), Mathf.Sin(ang * Mathf.Deg2Rad) * rad + 300f);
-                Island(root, c, 12f + (i % 3) * 9f, i % 2 == 0, i % 3 == 0);
+                float t = g / 9f;
+                Vector3 gp = Vector3.Lerp(launch, landStart, t) + Vector3.up * (Mathf.Sin(Mathf.PI * t) * 26f + 4f) + side * Mathf.Sin(t * Mathf.PI * 2f) * 30f;
+                Vector3 nx = Vector3.Lerp(launch, landStart, t + 0.04f) + Vector3.up * (Mathf.Sin(Mathf.PI * (t + 0.04f)) * 26f + 4f) + side * Mathf.Sin((t + 0.04f) * Mathf.PI * 2f) * 30f;
+                pk.Gate(gp, nx - gp, 7.5f);
             }
-            return new[] { A, B };
+
+            // ---------- the world around the ride ----------
+            Scenery.Hangar(root, A.PosAt(12f), A.Fwd[12]);
+            Scenery.GiantTree(root, A, 60f, 28f);
+            Scenery.MistLayer(root, A.PosAt(A.Length * 0.28f), 220f, 95f);
+            Scenery.Canyon(root, A, A.Length * 0.33f, A.Length * 0.52f);
+            Scenery.Arch(root, A, A.Length * 0.535f);
+            Scenery.Crystal(root, A, A.Length * 0.86f);
+            Scenery.Waterfall(root, B.PosAt(B.Length * 0.33f) + side * -42f + Vector3.up * 40f, 34f, 110f);
+            Scenery.Birds(root, A.PosAt(A.Length * 0.4f) + Vector3.up * 30f, 26);
+            Scenery.Birds(root, launch + flat * 180f, 20);
+
+            Island(root, new Vector3(0f, 58f, 18f), 46f, true, true);                         // hangar island
+            Island(root, A.PosAt(A.Length * 0.7f) + new Vector3(55f, -14f, 0f), 30f, true, false);
+            Island(root, B.PosAt(B.Length * 0.35f) + side * -45f + Vector3.up * 30f, 34f, false, true);  // waterfall island
+            Island(root, landStart + new Vector3(0f, -3f, 15f), 42f, true, true);              // landing island
+            C.Eval(C.Length, out var cEnd, out var cf, out _);
+            crownPos = cEnd;
+            Island(root, cEnd + Vector3.down * 20f + cf * 20f, 34f, false, true);
+            SkyCrown(root, cEnd, cf);
+            for (int k = 0; k < 18; k++)
+            {
+                float ang = k * 47f, rad = 260f + (k % 4) * 120f;
+                Vector3 cc = new Vector3(Mathf.Cos(ang * Mathf.Deg2Rad) * rad, 20f + (k * 37 % 110), Mathf.Sin(ang * Mathf.Deg2Rad) * rad + 350f);
+                Island(root, cc, 12f + (k % 3) * 10f, k % 2 == 0, k % 3 == 0);
+            }
+            _ = iClimb; _ = iArch;
+            return new[] { A, B, C };
         }
 
         static Material rock, grass, stone, trunk, leaf, leaf2, water;
@@ -142,33 +177,52 @@ namespace Nabz
             }
         }
 
-        /// The Sky Crown on the finish island: lights up when you arrive.
-        static void SkyCrown(Transform root, Vector3 pos)
+        /// The Sky Crown: a huge gold ring standing across the end of the track. Running through it lights it up
+        /// and finishes the stage.
+        static void SkyCrown(Transform root, Vector3 pos, Vector3 fwd)
         {
             var g = new GameObject("SkyCrown").transform;
             g.SetParent(root, false);
-            g.position = pos + Vector3.up * 14f;
-            var gold = Gfx.Solid(Gfx.Gold, 0.85f, 1f, Gfx.Gold * 0.3f);
-            Gfx.MeshObj("Band", Gfx.Torus(6f, 1.2f, 40, 10), gold, g).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            g.SetPositionAndRotation(pos + Vector3.up * 2f, Quaternion.LookRotation(new Vector3(fwd.x, 0f, fwd.z).normalized, Vector3.up));
+            var gold = Gfx.Solid(Gfx.Gold, 0.9f, 1f, Gfx.Gold * 0.35f);
+            Gfx.MeshObj("Ring", Gfx.Torus(7f, 0.9f, 56, 12), gold, g);
+            Gfx.MeshObj("Glow", Gfx.Torus(6.4f, 0.18f, 56, 6), Gfx.Glow(new Color(1f, 0.95f, 0.7f)), g);
             var spike = Gfx.Lathe(new[] { new Vector2(1f, 0f), new Vector2(0.6f, 0.5f), new Vector2(0f, 1f) }, 6);
-            for (int i = 0; i < 8; i++)
+            for (int i = -3; i <= 3; i++)
             {
-                float a = i * 45f * Mathf.Deg2Rad;
                 var s = Gfx.MeshObj("Spike", spike, gold, g);
-                s.transform.localPosition = new Vector3(Mathf.Cos(a) * 6f, 0.8f, Mathf.Sin(a) * 6f);
-                s.transform.localScale = new Vector3(1.3f, i % 2 == 0 ? 6f : 4f, 1.3f);
+                s.transform.localPosition = new Vector3(i * 1.7f, 7.4f - Mathf.Abs(i) * 0.35f, 0f);
+                s.transform.localScale = new Vector3(0.9f, i == 0 ? 4.5f : Mathf.Abs(i) % 2 == 1 ? 2.6f : 3.4f, 0.9f);
             }
-            Gfx.Prim(PrimitiveType.Sphere, Gfx.Glow(Gfx.Teal), g, new Vector3(0f, 2f, 0f), Vector3.one * 4f);
+            for (int i = -1; i <= 1; i++)
+                Gfx.Prim(PrimitiveType.Sphere, Gfx.Glow(Gfx.Teal), g, new Vector3(i * 3.4f, i == 0 ? 12.4f : 10.6f, 0f), Vector3.one * 1.1f);
         }
 
         public static void Sky(Transform root)
         {
-            var sky = new Material(Shader.Find("Skybox/Procedural"));
-            sky.SetFloat("_SunSize", 0.05f);
-            sky.SetFloat("_AtmosphereThickness", 0.75f);
-            sky.SetColor("_SkyTint", new Color(0.45f, 0.62f, 0.95f));
-            sky.SetColor("_GroundColor", new Color(0.18f, 0.45f, 0.62f));
-            sky.SetFloat("_Exposure", 1.25f);
+            // The painted 360 Sky Isles panorama (our own art) wrapped all around; procedural sky as a fallback.
+            Material sky;
+            var pano = Resources.Load<Texture2D>("NabzSky");
+            var panoShader = Shader.Find("Skybox/Panoramic");
+            if (pano != null && panoShader != null)
+            {
+                sky = new Material(panoShader);
+                sky.SetTexture("_MainTex", pano);
+                sky.SetFloat("_Mapping", 1f);
+                sky.SetFloat("_ImageType", 0f);
+                sky.SetFloat("_Exposure", 1.12f);
+                sky.SetFloat("_Rotation", 200f);
+                sky.SetColor("_Tint", new Color(0.52f, 0.52f, 0.55f));
+            }
+            else
+            {
+                sky = new Material(Shader.Find("Skybox/Procedural"));
+                sky.SetFloat("_SunSize", 0.05f);
+                sky.SetFloat("_AtmosphereThickness", 0.75f);
+                sky.SetColor("_SkyTint", new Color(0.45f, 0.62f, 0.95f));
+                sky.SetColor("_GroundColor", new Color(0.18f, 0.45f, 0.62f));
+                sky.SetFloat("_Exposure", 1.25f);
+            }
             RenderSettings.skybox = sky;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.62f, 0.75f, 0.95f);
@@ -182,7 +236,7 @@ namespace Nabz
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional; sun.intensity = 1.35f; sun.color = new Color(1f, 0.96f, 0.88f);
             sun.shadows = LightShadows.None;
-            sun.transform.rotation = Quaternion.Euler(38f, 155f, 0f);   // sun behind the rider: the ride ahead is front-lit
+            sun.transform.rotation = Quaternion.Euler(32f, 160f, 0f);   // sun behind the rider: the ride ahead is front-lit
             RenderSettings.sun = sun;
 
             var sea = Gfx.Prim(PrimitiveType.Plane, Gfx.Solid(new Color(0.12f, 0.55f, 0.72f), 0.92f), root, Vector3.zero, new Vector3(600f, 1f, 600f));

@@ -28,7 +28,7 @@ namespace Nabz.FrontEnd
         NabzTitle title;
         NabzMenu menu;
         TextMesh prompt, subtitle;
-        Vector3 titleFrom, titleTo = new Vector3(0f, 3.05f, 8.5f);
+        Vector3 titleFrom, titleTo = new Vector3(0f, 4.4f, 11f);
         float headY = 1.6f;
         const float IntroEnd = 14.6f;
 
@@ -54,7 +54,7 @@ namespace Nabz.FrontEnd
             world = NabzWorldFX.Create(Cam);
             world.transform.SetParent(transform, false);
             NabzAudio.Create(transform);
-            title = NabzTitle.Create(transform, new Vector3(0f, 2.55f, 7.5f), 3.8f);
+            title = NabzTitle.Create(transform, new Vector3(0f, 2.2f, 7.5f), 11.5f);   // edge to edge in view
             title.reveal = 0f; title.alpha = 0f; title.energy = 0f;
             var textMat = NabzRes.FontMat(NabzRes.Text);
             subtitle = NabzRes.MakeText(transform, "", new Vector3(0f, 1.2f, 3.2f), 0.085f, new Color(1f, 1f, 1f, 0.95f), textMat);
@@ -129,7 +129,7 @@ namespace Nabz.FrontEnd
                 titleMoveT = Mathf.Min(1f, titleMoveT + dt / 0.9f);
                 float k = Smooth(titleMoveT);
                 title.basePos = Vector3.Lerp(titleFrom, titleTo, k);
-                title.transform.localScale = Vector3.one * Mathf.Lerp(1f, 0.72f, k);
+                title.transform.localScale = Vector3.one * Mathf.Lerp(1f, 0.55f, k);
                 if (titleMoveT >= 1f) titleMoveT = -1f;
             }
             var c = fadeColor; c.a = fade;

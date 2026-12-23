@@ -8,6 +8,17 @@ namespace Nabz
     {
         public static AudioClip Chime, Bell, Whoosh, Land, Pop;
         public static float Speed;
+        public static bool Hush;                  // the heartbeat of silence at the top of a drop
+        static int lastClick = -1;
+        static AudioClip click;
+        public static void Click(float s)
+        {
+            int k = Mathf.FloorToInt(s / 1.6f);
+            if (k == lastClick || inst == null) return;
+            lastClick = k;
+            if (click == null) click = Tone("click", 0.04f, 1800f, 900f, 0.5f, 0.8f);
+            inst.oneShot.PlayOneShot(click, 0.35f);
+        }
         static Sfx inst;
         AudioSource wind, oneShot;
         float chain; float chainTimer;
@@ -84,7 +95,7 @@ namespace Nabz
         {
             chainTimer -= Time.unscaledDeltaTime;
             float s = Mathf.Clamp01(Speed);
-            wind.volume = Mathf.Lerp(wind.volume, 0.05f + s * s * 0.9f, Time.unscaledDeltaTime * 4f);
+            wind.volume = Mathf.Lerp(wind.volume, Hush ? 0.01f : 0.05f + s * s * 0.95f, Time.unscaledDeltaTime * (Hush ? 8f : 4f));
             wind.pitch = 0.6f + s * 1.1f;
         }
     }

@@ -23,7 +23,7 @@ public static class BuildScript
     static readonly string[] RuntimeShaders =
     {
         "Universal Render Pipeline/Lit", "Universal Render Pipeline/Unlit", "Universal Render Pipeline/Particles/Unlit",
-        "Skybox/Procedural", "GUI/Text Shader",
+        "Skybox/Procedural", "Skybox/Panoramic", "GUI/Text Shader",
     };
 
     public static void BuildQuest()
@@ -103,22 +103,25 @@ public static class BuildScript
             var rt = new RenderTexture(960, 540, 24);
             cam.targetTexture = rt;
             var A = tracks[0];
-            var shots = new (string, float)[] { ("01_start_ledge", 3f), ("02_crest", 80f), ("03_drop", 110f), ("04_loop_entry", 200f),
-                                                ("05_airtime", 290f), ("06_roll", 470f), ("07_launch", A.Length - 15f) };
+            var shots = new (string, int, float)[] { ("01_hangar_catapult", 0, 0.02f), ("02_tree_spiral", 0, 0.17f), ("03_crest_top", 0, 0.285f),
+                ("04_plunge", 0, 0.32f), ("05_canyon", 0, 0.38f), ("06_arch_roll", 0, 0.52f), ("07_camelback", 0, 0.66f),
+                ("08_helix", 0, 0.88f), ("09_waterfall_loop", 1, 0.3f), ("10_crown_finish", 2, 0.9f) };
             int n = 0;
-            foreach (var (name, s) in shots)
+            foreach (var (name, t, k) in shots)
             {
-                A.Eval(s, out var p, out var f, out var u);
+                var T = tracks[Mathf.Min(t, tracks.Length - 1)];
+                T.Eval(T.Length * k, out var p, out var f, out var u);
                 cam.transform.SetPositionAndRotation(p + u * 1.6f, Quaternion.LookRotation(f, u));
                 Save(cam, rt, name); n++;
                 Debug.Log("[Capture] saved " + name);
             }
             var B = tracks[1];
             A.Eval(A.Length, out var lp, out var lf, out _);
-            cam.transform.SetPositionAndRotation(lp + Vector3.up * 8f, Quaternion.LookRotation(B.PosAt(0f) - lp));
-            Save(cam, rt, "08_sky_dive_view"); n++;
-            cam.transform.SetPositionAndRotation(new Vector3(-160f, 170f, -120f), Quaternion.LookRotation(new Vector3(120f, -110f, 320f)));
-            Save(cam, rt, "09_overview"); n++;
+            cam.transform.SetPositionAndRotation(lp + Vector3.up * 3f, Quaternion.LookRotation(B.PosAt(10f) - lp));
+            Save(cam, rt, "11_gap_jump"); n++;
+            A.Eval(A.Length * 0.1f, out var tp, out _, out _);
+            cam.transform.SetPositionAndRotation(tp + new Vector3(-150f, 60f, -150f), Quaternion.LookRotation(tp + Vector3.up * 40f - (tp + new Vector3(-150f, 60f, -150f))));
+            Save(cam, rt, "12_overview_tree"); n++;
             Debug.Log($"[Capture] {n} shots, tracks {A.Length:0} m + {B.Length:0} m, renderers {UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Length}");
             EditorApplication.Exit(0);
         }

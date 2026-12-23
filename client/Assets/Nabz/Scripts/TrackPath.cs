@@ -13,6 +13,8 @@ namespace Nabz
         public readonly List<float> S = new List<float>();
         public float Length => S.Count > 0 ? S[S.Count - 1] : 0f;
         public bool EndsInLaunch;
+        /// The track ends in a gap: a scripted slow-motion jump lands you on the next track (no flying needed).
+        public bool GapJump;
 
         /// Speed zones along the track (start, end, min speed, max speed). Crest zones hold you at the top of a
         /// drop for a heartbeat; loop zones guarantee enough speed to get round.
@@ -188,6 +190,7 @@ namespace Nabz
                 Add(q, Banked(hd, bank));
             }
             h = (Quaternion.AngleAxis(deg, Vector3.up) * h0).normalized;
+            if (dy > 20f) { float s1 = Dist; Path.Zones.Add(new Vector4(s1 - arc, s1, 11f, 999f)); }
             p = centre + Quaternion.AngleAxis(deg, Vector3.up) * (-right * side * radius) + Vector3.up * dy;
             _ = o;
             return this;

@@ -155,7 +155,7 @@ namespace Nabz
             }
             if (timing) clock += Time.deltaTime;
 
-            if (rider.State == Rider.Mode.Done && NabzInput.Continue && clock > 0f && Time.time > doneAt + 2f)
+            if (rider.State == Rider.Mode.Done && Time.time > doneAt + 3.5f && (NabzInput.Continue || PauseMenuWanted()))
             {
                 pickups.ResetAll(); drones.ResetAll();
                 Hud.Pearls = 0;
@@ -176,7 +176,7 @@ namespace Nabz
         SaveData Capture()
         {
             var d = new SaveData();
-            if (rider.State == Rider.Mode.Fly) { d.track = Mathf.Min(rider.TrackIndex + 1, rider.Tracks.Length - 1); d.s = 0f; d.speed = 20f; }
+            if (rider.State == Rider.Mode.Fly || rider.State == Rider.Mode.Gap) { d.track = Mathf.Min(rider.TrackIndex + 1, rider.Tracks.Length - 1); d.s = 0f; d.speed = 20f; }
             else if (rider.State == Rider.Mode.Intro) { d.track = 0; d.s = 2f; d.speed = 0f; }
             else { d.track = rider.TrackIndex; d.s = rider.S; d.speed = rider.Speed; }
             d.clock = clock; d.pearls = Hud.Pearls;
@@ -206,6 +206,8 @@ namespace Nabz
             rider.PlaceOnTrack(0, 2f, 0f);
             rider.State = Rider.Mode.Intro;
         }
+
+        bool PauseMenuWanted() { if (NabzInput.Slide) { GoToMenu = true; UnityEngine.SceneManagement.SceneManager.LoadScene(0); } return false; }
 
         float doneAt, introT;
         Stage stage;

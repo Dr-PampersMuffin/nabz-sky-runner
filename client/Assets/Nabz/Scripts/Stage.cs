@@ -23,12 +23,13 @@ namespace Nabz
 
         Rider rider;
         float lenA, lenB;
+        float[] lens;
         Transform gauge, fill, marker;
         TextMesh gaugeText, board;
         const float GaugeW = 1.6f;
 
-        static readonly string[] Milestones = { "DROP", "LOOP", "ROLLS", "LAUNCH", "SKY DIVE", "CROWN" };
-        static readonly float[] MilestoneAt = { 0.12f, 0.22f, 0.45f, 0.62f, 0.7f, 1f };
+        static readonly string[] Milestones = { "TREE", "PLUNGE", "CANYON", "HELIX", "JUMP", "SKY DIVE", "CROWN" };
+        static readonly float[] MilestoneAt = { 0.08f, 0.2f, 0.3f, 0.45f, 0.5f, 0.75f, 1f };
 
         public static Stage Create(Rider r, int shards, int gates, int drones)
         {
@@ -38,7 +39,8 @@ namespace Nabz
             s.TotalShards = shards; s.TotalGates = gates; s.TotalDrones = drones;
             s.ShardTarget = Mathf.Max(10, Mathf.RoundToInt(shards * 0.7f / 10f) * 10);
             s.DroneTarget = Mathf.Min(5, drones);
-            s.lenA = r.Tracks[0].Length; s.lenB = r.Tracks.Length > 1 ? r.Tracks[1].Length : 0f;
+            s.lens = new float[r.Tracks.Length]; for (int i = 0; i < r.Tracks.Length; i++) s.lens[i] = r.Tracks[i].Length;
+            s.lenA = s.lens[0]; s.lenB = 0f; for (int i = 1; i < s.lens.Length; i++) s.lenB += s.lens[i];
             s.ParSeconds = Mathf.Round(((s.lenA + s.lenB) / 22f + 15f) / 5f) * 5f;
             s.BuildGauge();
             s.BuildBoard();
@@ -111,15 +113,19 @@ namespace Nabz
         public float Progress()
         {
             if (rider.State == Rider.Mode.Done) return 1f;
-            float total = lenA + lenB + 260f;                         // ~260 m of sky dive between the tracks
-            if (rider.State == Rider.Mode.Fly)
+            const float Gap = 60f, Dive = 380f;
+            float total = 0f; foreach (var l in lens) total += l;
+            total += Gap + Dive;
+            float before = 0f;
+            for (int i = 0; i < rider.TrackIndex && i < lens.Length; i++) before += lens[i] + (i == 0 ? Gap : Dive);
+            if (rider.State == Rider.Mode.Fly || rider.State == Rider.Mode.Gap)
             {
-                var land = rider.Tracks[Mathf.Min(1, rider.Tracks.Length - 1)];
+                var land = rider.Tracks[Mathf.Min(rider.TrackIndex + 1, rider.Tracks.Length - 1)];
+                float span = rider.TrackIndex == 0 ? Gap : Dive;
                 float d = Vector3.Distance(rider.transform.position, land.PosAt(0f));
-                return Mathf.Clamp01((lenA + Mathf.Clamp(260f - d, 0f, 260f)) / total);
+                return Mathf.Clamp01((before + lens[rider.TrackIndex] + Mathf.Clamp(span - d, 0f, span)) / total);
             }
-            float done = rider.TrackIndex == 0 ? rider.S : lenA + 260f + rider.S;
-            return Mathf.Clamp01(done / total);
+            return Mathf.Clamp01((before + rider.S) / total);
         }
 
         void LateUpdate()
@@ -153,7 +159,7 @@ namespace Nabz
                 $"Crown Gates  {GatesPassed}/{TotalGates}   {tick(GatesPassed >= TotalGates)}\n" +
                 $"Drones  {DronesPopped}/{DroneTarget}   {tick(DronesPopped >= DroneTarget)}\n" +
                 $"Time  {s / 60}:{s % 60:00}  (par {ParSeconds / 60:0}:{ParSeconds % 60:00})  {(par ? "<color=#8BEA4B>UNDER PAR!</color>" : "")}\n\n" +
-                "Press A to ride again";
+                "<color=#8BEA4B>A</color>  RIDE AGAIN        <color=#FF6B4A>B</color>  MAIN MENU";
         }
     }
 }
