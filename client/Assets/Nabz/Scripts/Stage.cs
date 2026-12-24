@@ -133,6 +133,9 @@ namespace Nabz
 
         void LateUpdate()
         {
+            // during the boss fight the life bars take the gauge's place, so nothing stacks up in view
+            bool inArena = rider.TrackIndex >= rider.Tracks.Length - 1 && rider.State != Rider.Mode.Intro;
+            if (!board.transform.parent.gameObject.activeSelf && gauge.gameObject.activeSelf == inArena) gauge.gameObject.SetActive(!inArena);
             if (!gauge.gameObject.activeSelf) return;
             float p = Progress();
             fill.localScale = new Vector3(Mathf.Max(0.001f, GaugeW * p), 0.055f, 0.01f);

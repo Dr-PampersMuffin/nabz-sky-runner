@@ -29,6 +29,59 @@ namespace Nabz
         LineRenderer beam; float beamT;
         Material eyeMat;
 
+        // ---- life bars: Thornback's health (top) and Nabz's 3 hearts (below), floating in view during the fight
+        Transform ui, hpFill, hpTrail; TextMesh hpLabel; readonly List<Renderer> hearts = new List<Renderer>();
+        public int Hearts { get; private set; } = 3;
+        int coresThisPhase; float hpShown = 1f;
+        Material heartOn, heartOff;
+
+        void BuildBars()
+        {
+            ui = new GameObject("BossBars").transform;
+            ui.SetParent(rider.transform, false);
+            ui.localPosition = new Vector3(0f, 2.35f, 3.4f);
+            Gfx.Prim(PrimitiveType.Cube, Gfx.Glow(new Color(0.03f, 0.06f, 0.15f)), ui, new Vector3(0f, 0f, 0.02f), new Vector3(1.86f, 0.15f, 0.01f));
+            hpTrail = Gfx.Prim(PrimitiveType.Cube, Gfx.Glow(new Color(1f, 0.85f, 0.4f)), ui, Vector3.zero, new Vector3(1.8f, 0.1f, 0.01f)).transform;
+            hpFill = Gfx.Prim(PrimitiveType.Cube, Gfx.Glow(new Color(1f, 0.28f, 0.22f)), ui, new Vector3(0f, 0f, -0.005f), new Vector3(1.8f, 0.1f, 0.01f)).transform;
+            for (int i = 1; i < 3; i++)                      // phase dividers
+                Gfx.Prim(PrimitiveType.Cube, Gfx.Glow(new Color(0.03f, 0.06f, 0.15f)), ui, new Vector3(-0.9f + 1.8f * i / 3f, 0f, -0.01f), new Vector3(0.015f, 0.12f, 0.01f));
+            hpLabel = Stage.Text(ui, new Vector3(0f, 0.15f, 0f), 0.011f, Color.white);
+            heartOn = Gfx.Glow(new Color(1f, 0.35f, 0.5f)); heartOff = Gfx.Glow(new Color(0.2f, 0.22f, 0.3f));
+            var nm = Stage.Text(ui, new Vector3(-0.42f, -0.2f, 0f), 0.009f, new Color(0.8f, 0.95f, 1f));
+            nm.text = "NABZ";
+            for (int i = 0; i < 3; i++)
+            {
+                var h = Gfx.Prim(PrimitiveType.Sphere, heartOn, ui, new Vector3(-0.22f + i * 0.16f, -0.2f, 0f), new Vector3(0.11f, 0.11f, 0.03f));
+                hearts.Add(h.GetComponent<Renderer>());
+            }
+            ui.gameObject.SetActive(false);
+        }
+
+        void UpdateBars(bool show)
+        {
+            if (ui.gameObject.activeSelf != show) ui.gameObject.SetActive(show);
+            if (!show) return;
+            int total = cores.Count; int dead = 0; foreach (var c in cores) if (c.Dead) dead++;
+            float inPhase = total > 0 ? 1f - dead / (float)total : 1f;
+            float hp = Defeated ? 0f : Mathf.Clamp01(((3 - Phase) + inPhase) / 3f);
+            hpFill.localScale = new Vector3(1.8f * hp, 0.1f, 0.01f);
+            hpFill.localPosition = new Vector3(-0.9f + 0.9f * hp, 0f, -0.005f);
+            hpShown = Mathf.MoveTowards(hpShown, hp, Time.deltaTime * 0.25f);   // gold trail shows the damage you just did
+            hpTrail.localScale = new Vector3(1.8f * hpShown, 0.1f, 0.01f);
+            hpTrail.localPosition = new Vector3(-0.9f + 0.9f * hpShown, 0f, 0f);
+            hpLabel.text = Defeated ? "THORNBACK  DEFEATED" : $"THORNBACK   {Mathf.CeilToInt(hp * 100f)}%";
+            for (int i = 0; i < hearts.Count; i++) hearts[i].sharedMaterial = i < Hearts ? heartOn : heartOff;
+        }
+
+        void LoseHeart()
+        {
+            Hearts--;
+            if (Hearts > 0) { Hud.Toast($"Ouch!  {Hearts} heart{(Hearts == 1 ? "" : "s")} left.  JUMP the thorns!", 2f); return; }
+            Hud.Toast("Thornback wins this round...\nTry again!", 3f);
+            NabzInput.Rumble(1f, 0.6f);
+            ResetBoss();                                       // fight restarts from phase 1, you stay in the arena
+        }
+
         public static Boss Create(Rider r, int arenaIndex, Vector3 centre)
         {
             var b = new GameObject("Thornback").AddComponent<Boss>();
@@ -41,6 +94,7 @@ namespace Nabz
             b.beam.positionCount = 2; b.beam.widthMultiplier = 0.12f;
             b.beam.sharedMaterial = Gfx.Glow(Gfx.Teal); b.beam.enabled = false;
             b.BuildPortal();
+            b.BuildBars();
             return b;
         }
 
@@ -117,7 +171,7 @@ namespace Nabz
         // ---------------------------------------------------------------- flow
         public void ResetBoss()
         {
-            Phase = 0; hurt = 0f; fall = 0f; slamCool = 4f;
+            Phase = 0; hurt = 0f; fall = 0f; slamCool = 4f; Hearts = 3; hpShown = 1f;
             foreach (var c in cores) if (c.T) Destroy(c.T.gameObject);
             cores.Clear();
             foreach (var s in spikes) if (s.T) Destroy(s.T.gameObject);
@@ -175,6 +229,7 @@ namespace Nabz
                 if (fall >= 6f) beast.gameObject.SetActive(false);
             }
 
+            UpdateBars(inArena && (Phase > 0 || Defeated) && !(PauseMenu.I != null && PauseMenu.I.Open));
             if (!inArena || Phase == 0 || Defeated) { marker.gameObject.SetActive(false); return; }
 
             // cores
@@ -236,7 +291,8 @@ namespace Nabz
                     int lost = Mathf.Min(Hud.Pearls, 5); Hud.Pearls -= lost;
                     rider.Speed *= 0.6f;
                     NabzInput.Rumble(1f, 0.3f); Sfx.Play(Sfx.Land, 1f, 0.7f);
-                    Hud.Toast(lost > 0 ? $"Thorns!  Dropped {lost} shards.  JUMP them!" : "Thorns!  JUMP them!", 2f);
+                    LoseHeart();
+                    if (Phase == 0) return;
                 }
                 if (sp.Life > 7f) { Destroy(sp.T.gameObject); spikes.RemoveAt(i); }
             }
