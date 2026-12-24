@@ -177,6 +177,118 @@ namespace Nabz
             }
         }
 
+
+        /// The crystal cave behind the waterfall: rock walls and roof wrapped around the track, glowing crystals,
+        /// and a curtain of falling water across the entrance that you burst through.
+        public static void Cave(Transform root, TrackPath path, float s0, float s1)
+        {
+            var g = new GameObject("CrystalCave").transform;
+            g.SetParent(root, false);
+            var rockA = Mat(new Color(0.32f, 0.27f, 0.3f), 0.2f); var rockB = Mat(new Color(0.42f, 0.33f, 0.32f), 0.2f);
+            Color[] glow = { new Color(0.3f, 0.95f, 1f), new Color(0.75f, 0.45f, 1f), new Color(1f, 0.5f, 0.85f) };
+            var rnd = new System.Random(21);
+            for (float s = s0; s < s1; s += 6f)
+            {
+                path.Eval(s, out var p, out var f, out var u);
+                Vector3 r = Vector3.Cross(u, f).normalized;
+                var rot = Quaternion.LookRotation(f, u);
+                for (int k = 0; k < 7; k++)                       // ring of rocks: walls and roof
+                {
+                    float a = Mathf.Lerp(-100f, 100f, k / 6f) * Mathf.Deg2Rad;
+                    Vector3 dir = r * Mathf.Sin(a) + u * Mathf.Cos(a);
+                    var b = Gfx.Prim(PrimitiveType.Cube, rnd.NextDouble() > 0.5 ? rockA : rockB, g, Vector3.zero, new Vector3(5f, 3f + (float)rnd.NextDouble() * 2f, 7f));
+                    b.transform.SetPositionAndRotation(p + u * 1.5f + dir * (7.5f + (float)rnd.NextDouble()), rot * Quaternion.Euler(0f, 0f, -a * Mathf.Rad2Deg));
+                }
+                if (rnd.NextDouble() > 0.35)                     // crystals growing out of the walls
+                {
+                    float side = rnd.NextDouble() > 0.5 ? 1f : -1f;
+                    var c = new GameObject("CaveCrystal");
+                    c.transform.SetParent(g, false);
+                    c.AddComponent<MeshFilter>().sharedMesh = Gfx.ShardMesh();
+                    var col = glow[rnd.Next(glow.Length)];
+                    c.AddComponent<MeshRenderer>().sharedMaterial = Gfx.Solid(col, 0.9f, 0f, col * 1.4f);
+                    c.transform.position = p + r * side * 5.6f + u * (0.5f + (float)rnd.NextDouble() * 3f);
+                    c.transform.rotation = rot * Quaternion.Euler(0f, 0f, side * -35f);
+                    c.transform.localScale = new Vector3(0.9f, 2.6f + (float)rnd.NextDouble() * 2f, 0.9f);
+                }
+            }
+            // waterfall curtain across the entrance
+            path.Eval(s0 + 2f, out var ep, out var ef, out var eu);
+            var cur = new GameObject("WaterCurtain").transform;
+            cur.SetParent(g, false);
+            cur.SetPositionAndRotation(ep + eu * 4f, Quaternion.LookRotation(ef, eu));
+            var sheet = Gfx.Prim(PrimitiveType.Quad, Gfx.Fade(new Color(0.85f, 0.97f, 1f, 0.6f)), cur, new Vector3(0f, 2f, 0f), new Vector3(16f, 16f, 1f));
+            sheet.AddComponent<Scroll>();
+            Spray(cur, new Vector3(0f, -4f, 0f), 14f, 30f);
+        }
+
+        /// A water geyser blasting up under the crest of the spout hill.
+        public static void Geyser(Transform root, Vector3 crest)
+        {
+            var go = new GameObject("Geyser");
+            go.transform.SetParent(root, false);
+            go.transform.position = crest + Vector3.down * 30f;
+            var ps = go.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.startLifetime = 2.2f; main.startSpeed = new ParticleSystem.MinMaxCurve(18f, 26f); main.startSize = new ParticleSystem.MinMaxCurve(3f, 7f);
+            main.startColor = new Color(0.85f, 0.97f, 1f, 0.6f); main.gravityModifier = 0.6f; main.maxParticles = 220; main.prewarm = true;
+            var em = ps.emission; em.rateOverTime = 90f;
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 6f; sh.radius = 2.5f;
+            go.transform.rotation = Quaternion.Euler(-90f, 0f, 0f);
+            ps.GetComponent<ParticleSystemRenderer>().sharedMaterial = SoftPuff();
+        }
+
+        /// A tall cliff face along the outside of the wall-run.
+        public static void CliffWall(Transform root, TrackPath path, float s0, float s1, float side)
+        {
+            var g = new GameObject("CliffWall").transform;
+            g.SetParent(root, false);
+            var rock = Mat(RedRock, 0.1f); var rock2 = Mat(Sandstone, 0.1f);
+            var rnd = new System.Random(33);
+            for (float s = s0; s < s1; s += 9f)
+            {
+                path.Eval(s, out var p, out var f, out _);
+                Vector3 fl = new Vector3(f.x, 0f, f.z).normalized;
+                Vector3 r = Vector3.Cross(Vector3.up, fl);
+                float h = 60f + (float)rnd.NextDouble() * 25f;
+                var w = Gfx.Prim(PrimitiveType.Cube, rnd.NextDouble() > 0.4 ? rock : rock2, g, Vector3.zero, new Vector3(10f, h, 11f));
+                w.transform.SetPositionAndRotation(p + r * side * 9.5f + Vector3.up * (h * 0.5f - 30f), Quaternion.LookRotation(fl) * Quaternion.Euler(0f, (float)rnd.NextDouble() * 14f - 7f, 0f));
+                if (rnd.NextDouble() > 0.55)
+                    Gfx.Prim(PrimitiveType.Sphere, Mat(Blossom[rnd.Next(Blossom.Length)]), g, Vector3.zero, Vector3.one * 5f).transform.position = w.transform.position + Vector3.up * h * 0.5f;
+            }
+        }
+
+        /// Dark churning clouds over the storm climb.
+        public static void StormClouds(Transform root, TrackPath path, float s0, float s1)
+        {
+            path.Eval((s0 + s1) * 0.5f, out var p, out _, out _);
+            var go = new GameObject("StormClouds");
+            go.transform.SetParent(root, false);
+            go.transform.position = p + Vector3.up * 10f;
+            var ps = go.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.loop = true; main.startLifetime = 20f; main.startSpeed = 1.2f; main.startSize = new ParticleSystem.MinMaxCurve(30f, 60f);
+            main.startColor = new Color(0.25f, 0.27f, 0.36f, 0.75f); main.maxParticles = 120; main.prewarm = true;
+            var em = ps.emission; em.rateOverTime = 6f;
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(180f, 50f, 180f);
+            ps.GetComponent<ParticleSystemRenderer>().sharedMaterial = Gfx.Fade(new Color(1f, 1f, 1f, 1f));
+            ps.GetComponent<ParticleSystemRenderer>().sharedMaterial.SetTexture("_BaseMap", SoftPuff().GetTexture("_BaseMap"));
+        }
+
+        static void Spray(Transform parent, Vector3 local, float width, float rate)
+        {
+            var go = new GameObject("Spray");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = local;
+            var ps = go.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.startLifetime = 2.5f; main.startSpeed = new ParticleSystem.MinMaxCurve(2f, 6f); main.startSize = new ParticleSystem.MinMaxCurve(3f, 8f);
+            main.startColor = new Color(1f, 1f, 1f, 0.45f); main.maxParticles = 100; main.prewarm = true;
+            var em = ps.emission; em.rateOverTime = rate;
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(width, 1f, 3f);
+            ps.GetComponent<ParticleSystemRenderer>().sharedMaterial = SoftPuff();
+        }
+
         static Transform Root(Transform root, string name, Vector3 pos, Vector3 fwd)
         {
             var g = new GameObject(name).transform;
@@ -205,6 +317,75 @@ namespace Nabz
             puff.SetTexture("_BaseMap", t);
             return puff;
         }
+    }
+
+    /// Weather along the ride: rain and lightning in the storm, then the golden sunset light after the mega-drop.
+    public class WorldMood : MonoBehaviour
+    {
+        Rider rider; int track; ParticleSystem rain; Light sun; Material sky;
+        Color sunDay, tintDay; float nextBolt = 2f, flash; LineRenderer bolt;
+        static readonly Color SunsetSun = new Color(1f, 0.62f, 0.35f), SunsetTint = new Color(0.66f, 0.45f, 0.38f);
+
+        public static WorldMood Create(Rider r, int stormTrack)
+        {
+            var m = new GameObject("WorldMood").AddComponent<WorldMood>();
+            m.rider = r; m.track = stormTrack;
+            m.sun = RenderSettings.sun; if (m.sun) m.sunDay = m.sun.color;
+            m.sky = RenderSettings.skybox; if (m.sky && m.sky.HasProperty("_Tint")) m.tintDay = m.sky.GetColor("_Tint");
+            var go = new GameObject("Rain");
+            go.transform.SetParent(r.transform, false);
+            go.transform.localPosition = new Vector3(0f, 12f, 8f);
+            m.rain = go.AddComponent<ParticleSystem>();
+            var main = m.rain.main;
+            main.startLifetime = 1f; main.startSpeed = 28f; main.startSize = 0.08f; main.maxParticles = 600;
+            main.startColor = new Color(0.8f, 0.9f, 1f, 0.55f); main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var em = m.rain.emission; em.rateOverTime = 0f;
+            var sh = m.rain.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(30f, 1f, 30f);
+            go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            var pr = m.rain.GetComponent<ParticleSystemRenderer>();
+            pr.renderMode = ParticleSystemRenderMode.Stretch; pr.lengthScale = 6f;
+            pr.sharedMaterial = Gfx.Fade(Color.white);
+            m.bolt = new GameObject("Lightning").AddComponent<LineRenderer>();
+            m.bolt.positionCount = 8; m.bolt.widthMultiplier = 0.9f;
+            m.bolt.sharedMaterial = Gfx.Glow(new Color(0.85f, 0.9f, 1f));
+            m.bolt.enabled = false;
+            return m;
+        }
+
+        void Update()
+        {
+            bool onC = rider.TrackIndex == track && rider.State == Rider.Mode.Track;
+            float s = rider.S;
+            bool storm = onC && s > World1.StormFrom && s < World1.StormTo;
+            float sunset = rider.TrackIndex > track ? 1f : onC ? Mathf.InverseLerp(World1.SunsetFrom, World1.SunsetFrom + 60f, s) : 0f;
+            var em = rain.emission; em.rateOverTime = storm ? 420f : 0f;
+            if (storm)
+            {
+                nextBolt -= Time.deltaTime;
+                if (nextBolt <= 0f)
+                {
+                    nextBolt = Random.Range(1.5f, 3.5f); flash = 1f;
+                    Vector3 o = rider.transform.position + rider.transform.forward * Random.Range(40f, 90f) + rider.transform.right * Random.Range(-60f, 60f);
+                    for (int i = 0; i < 8; i++)
+                        bolt.SetPosition(i, o + new Vector3(Random.Range(-4f, 4f), 70f - i * 11f, Random.Range(-4f, 4f)));
+                    bolt.enabled = true;
+                    Sfx.Play(Sfx.Land, 1f, 0.3f);
+                    NabzInput.Rumble(0.5f, 0.3f);
+                }
+            }
+            flash = Mathf.Max(0f, flash - Time.deltaTime * 4f);
+            if (flash <= 0.5f) bolt.enabled = false;
+            float dark = storm ? 0.55f : 1f;
+            if (sun)
+            {
+                var c = Color.Lerp(sunDay, SunsetSun, sunset) * dark + Color.white * flash * 0.8f;
+                sun.color = Color.Lerp(sun.color, c, Time.deltaTime * 3f);
+            }
+            if (sky && sky.HasProperty("_Tint"))
+                sky.SetColor("_Tint", Color.Lerp(sky.GetColor("_Tint"), Color.Lerp(tintDay, SunsetTint, sunset) * Mathf.Lerp(0.6f, 1f, dark) + Color.white * flash * 0.15f, Time.deltaTime * 2f));
+        }
+
+        public void ResetMood() { if (sun) sun.color = sunDay; if (sky && sky.HasProperty("_Tint")) sky.SetColor("_Tint", tintDay); }
     }
 
     public class Spin : MonoBehaviour { public float speed = 20f; void Update() => transform.Rotate(0f, speed * Time.deltaTime, 0f, Space.World); }

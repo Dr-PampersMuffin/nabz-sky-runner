@@ -28,8 +28,8 @@ namespace Nabz
         TextMesh gaugeText, board;
         const float GaugeW = 1.6f;
 
-        static readonly string[] Milestones = { "TREE", "PLUNGE", "CANYON", "HELIX", "JUMP", "SKY DIVE", "CROWN" };
-        static readonly float[] MilestoneAt = { 0.08f, 0.2f, 0.3f, 0.45f, 0.5f, 0.75f, 1f };
+        static readonly string[] Milestones = { "PLUNGE", "SKY DIVE", "CAVE", "STORM", "BOSS" };
+        static readonly float[] MilestoneAt = { 0.13f, 0.45f, 0.6f, 0.78f, 0.97f };
 
         public static Stage Create(Rider r, int shards, int gates, int drones)
         {
@@ -40,8 +40,8 @@ namespace Nabz
             s.ShardTarget = Mathf.Max(10, Mathf.RoundToInt(shards * 0.7f / 10f) * 10);
             s.DroneTarget = Mathf.Min(5, drones);
             s.lens = new float[r.Tracks.Length]; for (int i = 0; i < r.Tracks.Length; i++) s.lens[i] = r.Tracks[i].Length;
-            s.lenA = s.lens[0]; s.lenB = 0f; for (int i = 1; i < s.lens.Length; i++) s.lenB += s.lens[i];
-            s.ParSeconds = Mathf.Round(((s.lenA + s.lenB) / 22f + 15f) / 5f) * 5f;
+            s.lenA = s.lens[0]; s.lenB = 0f; for (int i = 1; i < s.lens.Length - 1; i++) s.lenB += s.lens[i];
+            s.ParSeconds = Mathf.Round(((s.lenA + s.lenB) / 22f + 75f) / 5f) * 5f;   // + time for the boss
             s.BuildGauge();
             s.BuildBoard();
             ResetCounts();
@@ -110,18 +110,21 @@ namespace Nabz
             gauge.gameObject.SetActive(!on);
         }
 
+        static readonly float[] Gaps = { 60f, 380f, 70f };
         public float Progress()
         {
             if (rider.State == Rider.Mode.Done) return 1f;
-            const float Gap = 60f, Dive = 380f;
-            float total = 0f; foreach (var l in lens) total += l;
-            total += Gap + Dive;
+            int ride = lens.Length - 1;                          // the last track is the boss arena
+            if (rider.TrackIndex >= ride) return Boss.I != null && Boss.I.Defeated ? 0.99f : 0.95f;
+            float total = 0f;
+            for (int i = 0; i < ride; i++) total += lens[i] + Gaps[Mathf.Min(i, Gaps.Length - 1)];
+            total /= 0.95f;
             float before = 0f;
-            for (int i = 0; i < rider.TrackIndex && i < lens.Length; i++) before += lens[i] + (i == 0 ? Gap : Dive);
+            for (int i = 0; i < rider.TrackIndex; i++) before += lens[i] + Gaps[Mathf.Min(i, Gaps.Length - 1)];
             if (rider.State == Rider.Mode.Fly || rider.State == Rider.Mode.Gap)
             {
+                float span = Gaps[Mathf.Min(rider.TrackIndex, Gaps.Length - 1)];
                 var land = rider.Tracks[Mathf.Min(rider.TrackIndex + 1, rider.Tracks.Length - 1)];
-                float span = rider.TrackIndex == 0 ? Gap : Dive;
                 float d = Vector3.Distance(rider.transform.position, land.PosAt(0f));
                 return Mathf.Clamp01((before + lens[rider.TrackIndex] + Mathf.Clamp(span - d, 0f, span)) / total);
             }

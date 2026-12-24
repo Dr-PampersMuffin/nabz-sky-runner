@@ -83,8 +83,12 @@ namespace Nabz
             pause.Capture = Capture;
             pause.Apply = ApplySave;
             pause.Restart = RestartStage;
+            rider.FellOff = RestartStage;
             pause.MainMenu = () => { GoToMenu = true; UnityEngine.SceneManagement.SceneManager.LoadScene(0); };
             rider.OnFinish = Finish;
+            boss = Boss.Create(rider, rider.Tracks.Length - 1, World1.ArenaCentre);
+            boss.transform.SetParent(world, true);
+            mood = WorldMood.Create(rider, 2);
             rider.FlightTarget = NextGate;
             zuzu = MakeZuzu();
             TitleLogo();
@@ -158,6 +162,8 @@ namespace Nabz
             if (rider.State == Rider.Mode.Done && Time.time > doneAt + 3.5f && (NabzInput.Continue || PauseMenuWanted()))
             {
                 pickups.ResetAll(); drones.ResetAll();
+            if (boss) boss.ResetBoss();
+            if (mood) mood.ResetMood();
                 Hud.Pearls = 0;
                 Stage.ResetCounts();
                 stage.ShowBoard(true);
@@ -200,6 +206,8 @@ namespace Nabz
         void RestartStage()
         {
             pickups.ResetAll(); drones.ResetAll();
+            if (boss) boss.ResetBoss();
+            if (mood) mood.ResetMood();
             Hud.Pearls = 0; Stage.ResetCounts();
             timing = false; clock = 0f; introT = 0f; lastCount = 0;
             stage.ShowBoard(true);
@@ -209,6 +217,7 @@ namespace Nabz
 
         bool PauseMenuWanted() { if (NabzInput.Slide) { GoToMenu = true; UnityEngine.SceneManagement.SceneManager.LoadScene(0); } return false; }
 
+        Boss boss; WorldMood mood;
         float doneAt, introT;
         Stage stage;
         int lastCount;
@@ -219,7 +228,7 @@ namespace Nabz
             Sfx.Play(Sfx.Bell, 1f, 0.8f);
             Sfx.Play(Sfx.Bell, 0.8f, 1.2f);
             NabzInput.Rumble(1f, 0.6f);
-            Hud.Toast(stage.Results(clock), 600f);
+            Hud.Toast((boss && boss.Defeated ? "WORLD 1 CLEAR!  THORNBACK DEFEATED\n" : "") + stage.Results(clock), 600f);
         }
     }
 }

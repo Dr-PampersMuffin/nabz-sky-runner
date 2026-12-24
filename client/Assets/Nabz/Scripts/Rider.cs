@@ -21,13 +21,16 @@ namespace Nabz
         public Vector3 Velocity;          // flight
         public Transform Head, LeftHand, RightHand;
         public Vector3 BodyCentre => transform.position + transform.up * 1.1f;
-        public System.Func<Vector3> FlightTarget;   // steering assist (next Crown Gate / landing)
+        public System.Func<Vector3> FlightTarget;
+        public System.Action FellOff;               // missed every ring and fell: back to the start of the stage
+        int gatesAtLaunch;   // steering assist (next Crown Gate / landing)
         public System.Action OnFinish;
         public float Overdrive;           // 0..1 meter, filled by Star Cores and gates
 
         float jumpV, yaw, pitch, airLift, slowMo;
-        bool wingsWas, crestHush;
+        bool wingsWas, crestHush, liftWas;
         bool sliding;
+        public bool Sliding => sliding;
         Vector3 lastFwd = Vector3.forward;
         int crestIx;
 
@@ -161,6 +164,7 @@ namespace Nabz
             // drop rumble: steep descent shakes the controllers
             if (f.y < -0.55f) NabzInput.Rumble(Mathf.InverseLerp(-0.55f, -0.95f, f.y) * 0.5f, dt * 1.5f);
 
+            if (S >= Path.Length && Path.Loops) S -= Path.Length;
             if (S >= Path.Length)
             {
                 if (Path.GapJump && TrackIndex + 1 < Tracks.Length)
@@ -175,7 +179,7 @@ namespace Nabz
                 if (Path.EndsInLaunch)
                 {
                     Velocity = f * Mathf.Max(Speed, 30f) + Vector3.up * 9f;
-                    State = Mode.Fly;
+                    gatesAtLaunch = Stage.GatesPassed; State = Mode.Fly;
                     slowMo = 1.1f;                          // the launch apex hangs for a moment
                     Sfx.Play(Sfx.Whoosh, 1f, 0.6f);
                     NabzInput.Rumble(1f, 0.3f);
@@ -215,8 +219,9 @@ namespace Nabz
 
         void FlyUpdate(float dt)
         {
-            Vector2 st = NabzInput.Steer;
-            if (HandsRel(out var wl, out var wr))
+            Vector2 stick = NabzInput.Steer;
+            Vector2 st = stick;
+            if (stick.sqrMagnitude < 0.04f && HandsRel(out var wl, out var wr))
             {
                 // arms out like wings: lower the right hand to bank right, hands down below the chest to dive,
                 // hands up above the shoulders to climb
@@ -228,24 +233,28 @@ namespace Nabz
             Vector3 flat = new Vector3(Velocity.x, 0f, Velocity.z);
             float hs = flat.magnitude;
             // turn
-            float turn = st.x * 55f;
+            float turn = st.x * 105f;                       // sharp, snappy banking
             bool wings = NabzInput.Wings;
             if (wings && !wingsWas) { Hud.Toast("WINGS ON  -  your arms steer", 1.6f); NabzInput.Rumble(0.6f, 0.15f); }
             wingsWas = wings;
-            if (wings) turn = st.x * 85f;                     // arms get full authority
+            if (wings) turn = st.x * 140f;                     // arms get full authority
             if (!wings && FlightTarget != null && ComfortLevel != Comfort.Storm)
             {
                 // gentle assist toward the next gate so nobody gets lost in the sky
                 Vector3 to = FlightTarget() - transform.position; to.y = 0f;
                 float ang = Vector3.SignedAngle(flat, to, Vector3.up);
-                turn += Mathf.Clamp(ang, -40f, 40f) * (ComfortLevel == Comfort.Breeze ? 1.2f : 0.5f);
+                if (Mathf.Abs(st.x) < 0.2f) turn += Mathf.Clamp(ang, -30f, 30f) * (ComfortLevel == Comfort.Breeze ? 0.8f : 0.35f);   // assist only when you're not steering
             }
             flat = Quaternion.AngleAxis(turn * dt, Vector3.up) * flat;
             // glide: lift holds you up, stick back (down) dives and gains speed, stick forward climbs a little
-            float dive = Mathf.Clamp01(-st.y), climb = Mathf.Clamp01(st.y);
+            // stick up = climb, stick down = dive; LEFT TRIGGER lifts you up (flying only)
+            float lift = NabzInput.LeftTrigger;
+            float dive = Mathf.Clamp01(-st.y), climb = Mathf.Max(Mathf.Clamp01(st.y), lift);
             float vy = Velocity.y;
-            vy += (-G * (0.45f + dive * 1.1f) + climb * 4f) * dt;
-            vy = Mathf.Max(vy, -28f);
+            vy += (-G * (0.42f + dive * 1.3f) + climb * 13f) * dt;
+            vy = Mathf.Clamp(vy, -30f, 12f);
+            if (lift > 0.5f && !liftWas) { NabzInput.Rumble(0.3f, 0.08f, true, false); }
+            liftWas = lift > 0.5f;
             hs += (dive * 6f - climb * 3f - 0.4f + NabzInput.Run * 3f) * dt;
             hs = Mathf.Clamp(hs, 14f, MaxSpeed + 10f);
             if (flat.sqrMagnitude < 1e-4f) flat = transform.forward;
@@ -272,6 +281,14 @@ namespace Nabz
                 // missed: never fall forever, the wind carries you back to the landing track
                 if (pos.y < lp.y - 25f || pos.y < 3f)
                 {
+                    if (Stage.GatesPassed == gatesAtLaunch && FellOff != null)
+                    {
+                        // no ring touched on the whole dive: back to the start of the stage
+                        NabzInput.Rumble(1f, 0.4f);
+                        Hud.Toast("MISSED EVERY RING!  Back to the start", 2.5f);
+                        FellOff();
+                        return;
+                    }
                     PlaceOnTrack(next, 0f, 20f);
                     Hud.Toast("Zuzu caught you!");
                     return;

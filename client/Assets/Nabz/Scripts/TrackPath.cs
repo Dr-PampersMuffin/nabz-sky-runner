@@ -15,6 +15,8 @@ namespace Nabz
         public bool EndsInLaunch;
         /// The track ends in a gap: a scripted slow-motion jump lands you on the next track (no flying needed).
         public bool GapJump;
+        /// A closed ring (the boss arena): running off the end puts you back at the start.
+        public bool Loops;
 
         /// Speed zones along the track (start, end, min speed, max speed). Crest zones hold you at the top of a
         /// drop for a heartbeat; loop zones guarantee enough speed to get round.

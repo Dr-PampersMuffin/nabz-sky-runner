@@ -51,18 +51,37 @@ namespace Nabz
             Vector3 side = Vector3.Cross(Vector3.up, flat);
             Vector3 landStart = launch + flat * 380f - Vector3.up * 20f + side * 50f;
             var c = new TrackBuilder(landStart, flat);
-            c.Run(36f)
-             .Drop(52f, 30f, 2f, 999f)
-             .Turn(160f, 32f, 58f, -4f)
-             .Hill(42f, 12f)
+            c.Run(36f)                                 // 13 landing run
+             .Turn(160f, 32f, 58f, 10f)
+             .Run(70f, -6f)                            // 14 through the waterfall curtain into the crystal cave
+             .Boost(20f, 12f)
+             .Hill(50f, 26f)                           // 15 the water-spout launch: a geyser throws you over the crest
+             .Turn(-120f, 34f, 80f, 0f)                // 16 wall-run along the cliff face, almost sideways
+             .Loop(16f, 8f)                            // 17 cobra: up, over, and twist back out
              .Roll(40f, 1f)
-             .Run(30f, -4f)
-             .Run(34f, 16f);                          // rise straight through the Sky Crown: the finish line
+             .Run(85f, 60f)                            // 18 the long chain climb up into the storm clouds
+             .Hill(36f, 8f)                            // 19 lightning crest
+             .Drop(70f, 95f, 10f, 4f)                  // 20 out of the storm: the sunset mega-drop
+             .Turn(80f, 40f, 50f, -4f)
+             .Boost(20f, 14f)                          // 21 golden-hour sprint
+             .Run(34f, 16f);                           // 22 straight through the Sky Crown
             var C = c.Build(false);
+            C.GapJump = true;                          // the Crown hurls you into Thornback's arena
+
+            // ================= ARENA: a closed ring track around Thornback =================
+            C.Eval(C.Length, out var cEnd0, out var cf0, out _);
+            Vector3 cfl = new Vector3(cf0.x, 0f, cf0.z).normalized;
+            Vector3 arenaStart = cEnd0 + cfl * 70f + Vector3.up * 6f;
+            var d = new TrackBuilder(arenaStart, cfl);
+            d.Turn(360f, ArenaRadius, 16f, 0f);
+            var D = d.Build(false);
+            D.Loops = true;
+            ArenaCentre = arenaStart + Vector3.Cross(Vector3.up, cfl) * ArenaRadius;
 
             TrackMesh.Build(A, root, "Ride_A");
             TrackMesh.Build(B, root, "Ride_B");
             TrackMesh.Build(C, root, "Ride_C");
+            TrackMesh.Build(D, root, "Arena");
 
             // ---------- Aether Shards, Pulse Cores, drones ----------
             pk.PearlRun(A, 6f, 70f, 0, 3f);
@@ -73,7 +92,15 @@ namespace Nabz
             pk.PearlRun(B, 20f, 150f, 2, 2.5f);                       // spiral through the loop
             pk.PearlRun(B, 200f, B.Length - 80f, 1, 3f);
             pk.StarCore(B.PosAt(B.Length * 0.45f) + Vector3.up * 2.5f);
-            pk.PearlRun(C, 10f, C.Length - 40f, 2, 2.6f);
+            pk.PearlRun(C, 10f, 140f, 2, 2.6f);
+            pk.PearlRun(C, 200f, 360f, 1, 3f);
+            pk.PearlRun(C, C.Length * 0.62f, C.Length - 30f, 0, 3f);
+            pk.StarCore(C.PosAt(C.Length * 0.55f) + Vector3.up * 2.5f);
+            for (float s2 = 230f; s2 < C.Length * 0.5f; s2 += 75f)
+            {
+                C.Eval(s2, out var p2, out var f2, out var u2);
+                if (u2.y > 0.8f) dr.Spawn(p2 + f2 * 28f + u2 * 3.2f);
+            }
             for (float s = A.Length * 0.45f; s < A.Length * 0.85f; s += 60f)
             {
                 A.Eval(s, out var p, out var f, out var u);
@@ -108,6 +135,15 @@ namespace Nabz
             Scenery.Waterfall(root, B.PosAt(B.Length * 0.33f) + side * -42f + Vector3.up * 40f, 34f, 110f);
             Scenery.Birds(root, A.PosAt(A.Length * 0.4f) + Vector3.up * 30f, 26);
             Scenery.Birds(root, launch + flat * 180f, 20);
+            // second half: cave, geyser, cliff wall, storm, sunset
+            float sCave = 36f + 32f * Mathf.Deg2Rad * 160f;
+            Scenery.Cave(root, C, sCave, sCave + 70f);
+            Scenery.Geyser(root, C.PosAt(sCave + 70f + 20f + 25f));
+            float sWall = sCave + 70f + 20f + 50f;
+            Scenery.CliffWall(root, C, sWall, sWall + 34f * Mathf.Deg2Rad * 120f, 1f);
+            float sStorm = C.Length * 0.6f;
+            StormFrom = sStorm; StormTo = C.Length * 0.74f; SunsetFrom = C.Length * 0.74f;
+            Scenery.StormClouds(root, C, sStorm, StormTo);
 
             Island(root, new Vector3(0f, 58f, 18f), 46f, true, true);                         // hangar island
             Island(root, A.PosAt(A.Length * 0.7f) + new Vector3(55f, -14f, 0f), 30f, true, false);
@@ -124,8 +160,13 @@ namespace Nabz
                 Island(root, cc, 12f + (k % 3) * 10f, k % 2 == 0, k % 3 == 0);
             }
             _ = iClimb; _ = iArch;
-            return new[] { A, B, C };
+            Island(root, ArenaCentre + Vector3.down * 14f, 40f, false, false);
+            return new[] { A, B, C, D };
         }
+
+        public const float ArenaRadius = 70f;
+        public static Vector3 ArenaCentre;
+        public static float StormFrom, StormTo, SunsetFrom;   // along ride C
 
         static Material rock, grass, stone, trunk, leaf, leaf2, water;
 
@@ -237,6 +278,7 @@ namespace Nabz
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional; sun.intensity = 1.35f; sun.color = new Color(1f, 0.96f, 0.88f);
             sun.shadows = LightShadows.None;
+            RenderSettings.sun = sun;
             sun.transform.rotation = Quaternion.Euler(32f, 160f, 0f);   // sun behind the rider: the ride ahead is front-lit
             RenderSettings.sun = sun;
 

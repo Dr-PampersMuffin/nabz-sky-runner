@@ -105,7 +105,8 @@ public static class BuildScript
             var A = tracks[0];
             var shots = new (string, int, float)[] { ("01_hangar_catapult", 0, 0.02f), ("02_tree_spiral", 0, 0.17f), ("03_crest_top", 0, 0.285f),
                 ("04_plunge", 0, 0.32f), ("05_canyon", 0, 0.38f), ("06_arch_roll", 0, 0.52f), ("07_camelback", 0, 0.66f),
-                ("08_helix", 0, 0.88f), ("09_waterfall_loop", 1, 0.3f), ("10_crown_finish", 2, 0.9f) };
+                ("08_helix", 0, 0.88f), ("09_waterfall_loop", 1, 0.3f), ("10_cave", 2, 0.29f), ("13_wall_run", 2, 0.4f),
+                ("14_storm_climb", 2, 0.66f), ("15_sunset_drop", 2, 0.79f), ("16_crown", 2, 0.97f), ("17_arena", 3, 0.2f) };
             int n = 0;
             foreach (var (name, t, k) in shots)
             {
@@ -122,6 +123,12 @@ public static class BuildScript
             A.Eval(A.Length * 0.1f, out var tp, out _, out _);
             cam.transform.SetPositionAndRotation(tp + new Vector3(-150f, 60f, -150f), Quaternion.LookRotation(tp + Vector3.up * 40f - (tp + new Vector3(-150f, 60f, -150f))));
             Save(cam, rt, "12_overview_tree"); n++;
+            var boss = new GameObject("BossPreview").transform;
+            boss.position = Nabz.World1.ArenaCentre + Vector3.up * 16f;
+            Nabz.Boss.Preview(boss.position);
+            tracks[3].Eval(20f, out var ap, out _, out var au);
+            cam.transform.SetPositionAndRotation(ap + au * 2f, Quaternion.LookRotation(boss.position - ap));
+            Save(cam, rt, "18_thornback_view"); n++;
             Debug.Log($"[Capture] {n} shots, tracks {A.Length:0} m + {B.Length:0} m, renderers {UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Length}");
             EditorApplication.Exit(0);
         }
