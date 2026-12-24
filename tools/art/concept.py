@@ -110,6 +110,12 @@ P.update({
   " jungle islands of red sandstone cliffs, waterfalls pouring into the clouds, small carved sandstone towers with teal domes, a giant"
   " ancient tree on one far island wrapped in thin gold spiral rails. Everything far away (no foreground objects), left and right edges"
   " must match seamlessly, painterly stylised 3D, rich and luminous. No characters, no text."),
+ "19_desert_panorama": (False, None, "1536x1024",
+  "Seamless 360-degree equirectangular panorama of the Sunken Desert for a VR skybox: horizon exactly across the middle, warm golden"
+  " late-afternoon sky with a big low sun, thin high clouds and a pale moon. Below the horizon a vast desert of tall sculpted orange dunes"
+  " half flooded by a calm turquoise inland sea, the domes, arches and leaning towers of an ancient sandstone city sinking into the sand and"
+  " water, rivers of sand pouring off cliffs like waterfalls, palm oases, a distant swirling sandstorm wall. Everything far away (no"
+  " foreground objects), left and right edges must match seamlessly, painterly stylised 3D, rich warm saturated colours. No characters, no text."),
 })
 
 GAME = (" In-game screenshot from inside a VR headset, first-person view at eye height, realistic stylised 3D game graphics"
