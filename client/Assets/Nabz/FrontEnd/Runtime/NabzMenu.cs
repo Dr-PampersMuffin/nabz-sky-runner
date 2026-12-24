@@ -47,9 +47,9 @@ namespace Nabz.FrontEnd
             {
                 new Item { title = "CONTINUE", sub = () => Nabz.SaveSystem.Any() ? "Resume your ride" : "No save yet", locked = !Nabz.SaveSystem.Any(),
                            act = () => { if (!Nabz.SaveSystem.Any()) return; int last = Nabz.SaveSystem.Last; Nabz.SaveSystem.PendingLoad = last >= 0 ? last : 0; fe.Play(); }, accent = new Color(0.55f, 0.95f, 0.4f) },
-                new Item { title = "NEW  GAME", sub = () => "Sky Isles\nFirst Light", act = () => { Nabz.SaveSystem.PendingLoad = -1; fe.Play(); } },
+                new Item { title = "NEW  GAME", sub = () => "Sky Isles\nFirst Light", act = () => { Nabz.SaveSystem.PendingLoad = -1; Nabz.Bootstrap.World = 0; fe.Play(); } },
                 new Item { title = "LOAD  GAME", sub = () => "3 slots + auto", act = LoadPage, accent = new Color(1f, 0.78f, 0.25f) },
-                new Item { title = "WORLDS", sub = () => "1 of 8 open", act = WorldsPage },
+                new Item { title = "WORLDS", sub = () => (Nabz.Boss.BeatenKind(Nabz.Boss.Kind.Thornback) ? "2" : "1") + " of 8 open", act = WorldsPage },
                 new Item { title = "COMFORT", sub = () => NabzSettings.ComfortName(NabzSettings.Comfort), act = CycleComfort, accent = new Color(0.4f, 1f, 0.95f) },
                 new Item { title = "CONTROLS", sub = () => "Run, jump, fly", act = ControlsPage, accent = new Color(0.55f, 0.95f, 0.4f) },
                 new Item { title = "SETTINGS", sub = () => "Style, music, turning", act = SettingsPage },
@@ -67,9 +67,14 @@ namespace Nabz.FrontEnd
                 int w = i;
                 list.Add(new Item
                 {
-                    title = names[i], locked = w > 0,
-                    sub = () => w == 0 ? "World 1\nReady to ride" : "World " + (w + 1) + "\nLocked",
-                    act = () => { if (w == 0) fe.Play(); else { NabzAudio.I.Play("back", 0.5f); NabzInput.Haptic(true, 0.2f, 0.05f); } }
+                    title = names[i], locked = !(w == 0 || (w == 1 && Nabz.Boss.BeatenKind(Nabz.Boss.Kind.Thornback))),
+                    sub = () => w == 0 ? "World 1\nReady" : w == 1 ? (Nabz.Boss.BeatenKind(Nabz.Boss.Kind.Thornback) ? "World 2\nReady" : "Beat Thornback") : "Coming soon",
+                    act = () =>
+                    {
+                        bool open = w == 0 || (w == 1 && Nabz.Boss.BeatenKind(Nabz.Boss.Kind.Thornback));
+                        if (open) { Nabz.SaveSystem.PendingLoad = -1; Nabz.Bootstrap.World = w; fe.Play(); }
+                        else { NabzAudio.I.Play("back", 0.5f); NabzInput.Haptic(true, 0.2f, 0.05f); }
+                    }
                 });
             }
             Show("WORLDS", list, 0);

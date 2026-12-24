@@ -220,7 +220,7 @@ namespace Nabz
 
         /// The Sky Crown: a huge gold ring standing across the end of the track. Running through it lights it up
         /// and finishes the stage.
-        static void SkyCrown(Transform root, Vector3 pos, Vector3 fwd)
+        public static void SkyCrown(Transform root, Vector3 pos, Vector3 fwd)
         {
             var g = new GameObject("SkyCrown").transform;
             g.SetParent(root, false);

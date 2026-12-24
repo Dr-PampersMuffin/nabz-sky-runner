@@ -13,11 +13,17 @@ namespace Nabz
     public class Boss : MonoBehaviour
     {
         public static Boss I;
+        public enum Kind { Thornback, Sandcoil }
+        public Kind kind;
+        public string Title => kind == Kind.Thornback ? "THORNBACK" : "SANDCOIL";
+        readonly List<Transform> segs = new List<Transform>();
         public int Phase { get; private set; }          // 0 = waiting, 1..3, 4 = defeated
         public bool Defeated => Phase >= 4;
         public System.Action OnDefeated;
         /// Remembered across restarts and sessions once you beat him.
-        public static bool Beaten { get => PlayerPrefs.GetInt("nabz_thornback_beaten", 0) == 1; set { PlayerPrefs.SetInt("nabz_thornback_beaten", value ? 1 : 0); PlayerPrefs.Save(); } }
+        public static bool BeatenKind(Kind k) => PlayerPrefs.GetInt(Key(k), 0) == 1;
+        static string Key(Kind k) => k == Kind.Thornback ? "nabz_thornback_beaten" : "nabz_sandcoil_beaten";
+        public bool Beaten { get => BeatenKind(kind); set { PlayerPrefs.SetInt(Key(kind), value ? 1 : 0); PlayerPrefs.Save(); } }
 
         Rider rider; TrackPath arena; int arenaIndex;
         Transform beast, portal, marker;
@@ -72,7 +78,7 @@ namespace Nabz
             hpShown = Mathf.MoveTowards(hpShown, hp, Time.deltaTime * 0.25f);   // gold trail shows the damage you just did
             hpTrail.localScale = new Vector3(1.8f * hpShown, 0.1f, 0.01f);
             hpTrail.localPosition = new Vector3(-0.9f + 0.9f * hpShown, 0f, 0f);
-            hpLabel.text = Defeated ? "THORNBACK  DEFEATED" : $"THORNBACK   {Mathf.CeilToInt(hp * 100f)}%";
+            hpLabel.text = Defeated ? $"{Title}  DEFEATED" : $"{Title}   {Mathf.CeilToInt(hp * 100f)}%";
             for (int i = 0; i < hearts.Count; i++) hearts[i].sharedMaterial = i < Hearts ? heartOn : heartOff;
         }
 
@@ -80,17 +86,17 @@ namespace Nabz
         {
             Hearts--;
             if (Hearts > 0) { Hud.Toast($"Ouch!  {Hearts} heart{(Hearts == 1 ? "" : "s")} left.  JUMP the thorns!", 2f); return; }
-            Hud.Toast("Thornback wins this round...\nTry again!", 3f);
+            Hud.Toast($"{Title} wins this round...\nTry again!", 3f);
             NabzInput.Rumble(1f, 0.6f);
             ResetBoss();                                       // fight restarts from phase 1, you stay in the arena
         }
 
-        public static Boss Create(Rider r, int arenaIndex, Vector3 centre)
+        public static Boss Create(Rider r, int arenaIndex, Vector3 centre, Kind kind = Kind.Thornback)
         {
-            var b = new GameObject("Thornback").AddComponent<Boss>();
-            I = b; b.rider = r; b.arenaIndex = arenaIndex; b.arena = r.Tracks[arenaIndex];
-            b.transform.position = centre + Vector3.up * 16f;
-            b.BuildBeast();
+            var b = new GameObject(kind.ToString()).AddComponent<Boss>();
+            I = b; b.kind = kind; b.rider = r; b.arenaIndex = arenaIndex; b.arena = r.Tracks[arenaIndex];
+            b.transform.position = centre + Vector3.up * (kind == Kind.Thornback ? 16f : 4f);
+            if (kind == Kind.Thornback) b.BuildBeast(); else b.BuildSandcoil();
             b.marker = Gfx.MeshObj("CoreLock", Gfx.Torus(1.6f, 0.08f, 6, 4), Gfx.Glow(Gfx.Coral), b.transform.parent).transform;
             b.marker.gameObject.SetActive(false);
             b.beam = new GameObject("StrikeBeam").AddComponent<LineRenderer>();
@@ -103,12 +109,12 @@ namespace Nabz
         }
 
         /// Builds the beast alone (for the cloud test camera).
-        public static void Preview(Vector3 pos)
+        public static void Preview(Vector3 pos, Kind kind = Kind.Thornback)
         {
-            var b = new GameObject("ThornbackPreview").AddComponent<Boss>();
-            b.enabled = false;
+            var b = new GameObject("BossPreview").AddComponent<Boss>();
+            b.enabled = false; b.kind = kind;
             b.transform.position = pos;
-            b.BuildBeast();
+            if (kind == Kind.Thornback) b.BuildBeast(); else { b.BuildSandcoil(); b.CoilUpdate(3f); }
         }
 
         // ---------------------------------------------------------------- look
@@ -155,6 +161,76 @@ namespace Nabz
             {
                 var fin = Gfx.Prim(PrimitiveType.Cube, Gfx.Solid(new Color(0.5f, 0.32f, 0.26f), 0.15f), beast, new Vector3(i < 2 ? -12f : 12f, -2f, i % 2 == 0 ? -5f : 5f), new Vector3(2f, 5f, 6f));
                 fin.transform.localRotation = Quaternion.Euler(0f, 0f, i < 2 ? 25f : -25f);
+            }
+        }
+
+        /// SANDCOIL: a great sand serpent of sandstone segments with gold bands, coiling through the arena,
+        /// diving under the dunes and rising again. Three rows of gold armour bands break off, one per phase.
+        void BuildSandcoil()
+        {
+            beast = new GameObject("Serpent").transform;
+            beast.SetParent(transform, false);
+            var body = Gfx.Solid(new Color(0.82f, 0.56f, 0.3f), 0.35f, 0.1f);
+            var body2 = Gfx.Solid(new Color(0.7f, 0.42f, 0.24f), 0.35f, 0.1f);
+            var gold = Gfx.Solid(Gfx.Gold, 0.85f, 1f, Gfx.Gold * 0.25f);
+            eyeMat = Gfx.Solid(new Color(0.3f, 1f, 0.9f), 0.9f, 0f, new Color(0.3f, 1f, 0.9f) * 2f);
+            for (int row = 0; row < 3; row++) { var pl = new GameObject("Bands" + row).transform; pl.SetParent(beast, false); plates.Add(pl); }
+            const int N = 22;
+            for (int i = 0; i < N; i++)
+            {
+                var sg = new GameObject("Seg" + i).transform;
+                sg.SetParent(beast, false);
+                float sz = i == 0 ? 7f : Mathf.Lerp(6.2f, 2.2f, i / (float)N);
+                Gfx.Prim(PrimitiveType.Sphere, i % 2 == 0 ? body : body2, sg, Vector3.zero, new Vector3(sz, sz * 0.9f, sz * 1.15f));
+                if (i > 0 && i % 2 == 0)
+                {
+                    // gold band on the segment, kept under a plate row so it breaks off with that phase
+                    var band = Gfx.MeshObj("Band", Gfx.Torus(sz * 0.5f, sz * 0.08f, 20, 4), gold, plates[(i / 2) % 3]);
+                    band.AddComponent<Follow>().target = sg;
+                }
+                if (i == 0)
+                {
+                    Gfx.Prim(PrimitiveType.Sphere, eyeMat, sg, new Vector3(-0.3f, 0.18f, 0.4f), Vector3.one * 0.14f);
+                    Gfx.Prim(PrimitiveType.Sphere, eyeMat, sg, new Vector3(0.3f, 0.18f, 0.4f), Vector3.one * 0.14f);
+                    var horn = Gfx.Lathe(new[] { new Vector2(1f, 0f), new Vector2(0.5f, 0.6f), new Vector2(0f, 1f) }, 8);
+                    for (int k = -1; k <= 1; k += 2)
+                    {
+                        var h = Gfx.MeshObj("Horn", horn, gold, sg);
+                        h.transform.localPosition = new Vector3(k * 0.25f, 0.4f, -0.1f);
+                        h.transform.localRotation = Quaternion.Euler(-50f, 0f, -k * 20f);
+                        h.transform.localScale = new Vector3(0.14f, 0.6f, 0.14f);
+                    }
+                    var jaw = Gfx.Prim(PrimitiveType.Cube, gold, sg, new Vector3(0f, -0.3f, 0.35f), new Vector3(0.7f, 0.08f, 0.4f));
+                    _ = jaw;
+                }
+                segs.Add(sg);
+            }
+            // sand bursts where it dives in and out
+            var go = new GameObject("SandBurst");
+            go.transform.SetParent(transform, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.startLifetime = 2f; main.startSpeed = new ParticleSystem.MinMaxCurve(4f, 10f); main.startSize = new ParticleSystem.MinMaxCurve(4f, 9f);
+            main.startColor = new Color(1f, 0.78f, 0.5f, 0.6f); main.maxParticles = 160; main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var em = ps.emission; em.rateOverTime = 35f;
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Circle; sh.radius = 30f;
+            go.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+            ps.GetComponent<ParticleSystemRenderer>().sharedMaterial = Scenery.SoftPuff();
+        }
+
+        void CoilUpdate(float t)
+        {
+            // the body follows the head along a looping, diving path around the arena centre
+            for (int i = 0; i < segs.Count; i++)
+            {
+                float u = t * 0.45f - i * 0.11f;
+                float r = 30f + Mathf.Sin(u * 1.7f) * 6f;
+                var lp = new Vector3(Mathf.Cos(u) * r, 8f + Mathf.Sin(u * 2.3f) * 10f, Mathf.Sin(u) * r);
+                float u2 = u + 0.05f;
+                float r2 = 30f + Mathf.Sin(u2 * 1.7f) * 6f;
+                var ahead = new Vector3(Mathf.Cos(u2) * r2, 8f + Mathf.Sin(u2 * 2.3f) * 10f, Mathf.Sin(u2) * r2);
+                segs[i].localPosition = lp;
+                segs[i].localRotation = Quaternion.LookRotation(ahead - lp);
             }
         }
 
@@ -212,7 +288,7 @@ namespace Nabz
                 cores.Add(c);
             }
             string how = n == 1 ? "JUMP through the glowing Thorn Cores!" : n == 2 ? "Point your LEFT hand at a core and press X!" : "Jump the thorns, strike the cores, finish it!";
-            Hud.Toast($"THORNBACK  -  PHASE {n}\n{how}", 3.5f);
+            Hud.Toast($"{Title}  -  PHASE {n}\n{how}", 3.5f);
             Sfx.Play(Sfx.Land, 1f, 0.4f);
             NabzInput.Rumble(0.8f, 0.5f);
         }
@@ -222,16 +298,17 @@ namespace Nabz
             float dt = Time.deltaTime, t = Time.time;
             bool inArena = rider.TrackIndex == arenaIndex && rider.State == Rider.Mode.Track;
             if (Phase == 0 && inArena) StartPhase(1);
-            if (Defeated && inArena && !toldPortal) { toldPortal = true; Hud.Toast("Thornback is beaten.\nRide round to the World 2 portal!", 3f); }
+            if (Defeated && inArena && !toldPortal) { toldPortal = true; Hud.Toast(kind == Kind.Thornback ? "Thornback is beaten.\nRide round to the World 2 portal!" : "Sandcoil is beaten.\nRide round to the portal!", 3f); }
             if (!inArena) toldPortal = false;
 
             // hover, breathe, face the rider
             bob += dt;
             if (!Defeated)
             {
+                if (kind == Kind.Sandcoil) CoilUpdate(bob);
                 Vector3 to = rider.transform.position - transform.position; to.y = 0f;
-                if (to.sqrMagnitude > 1f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(to), dt * 1.5f);
-                beast.localPosition = new Vector3(0f, Mathf.Sin(bob * 0.8f) * 1.2f, 0f);
+                if (kind == Kind.Thornback && to.sqrMagnitude > 1f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(to), dt * 1.5f);
+                beast.localPosition = kind == Kind.Thornback ? new Vector3(0f, Mathf.Sin(bob * 0.8f) * 1.2f, 0f) : Vector3.zero;
                 hurt = Mathf.Max(0f, hurt - dt * 2f);
                 beast.localScale = Vector3.one * (1f + Mathf.Sin(bob * 1.6f) * 0.02f - hurt * 0.08f);
                 eyeMat.SetColor("_EmissionColor", Gfx.Coral * (2f + hurt * 6f));
@@ -332,7 +409,7 @@ namespace Nabz
             hurt = 1f;
             NabzInput.Rumble(1f, 0.6f);
             Sfx.Play(Sfx.Land, 1f, 0.35f); Sfx.Play(Sfx.Bell, 1f, 0.7f);
-            if (Phase < 3) { Hud.Toast("A shell plate breaks off!", 2f); StartPhase(Phase + 1); return; }
+            if (Phase < 3) { Hud.Toast(kind == Kind.Thornback ? "A shell plate breaks off!" : "A gold band shatters!", 2f); StartPhase(Phase + 1); return; }
             Phase = 4;
             Beaten = true;
             foreach (var s in spikes) if (s.T) Destroy(s.T.gameObject);
@@ -340,7 +417,7 @@ namespace Nabz
             marker.gameObject.SetActive(false);
             portal.gameObject.SetActive(true);
             arena.Loops = false;                         // next time round, the track ends in the portal
-            Hud.Toast("THORNBACK FALLS!\nThe World 2 portal is open: ride through it!", 4f);
+            Hud.Toast(kind == Kind.Thornback ? "THORNBACK FALLS!\nThe World 2 portal is open: ride through it!" : "SANDCOIL SINKS INTO THE DUNES!\nRide through the portal!", 4f);
             OnDefeated?.Invoke();
         }
 
@@ -366,6 +443,8 @@ namespace Nabz
             NabzInput.Rumble(0.5f, 0.2f);
         }
     }
+
+    public class Follow : MonoBehaviour { public Transform target; void LateUpdate() { if (target) transform.SetPositionAndRotation(target.position, target.rotation); } }
 
     public class Twirl : MonoBehaviour { public float speed = 60f; void Update() => transform.Rotate(0f, 0f, speed * Time.deltaTime, Space.Self); }
 }

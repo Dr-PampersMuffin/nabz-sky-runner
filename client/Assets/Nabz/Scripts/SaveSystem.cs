@@ -9,6 +9,7 @@ namespace Nabz
     {
         public int version = 1;
         public string stage = "FIRST LIGHT";
+        public int world;
         public int track; public float s, speed, clock;
         public int pearls, shardsGot, gatesPassed, dronesPopped;
         public float progress;
@@ -52,7 +53,7 @@ namespace Nabz
             var d = Read(slot);
             if (d == null) return "EMPTY";
             int c = Mathf.RoundToInt(d.clock);
-            return $"{d.stage}  {Mathf.RoundToInt(d.progress * 100)}%\n{d.shardsGot} shards   {c / 60}:{c % 60:00}\n{d.savedAt}";
+            return $"W{d.world + 1} {d.stage}  {Mathf.RoundToInt(d.progress * 100)}%\n{d.shardsGot} shards   {c / 60}:{c % 60:00}\n{d.savedAt}";
         }
 
         /// Set by the main menu (CONTINUE / LOAD) before PLAY; the ride reads it once after it builds the stage.

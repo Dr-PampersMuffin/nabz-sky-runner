@@ -28,8 +28,10 @@ namespace Nabz
         TextMesh gaugeText, board;
         const float GaugeW = 1.6f;
 
-        static readonly string[] Milestones = { "PLUNGE", "SKY DIVE", "CAVE", "STORM", "BOSS" };
-        static readonly float[] MilestoneAt = { 0.13f, 0.45f, 0.6f, 0.78f, 0.97f };
+        public static string[] Milestones = { "PLUNGE", "SKY DIVE", "CAVE", "STORM", "BOSS" };
+        public static float[] MilestoneAt = { 0.13f, 0.45f, 0.6f, 0.78f, 0.97f };
+        public static string StageLine = "<color=#FFC83D>STAGE 1</color>  <color=#3FE3F0>FIRST LIGHT</color>";
+        public static string BossName = "THORNBACK";
 
         public static Stage Create(Rider r, int shards, int gates, int drones)
         {
@@ -96,8 +98,8 @@ namespace Nabz
             Gfx.Prim(PrimitiveType.Cube, Gfx.Glow(Gfx.Gold), g, new Vector3(0f, 0f, 0.03f), new Vector3(2.16f, 1.31f, 0.005f));
             board = Text(g, new Vector3(0f, 0f, 0f), 0.02f, Color.white);
             board.text =
-                "<color=#FFC83D>STAGE 1</color>  <color=#3FE3F0>FIRST LIGHT</color>\n\n" +
-                "<color=#8BEA4B>1</color>  Reach the <color=#FFC83D>SKY CROWN</color>\n" +
+                StageLine + "\n\n" +
+                $"<color=#8BEA4B>1</color>  Beat <color=#FF6B4A>{BossName}</color> and ride through the portal\n" +
                 $"<color=#8BEA4B>2</color>  Collect <color=#3FE3F0>{ShardTarget}</color> Aether Shards  (of {TotalShards})\n" +
                 $"<color=#8BEA4B>3</color>  Fly through all <color=#FFC83D>{TotalGates}</color> Crown Gates\n" +
                 $"<color=#8BEA4B>4</color>  Pop <color=#FF6B4A>{DroneTarget}</color> Scout Drones  (point left hand + X)\n\n" +
@@ -110,7 +112,7 @@ namespace Nabz
             gauge.gameObject.SetActive(!on);
         }
 
-        static readonly float[] Gaps = { 60f, 380f, 70f };
+        public static float[] Gaps = { 60f, 380f, 70f };
         public float Progress()
         {
             if (rider.State == Rider.Mode.Done) return 1f;
@@ -160,7 +162,7 @@ namespace Nabz
             return
                 "<color=#FFC83D>SKY CROWN LIT!</color>\n" +
                 $"<color=#FFC83D>{starRow}</color>\n\n" +
-                $"Reach the Sky Crown   {tick(true)}\n" +
+                $"Beat {BossName}   {tick(true)}\n" +
                 $"Shards  {ShardsGot}/{ShardTarget}   {tick(ShardsGot >= ShardTarget)}\n" +
                 $"Crown Gates  {GatesPassed}/{TotalGates}   {tick(GatesPassed >= TotalGates)}\n" +
                 $"Drones  {DronesPopped}/{DroneTarget}   {tick(DronesPopped >= DroneTarget)}\n" +

@@ -129,6 +129,32 @@ public static class BuildScript
             tracks[3].Eval(20f, out var ap, out _, out var au);
             cam.transform.SetPositionAndRotation(ap + au * 2f, Quaternion.LookRotation(boss.position - ap));
             Save(cam, rt, "18_thornback_view"); n++;
+            // ---- World 2: Sunken Desert
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var root2 = new GameObject("World2").transform;
+            Nabz.World2.Sky(root2);
+            var pk2 = Nabz.Pickups.Create(null);
+            var dr2 = Nabz.Drones.Create(null);
+            var t2 = Nabz.World2.Build(root2, pk2, dr2, out _);
+            var cam2 = new GameObject("CaptureCam2").AddComponent<Camera>();
+            cam2.nearClipPlane = 0.05f; cam2.farClipPlane = 4000f; cam2.fieldOfView = 90f;
+            cam2.clearFlags = CameraClearFlags.Skybox; cam2.targetTexture = rt;
+            var shots2 = new (string, int, float)[] { ("w2_01_tower", 0, 0.03f), ("w2_02_dune_surf", 0, 0.12f), ("w2_03_slalom", 0, 0.25f),
+                ("w2_04_tunnel", 0, 0.42f), ("w2_05_sandfall", 0, 0.52f), ("w2_06_camelback", 0, 0.75f), ("w2_07_launch", 0, 0.98f),
+                ("w2_08_wall_run", 1, 0.25f), ("w2_09_storm", 1, 0.5f), ("w2_10_sea_skim", 1, 0.72f), ("w2_11_crown", 1, 0.97f) };
+            foreach (var (name, t, k) in shots2)
+            {
+                var T = t2[t];
+                T.Eval(T.Length * k, out var p, out var f, out var u);
+                cam2.transform.SetPositionAndRotation(p + u * 1.6f, Quaternion.LookRotation(f, u));
+                Save(cam2, rt, name); n++;
+            }
+            Nabz.Boss.Preview(Nabz.World2.ArenaCentre + Vector3.up * 4f, Nabz.Boss.Kind.Sandcoil);
+            t2[2].Eval(20f, out var ap2, out _, out var au2);
+            cam2.transform.SetPositionAndRotation(ap2 + au2 * 2f, Quaternion.LookRotation(Nabz.World2.ArenaCentre + Vector3.up * 10f - ap2));
+            Save(cam2, rt, "w2_12_sandcoil"); n++;
+            cam2.transform.SetPositionAndRotation(new Vector3(-200f, 180f, -150f), Quaternion.LookRotation(new Vector3(200f, -150f, 450f)));
+            Save(cam2, rt, "w2_13_overview"); n++;
             Debug.Log($"[Capture] {n} shots, tracks {A.Length:0} m + {B.Length:0} m, renderers {UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Length}");
             EditorApplication.Exit(0);
         }

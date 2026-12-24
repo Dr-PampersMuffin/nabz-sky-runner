@@ -323,13 +323,14 @@ namespace Nabz
     public class WorldMood : MonoBehaviour
     {
         Rider rider; int track; ParticleSystem rain; Light sun; Material sky;
+        float stormFrom, stormTo, sunsetFrom; bool sand;
         Color sunDay, tintDay; float nextBolt = 2f, flash; LineRenderer bolt;
         static readonly Color SunsetSun = new Color(1f, 0.62f, 0.35f), SunsetTint = new Color(0.66f, 0.45f, 0.38f);
 
-        public static WorldMood Create(Rider r, int stormTrack)
+        public static WorldMood Create(Rider r, int stormTrack, float stormFrom, float stormTo, float sunsetFrom, bool sand = false)
         {
             var m = new GameObject("WorldMood").AddComponent<WorldMood>();
-            m.rider = r; m.track = stormTrack;
+            m.rider = r; m.track = stormTrack; m.stormFrom = stormFrom; m.stormTo = stormTo; m.sunsetFrom = sunsetFrom; m.sand = sand;
             m.sun = RenderSettings.sun; if (m.sun) m.sunDay = m.sun.color;
             m.sky = RenderSettings.skybox; if (m.sky && m.sky.HasProperty("_Tint")) m.tintDay = m.sky.GetColor("_Tint");
             var go = new GameObject("Rain");
@@ -338,7 +339,7 @@ namespace Nabz
             m.rain = go.AddComponent<ParticleSystem>();
             var main = m.rain.main;
             main.startLifetime = 1f; main.startSpeed = 28f; main.startSize = 0.08f; main.maxParticles = 600;
-            main.startColor = new Color(0.8f, 0.9f, 1f, 0.55f); main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startColor = sand ? new Color(1f, 0.75f, 0.45f, 0.5f) : new Color(0.8f, 0.9f, 1f, 0.55f); main.simulationSpace = ParticleSystemSimulationSpace.World;
             var em = m.rain.emission; em.rateOverTime = 0f;
             var sh = m.rain.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(30f, 1f, 30f);
             go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
@@ -356,13 +357,13 @@ namespace Nabz
         {
             bool onC = rider.TrackIndex == track && rider.State == Rider.Mode.Track;
             float s = rider.S;
-            bool storm = onC && s > World1.StormFrom && s < World1.StormTo;
-            float sunset = rider.TrackIndex > track ? 1f : onC ? Mathf.InverseLerp(World1.SunsetFrom, World1.SunsetFrom + 60f, s) : 0f;
+            bool storm = onC && s > stormFrom && s < stormTo;
+            float sunset = rider.TrackIndex > track ? 1f : onC ? Mathf.InverseLerp(sunsetFrom, sunsetFrom + 60f, s) : 0f;
             var em = rain.emission; em.rateOverTime = storm ? 420f : 0f;
             if (storm)
             {
                 nextBolt -= Time.deltaTime;
-                if (nextBolt <= 0f)
+                if (nextBolt <= 0f && !sand)
                 {
                     nextBolt = Random.Range(1.5f, 3.5f); flash = 1f;
                     Vector3 o = rider.transform.position + rider.transform.forward * Random.Range(40f, 90f) + rider.transform.right * Random.Range(-60f, 60f);
@@ -375,7 +376,7 @@ namespace Nabz
             }
             flash = Mathf.Max(0f, flash - Time.deltaTime * 4f);
             if (flash <= 0.5f) bolt.enabled = false;
-            float dark = storm ? 0.55f : 1f;
+            float dark = storm ? (sand ? 0.7f : 0.55f) : 1f;
             if (sun)
             {
                 var c = Color.Lerp(sunDay, SunsetSun, sunset) * dark + Color.white * flash * 0.8f;

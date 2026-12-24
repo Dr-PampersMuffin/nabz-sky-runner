@@ -50,6 +50,9 @@ namespace Nabz
 
         /// Set by the pause menu's MAIN MENU: the next scene load shows the front-end menu instead of the ride.
         public static bool GoToMenu;
+        /// Which world the ride builds: 0 = Sky Isles, 1 = Sunken Desert. Set by the menu, a save, or the portal.
+        public static int World;
+        static SaveData pendingData;
 
         static void Spawn()
         {
@@ -69,14 +72,37 @@ namespace Nabz
             NabzInput.Init();
             XRSetup.FloorOrigin();
 
+            Hud.Pearls = 0; Stage.ResetCounts();
+            int pending = SaveSystem.PendingLoad;
+            if (pending >= 0) { var peek = SaveSystem.Read(pending); if (peek != null) World = Mathf.Clamp(peek.world, 0, 1); }
+            if (pendingData != null) World = Mathf.Clamp(pendingData.world, 0, 1);
+            if (World == 1 && !Boss.BeatenKind(Boss.Kind.Thornback)) World = 0;     // World 2 opens after Thornback
+
             var world = new GameObject("World").transform;
-            World1.Sky(world);
+            if (World == 1) World2.Sky(world); else World1.Sky(world);
             rider = Rider.Create();
             Sfx.Create(rider.Head);
             Hud.Create(rider);
             pickups = Pickups.Create(rider);
             drones = Drones.Create(rider);
-            rider.Tracks = World1.Build(world, pickups, drones, out crown);
+            if (World == 1)
+            {
+                rider.Tracks = World2.Build(world, pickups, drones, out crown);
+                Stage.Gaps = World2.Gaps;
+                Stage.Milestones = new[] { "DUNE", "SANDFALL", "FLY", "STORM", "BOSS" };
+                Stage.MilestoneAt = new[] { 0.1f, 0.3f, 0.48f, 0.72f, 0.97f };
+                Stage.StageLine = "<color=#FFC83D>WORLD 2</color>  <color=#FF9A4A>MIRAGE RUN</color>";
+                Stage.BossName = "SANDCOIL";
+            }
+            else
+            {
+                rider.Tracks = World1.Build(world, pickups, drones, out crown);
+                Stage.Gaps = new[] { 60f, 380f, 70f };
+                Stage.Milestones = new[] { "PLUNGE", "SKY DIVE", "CAVE", "STORM", "BOSS" };
+                Stage.MilestoneAt = new[] { 0.13f, 0.45f, 0.6f, 0.78f, 0.97f };
+                Stage.StageLine = "<color=#FFC83D>WORLD 1</color>  <color=#3FE3F0>FIRST LIGHT</color>";
+                Stage.BossName = "THORNBACK";
+            }
             stage = Stage.Create(rider, pickups.ShardCount, pickups.Gates.Count, drones.Count);
             stage.ShowBoard(true);
             var pause = PauseMenu.Create(rider.transform);
@@ -86,17 +112,25 @@ namespace Nabz
             rider.FellOff = RestartStage;
             pause.MainMenu = () => { GoToMenu = true; UnityEngine.SceneManagement.SceneManager.LoadScene(0); };
             rider.OnFinish = Finish;
-            boss = Boss.Create(rider, rider.Tracks.Length - 1, World1.ArenaCentre);
+            if (World == 1)
+            {
+                boss = Boss.Create(rider, rider.Tracks.Length - 1, World2.ArenaCentre, Boss.Kind.Sandcoil);
+                mood = WorldMood.Create(rider, 1, World2.StormFrom, World2.StormTo, World2.SunsetFrom, true);
+            }
+            else
+            {
+                boss = Boss.Create(rider, rider.Tracks.Length - 1, World1.ArenaCentre, Boss.Kind.Thornback);
+                mood = WorldMood.Create(rider, 2, World1.StormFrom, World1.StormTo, World1.SunsetFrom);
+            }
             boss.transform.SetParent(world, true);
-            mood = WorldMood.Create(rider, 2);
             rider.FlightTarget = NextGate;
             zuzu = MakeZuzu();
             TitleLogo();
 
             rider.PlaceOnTrack(0, 2f, 0f);
             rider.State = Rider.Mode.Intro;
-            int pending = SaveSystem.PendingLoad;
-            if (pending >= 0)
+            if (pendingData != null) { var pd = pendingData; pendingData = null; ApplySave(pd); Hud.Toast("Save loaded", 3f); }
+            else if (pending >= 0)
             {
                 SaveSystem.PendingLoad = -1;
                 var d = SaveSystem.Read(pending);
@@ -159,6 +193,13 @@ namespace Nabz
             }
             if (timing) clock += Time.deltaTime;
 
+            if (rider.State == Rider.Mode.Done && Time.time > doneAt + 3.5f && World == 0 && boss && boss.Defeated && NabzInput.Continue)
+            {
+                // through the portal: on to World 2
+                World = 1; SaveSystem.PendingLoad = -1;
+                UnityEngine.SceneManagement.SceneManager.LoadScene(0);
+                return;
+            }
             if (rider.State == Rider.Mode.Done && Time.time > doneAt + 3.5f && (NabzInput.Continue || PauseMenuWanted()))
             {
                 pickups.ResetAll(); drones.ResetAll();
@@ -182,6 +223,7 @@ namespace Nabz
         SaveData Capture()
         {
             var d = new SaveData();
+            d.world = World; d.stage = World == 1 ? "MIRAGE RUN" : "FIRST LIGHT";
             if (rider.State == Rider.Mode.Fly || rider.State == Rider.Mode.Gap) { d.track = Mathf.Min(rider.TrackIndex + 1, rider.Tracks.Length - 1); d.s = 0f; d.speed = 20f; }
             else if (rider.State == Rider.Mode.Intro) { d.track = 0; d.s = 2f; d.speed = 0f; }
             else { d.track = rider.TrackIndex; d.s = rider.S; d.speed = rider.Speed; }
@@ -194,6 +236,7 @@ namespace Nabz
 
         void ApplySave(SaveData d)
         {
+            if (d.world != World) { pendingData = d; World = d.world; UnityEngine.SceneManagement.SceneManager.LoadScene(0); return; }
             pickups.Restore(d.taken, d.gates);
             drones.Restore(d.drones);
             Hud.Pearls = d.pearls;
@@ -228,7 +271,15 @@ namespace Nabz
             Sfx.Play(Sfx.Bell, 1f, 0.8f);
             Sfx.Play(Sfx.Bell, 0.8f, 1.2f);
             NabzInput.Rumble(1f, 0.6f);
-            Hud.Toast((boss && boss.Defeated ? "WORLD 1 CLEAR!  THORNBACK DEFEATED\n" : "") + stage.Results(clock), 600f);
+            string res = stage.Results(clock);
+            if (boss && boss.Defeated)
+            {
+                if (World == 0)
+                    res = "WORLD 1 CLEAR!  THORNBACK DEFEATED\n" + res.Replace("RIDE AGAIN", "ENTER WORLD 2");
+                else
+                    res = "WORLD 2 CLEAR!  SANDCOIL DEFEATED\nWorld 3 is coming soon!\n" + res;
+            }
+            Hud.Toast(res, 600f);
         }
     }
 }
