@@ -138,7 +138,9 @@ public static class BuildScript
             var t2 = Nabz.World2.Build(root2, pk2, dr2, out _);
             var cam2 = new GameObject("CaptureCam2").AddComponent<Camera>();
             cam2.nearClipPlane = 0.05f; cam2.farClipPlane = 4000f; cam2.fieldOfView = 90f;
-            cam2.clearFlags = CameraClearFlags.Skybox; cam2.targetTexture = rt;
+            cam2.clearFlags = CameraClearFlags.Skybox;
+            rt = new RenderTexture(960, 540, 24);          // the new scene released the first one
+            cam2.targetTexture = rt;
             var shots2 = new (string, int, float)[] { ("w2_01_tower", 0, 0.03f), ("w2_02_dune_surf", 0, 0.12f), ("w2_03_slalom", 0, 0.25f),
                 ("w2_04_tunnel", 0, 0.42f), ("w2_05_sandfall", 0, 0.52f), ("w2_06_camelback", 0, 0.75f), ("w2_07_launch", 0, 0.98f),
                 ("w2_08_wall_run", 1, 0.25f), ("w2_09_storm", 1, 0.5f), ("w2_10_sea_skim", 1, 0.72f), ("w2_11_crown", 1, 0.97f) };
@@ -155,7 +157,7 @@ public static class BuildScript
             Save(cam2, rt, "w2_12_sandcoil"); n++;
             cam2.transform.SetPositionAndRotation(new Vector3(-200f, 180f, -150f), Quaternion.LookRotation(new Vector3(200f, -150f, 450f)));
             Save(cam2, rt, "w2_13_overview"); n++;
-            Debug.Log($"[Capture] {n} shots, tracks {A.Length:0} m + {B.Length:0} m, renderers {UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Length}");
+            Debug.Log($"[Capture] {n} shots, renderers {UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Length}");
             EditorApplication.Exit(0);
         }
         catch (Exception e) { Debug.LogError("[Capture] failed: " + e); EditorApplication.Exit(1); }
