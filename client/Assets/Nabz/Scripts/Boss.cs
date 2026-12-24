@@ -16,6 +16,8 @@ namespace Nabz
         public int Phase { get; private set; }          // 0 = waiting, 1..3, 4 = defeated
         public bool Defeated => Phase >= 4;
         public System.Action OnDefeated;
+        /// Remembered across restarts and sessions once you beat him.
+        public static bool Beaten { get => PlayerPrefs.GetInt("nabz_thornback_beaten", 0) == 1; set { PlayerPrefs.SetInt("nabz_thornback_beaten", value ? 1 : 0); PlayerPrefs.Save(); } }
 
         Rider rider; TrackPath arena; int arenaIndex;
         Transform beast, portal, marker;
@@ -25,6 +27,7 @@ namespace Nabz
         class Spike { public Transform T; public float S, Life; public bool Hit; }
         readonly List<Spike> spikes = new List<Spike>();
         float slamCool = 4f, hurt, fall, bob;
+        bool toldPortal = true;
         Core locked;
         LineRenderer beam; float beamT;
         Material eyeMat;
@@ -95,6 +98,7 @@ namespace Nabz
             b.beam.sharedMaterial = Gfx.Glow(Gfx.Teal); b.beam.enabled = false;
             b.BuildPortal();
             b.BuildBars();
+            b.ResetBoss();
             return b;
         }
 
@@ -176,12 +180,21 @@ namespace Nabz
             cores.Clear();
             foreach (var s in spikes) if (s.T) Destroy(s.T.gameObject);
             spikes.Clear();
+            marker.gameObject.SetActive(false);
+            beast.localPosition = Vector3.zero; beast.localScale = Vector3.one; beast.localRotation = Quaternion.identity;
+            if (Beaten)
+            {
+                // already beaten: Thornback stays gone and the World 2 portal stays open, so you can always proceed
+                Phase = 4; fall = 6f;
+                beast.gameObject.SetActive(false);
+                portal.gameObject.SetActive(true);
+                arena.Loops = false;
+                return;
+            }
             foreach (var p in plates) p.gameObject.SetActive(true);
             beast.gameObject.SetActive(true);
-            beast.localPosition = Vector3.zero; beast.localScale = Vector3.one;
             portal.gameObject.SetActive(false);
             arena.Loops = true;
-            marker.gameObject.SetActive(false);
         }
 
         void StartPhase(int n)
@@ -209,6 +222,8 @@ namespace Nabz
             float dt = Time.deltaTime, t = Time.time;
             bool inArena = rider.TrackIndex == arenaIndex && rider.State == Rider.Mode.Track;
             if (Phase == 0 && inArena) StartPhase(1);
+            if (Defeated && inArena && !toldPortal) { toldPortal = true; Hud.Toast("Thornback is beaten.\nRide round to the World 2 portal!", 3f); }
+            if (!inArena) toldPortal = false;
 
             // hover, breathe, face the rider
             bob += dt;
@@ -319,6 +334,7 @@ namespace Nabz
             Sfx.Play(Sfx.Land, 1f, 0.35f); Sfx.Play(Sfx.Bell, 1f, 0.7f);
             if (Phase < 3) { Hud.Toast("A shell plate breaks off!", 2f); StartPhase(Phase + 1); return; }
             Phase = 4;
+            Beaten = true;
             foreach (var s in spikes) if (s.T) Destroy(s.T.gameObject);
             spikes.Clear();
             marker.gameObject.SetActive(false);
