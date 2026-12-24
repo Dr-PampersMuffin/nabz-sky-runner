@@ -12,7 +12,7 @@ namespace Nabz.FrontEnd
 
         public static bool Load()
         {
-            if (loaded) return true;
+            if (loaded && Gold && Text && Panel && Frame && Dot && Glint && Ring && Toon && Sky && Font) return true;   // re-load if a scene change unloaded them
             Gold = Resources.Load<Material>("NabzFX/M_Gold");
             Text = Resources.Load<Material>("NabzFX/M_Text");
             Panel = Resources.Load<Material>("NabzFX/M_Panel");

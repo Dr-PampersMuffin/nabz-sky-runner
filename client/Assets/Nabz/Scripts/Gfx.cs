@@ -17,14 +17,16 @@ namespace Nabz
         static Shader lit, unlit, particles;
         static readonly Dictionary<string, Material> cache = new Dictionary<string, Material>();
 
-        static Shader Lit => lit ??= Shader.Find("Universal Render Pipeline/Lit");
-        static Shader Unlit => unlit ??= Shader.Find("Universal Render Pipeline/Unlit");
-        static Shader Particles => particles ??= Shader.Find("Universal Render Pipeline/Particles/Unlit");
+        // Unity "fake null": a scene change can unload cached assets, so always test with != null, never ??=
+        // (the World 2 portal and MAIN MENU -> PLAY both reload the scene; stale materials render magenta)
+        static Shader Lit { get { if (lit == null) lit = Shader.Find("Universal Render Pipeline/Lit"); return lit; } }
+        static Shader Unlit { get { if (unlit == null) unlit = Shader.Find("Universal Render Pipeline/Unlit"); return unlit; } }
+        static Shader Particles { get { if (particles == null) particles = Shader.Find("Universal Render Pipeline/Particles/Unlit"); return particles; } }
 
         public static Material Solid(Color c, float smooth = 0.4f, float metal = 0f, Color? emission = null)
         {
             string key = $"s{c}{smooth}{metal}{emission}";
-            if (cache.TryGetValue(key, out var m)) return m;
+            if (cache.TryGetValue(key, out var m) && m != null) return m;
             m = new Material(Lit) { enableInstancing = true };
             m.SetColor("_BaseColor", c);
             m.SetFloat("_Smoothness", smooth);
@@ -42,7 +44,7 @@ namespace Nabz
         public static Material Glow(Color c)
         {
             string key = $"g{c}";
-            if (cache.TryGetValue(key, out var m)) return m;
+            if (cache.TryGetValue(key, out var m) && m != null) return m;
             m = new Material(Unlit) { enableInstancing = true };
             m.SetColor("_BaseColor", c);
             cache[key] = m;
@@ -67,7 +69,7 @@ namespace Nabz
         /// Pearl track surface with gold chevrons pointing forward (v runs along the track).
         public static Material TrackSurface()
         {
-            if (cache.TryGetValue("track", out var m)) return m;
+            if (cache.TryGetValue("track", out var m) && m != null) return m;
             const int W = 128, H = 128;
             var tex = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, anisoLevel = 4 };
             var emi = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat };
