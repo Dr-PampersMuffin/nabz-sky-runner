@@ -38,6 +38,7 @@ namespace Nabz.FrontEnd
             if (booted) return;
             booted = true;
             if (Resources.Load<TextAsset>("NabzFX/DISABLE_FRONTEND") != null) return;
+            if (Application.isEditor && System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-runTests") >= 0) return;   // automated playtest drives the ride directly
             if (!NabzRes.Load()) return;
             var scene = SceneManager.GetActiveScene();
             var fe = new GameObject("NabzFrontEnd").AddComponent<NabzFrontEnd>();

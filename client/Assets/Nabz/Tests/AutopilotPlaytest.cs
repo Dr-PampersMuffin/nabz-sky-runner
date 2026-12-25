@@ -27,15 +27,9 @@ public class AutopilotPlaytest
         PlayerPrefs.DeleteAll();
         if (world == 1) PlayerPrefs.SetInt("nabz_thornback_beaten", 1);
         Bootstrap.World = world; Bootstrap.GoToMenu = false; SaveSystem.PendingLoad = -1;
-        yield return null;
-        var fe = Object.FindAnyObjectByType<Nabz.FrontEnd.NabzFrontEnd>();
-        if (fe != null) Object.Destroy(fe.gameObject);
-        Nabz.FrontEnd.NabzFrontEnd.I = null;
-        foreach (var b in Object.FindObjectsByType<Bootstrap>(FindObjectsSortMode.None)) Object.Destroy(b.gameObject);
-        yield return null;
-        new GameObject("Nabz").AddComponent<Bootstrap>();
-        for (int i = 0; i < 5; i++) yield return null;
-
+        // load the real game scene: everything from any previous ride is torn down, a fresh Bootstrap builds the world
+        UnityEngine.SceneManagement.SceneManager.LoadScene(0);
+        for (int i = 0; i < 10; i++) yield return null;
         var rider = Object.FindAnyObjectByType<Rider>();
         Assert.IsNotNull(rider, "the ride did not start");
         var ap = AutoPilot.Attach(rider);
