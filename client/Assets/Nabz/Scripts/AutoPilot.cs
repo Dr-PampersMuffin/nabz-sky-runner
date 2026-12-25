@@ -41,7 +41,7 @@ namespace Nabz
 
         Ray? Aim()
         {
-            var t = Targeting.BestOpen(rider.Head.position, 65f);
+            var t = Targeting.BestOpen(rider.Head.position, 130f);
             if (t == null) return null;
             Vector3 from = rider.Head.position;
             return new Ray(from, (t.T.position - from).normalized);

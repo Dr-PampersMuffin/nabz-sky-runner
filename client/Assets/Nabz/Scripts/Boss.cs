@@ -505,7 +505,12 @@ namespace Nabz
                 float rise = Mathf.Clamp01((sp.Life - 0.9f) / 0.2f);
                 sp.T.GetChild(0).localScale = new Vector3(1f, Mathf.Max(0.05f, rise), 1f);
                 float ds = Mathf.Abs(Mathf.Repeat(rider.S - sp.S + arena.Length * 0.5f, arena.Length) - arena.Length * 0.5f);
-                if (!sp.Hit && rise > 0.5f && ds < 1.6f && rider.JumpH < 0.9f) { sp.Hit = true; rider.Hurt("Ground rupture!  JUMP the thorns"); }
+                if (!sp.Hit && rise > 0.5f && ds < 1.6f && rider.JumpH < 0.9f)
+                {
+                    sp.Hit = true;
+                    rider.Hurt("Ground rupture!  JUMP the thorns");
+                    if (Phase == 0 || i >= spikes.Count) break;      // that was the last heart: the fight reset and cleared the ruptures
+                }
                 if (sp.Life > 6f) { Destroy(sp.T.gameObject); spikes.RemoveAt(i); }
             }
         }
