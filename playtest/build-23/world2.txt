@@ -1,0 +1,12 @@
+=== WORLD 2  MIRAGE RUN  (Sand Colossus) ===
+game time 900s  frames 1154663  min fps (editor, no GPU) 11
+furthest track 2  boss phase reached 1  boss defeated False  finished False
+jumps 116  slide frames 767  lane changes 23  shots 227
+hits taken 106  dodges 13  pods opened 5  reptiles beaten 10  drones 8  gates 4  shards 1196
+errors/exceptions 1  warnings 0
+ERROR ArgumentOutOfRangeException: Index was out of range. Must be non-negative and less than the size of the collection.
+Parameter name: index
+System.Collections.Generic.List`1[T].get_Item (System.Int32 index) (at <ce82c21794d24b3ea8ddff17c59cca21>:0)
+Nabz.Boss.Update () (at Assets/Nabz/Scripts/Boss.cs:503)
+
+restarts 0  overall furthest track 2  overall boss phase 1

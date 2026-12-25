@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="2" result="Failed(Child)" total="2" passed="1" failed="1" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-25 13:09:39Z" end-time="2026-12-25 13:27:00Z" duration="1041.7465922">
+  <test-suite type="TestSuite" id="1008" name="Nabz Sky Runner" fullname="Nabz Sky Runner" runstate="Runnable" testcasecount="2" result="Failed" site="Child" start-time="2026-12-25 13:09:39Z" end-time="2026-12-25 13:27:00Z" duration="1041.746592" total="2" passed="1" failed="1" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1004" name="Nabz.PlayTests.dll" fullname="/github/workspace/client/Library/ScriptAssemblies/Nabz.PlayTests.dll" runstate="Runnable" testcasecount="2" result="Failed" site="Child" start-time="2026-12-25 13:09:39Z" end-time="2026-12-25 13:27:00Z" duration="1041.726213" total="2" passed="1" failed="1" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="138" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestFixture" id="1001" name="AutopilotPlaytest" fullname="AutopilotPlaytest" classname="AutopilotPlaytest" runstate="Runnable" testcasecount="2" result="Failed" site="Child" start-time="2026-12-25 13:09:39Z" end-time="2026-12-25 13:27:00Z" duration="1041.722535" total="2" passed="1" failed="1" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-case id="1002" name="World1_SkyIsles" fullname="AutopilotPlaytest.World1_SkyIsles" methodname="World1_SkyIsles" classname="AutopilotPlaytest" runstate="Runnable" seed="898337031" result="Passed" start-time="2026-12-25 13:09:39Z" end-time="2026-12-25 13:11:59Z" duration="139.992112" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="Timeout" value="1500000" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[
+IgnoreFailingMessages:true
+[NABZ] Ride started
+[Playtest]
+=== WORLD 1  FIRST LIGHT  (Thornback) ===
+game time 137s  frames 138175  min fps (editor, no GPU) 11
+furthest track 3  boss phase reached 4  boss defeated True  finished True
+jumps 11  slide frames 399  lane changes 18  shots 50
+hits taken 3  dodges 15  pods opened 6  reptiles beaten 11  drones 8  gates 5  shards 915
+errors/exceptions 0  warnings 0
+restarts 0  overall furthest track 3  overall boss phase 4
+
+]]></output>
+        </test-case>
+        <test-case id="1003" name="World2_SunkenDesert" fullname="AutopilotPlaytest.World2_SunkenDesert" methodname="World2_SunkenDesert" classname="AutopilotPlaytest" runstate="Runnable" seed="92289411" result="Failed" start-time="2026-12-25 13:11:59Z" end-time="2026-12-25 13:27:00Z" duration="901.711160" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="Timeout" value="1500000" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[  exceptions/errors during the ride:
+=== WORLD 2  MIRAGE RUN  (Sand Colossus) ===
+game time 900s  frames 1154663  min fps (editor, no GPU) 11
+furthest track 2  boss phase reached 1  boss defeated False  finished False
+jumps 116  slide frames 767  lane changes 23  shots 227
+hits taken 106  dodges 13  pods opened 5  reptiles beaten 10  drones 8  gates 4  shards 1196
+errors/exceptions 1  warnings 0
+ERROR ArgumentOutOfRangeException: Index was out of range. Must be non-negative and less than the size of the collection.
+Parameter name: index
+System.Collections.Generic.List`1[T].get_Item (System.Int32 index) (at <ce82c21794d24b3ea8ddff17c59cca21>:0)
+Nabz.Boss.Update () (at Assets/Nabz/Scripts/Boss.cs:503)
+
+restarts 0  overall furthest track 2  overall boss phase 1
+
+  Expected: 0
+  But was:  1
+]]></message>
+            <stack-trace><![CDATA[at AutopilotPlaytest+<Ride>d__3.MoveNext () [0x004af] in /github/workspace/client/Assets/Nabz/Tests/AutopilotPlaytest.cs:71
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0004e] in ./Library/PackageCache/com.unity.test-framework@d74e8e2cf45a/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:44
+]]></stack-trace>
+          </failure>
+          <output><![CDATA[
+IgnoreFailingMessages:true
+[NABZ] Ride started
+ArgumentOutOfRangeException: Index was out of range. Must be non-negative and less than the size of the collection.
+Parameter name: index
+System.Collections.Generic.List`1[T].get_Item (System.Int32 index) (at <ce82c21794d24b3ea8ddff17c59cca21>:0)
+Nabz.Boss.Update () (at Assets/Nabz/Scripts/Boss.cs:503)
+
+[Playtest]
+=== WORLD 2  MIRAGE RUN  (Sand Colossus) ===
+game time 900s  frames 1154663  min fps (editor, no GPU) 11
+furthest track 2  boss phase reached 1  boss defeated False  finished False
+jumps 116  slide frames 767  lane changes 23  shots 227
+hits taken 106  dodges 13  pods opened 5  reptiles beaten 10  drones 8  gates 4  shards 1196
+errors/exceptions 1  warnings 0
+ERROR ArgumentOutOfRangeException: Index was out of range. Must be non-negative and less than the size of the collection.
+Parameter name: index
+System.Collections.Generic.List`1[T].get_Item (System.Int32 index) (at <ce82c21794d24b3ea8ddff17c59cca21>:0)
+Nabz.Boss.Update () (at Assets/Nabz/Scripts/Boss.cs:503)
+
+restarts 0  overall furthest track 2  overall boss phase 1
+
+Saving results to: /root/.config/unity3d/Embur/Nabz Sky Runner/TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
