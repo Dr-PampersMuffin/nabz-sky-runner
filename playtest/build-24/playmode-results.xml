@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="2" result="Passed" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-25 13:52:33Z" end-time="2026-12-25 13:56:51Z" duration="258.7429321">
+  <test-suite type="TestSuite" id="1008" name="Nabz Sky Runner" fullname="Nabz Sky Runner" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-25 13:52:33Z" end-time="2026-12-25 13:56:51Z" duration="258.742932" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1004" name="Nabz.PlayTests.dll" fullname="/github/workspace/client/Library/ScriptAssemblies/Nabz.PlayTests.dll" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-25 13:52:33Z" end-time="2026-12-25 13:56:51Z" duration="258.719278" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="138" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestFixture" id="1001" name="AutopilotPlaytest" fullname="AutopilotPlaytest" classname="AutopilotPlaytest" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-25 13:52:33Z" end-time="2026-12-25 13:56:51Z" duration="258.714745" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1002" name="World1_SkyIsles" fullname="AutopilotPlaytest.World1_SkyIsles" methodname="World1_SkyIsles" classname="AutopilotPlaytest" runstate="Runnable" seed="150643482" result="Passed" start-time="2026-12-25 13:52:33Z" end-time="2026-12-25 13:54:38Z" duration="125.243061" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="Timeout" value="1500000" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[
+IgnoreFailingMessages:true
+[NABZ] Ride started
+[Playtest]
+=== WORLD 1  FIRST LIGHT  (Thornback) ===
+game time 123s  frames 155834  min fps (editor, no GPU) 12
+furthest track 3  boss phase reached 4  boss defeated True  finished True
+jumps 9  slide frames 534  lane changes 18  shots 49
+hits taken 1  dodges 15  pods opened 6  reptiles beaten 11  drones 8  gates 5  shards 914
+errors/exceptions 0  warnings 0
+restarts 0  overall furthest track 3  overall boss phase 4
+
+]]></output>
+        </test-case>
+        <test-case id="1003" name="World2_SunkenDesert" fullname="AutopilotPlaytest.World2_SunkenDesert" methodname="World2_SunkenDesert" classname="AutopilotPlaytest" runstate="Runnable" seed="1079996730" result="Passed" start-time="2026-12-25 13:54:38Z" end-time="2026-12-25 13:56:51Z" duration="133.449355" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="Timeout" value="1500000" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[
+IgnoreFailingMessages:true
+[NABZ] Ride started
+[Playtest]
+=== WORLD 2  MIRAGE RUN  (Sand Colossus) ===
+game time 132s  frames 202842  min fps (editor, no GPU) 12
+furthest track 2  boss phase reached 4  boss defeated True  finished True
+jumps 16  slide frames 1036  lane changes 23  shots 65
+hits taken 6  dodges 13  pods opened 6  reptiles beaten 14  drones 8  gates 4  shards 776
+errors/exceptions 0  warnings 0
+restarts 0  overall furthest track 2  overall boss phase 4
+
+Saving results to: /root/.config/unity3d/Embur/Nabz Sky Runner/TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
