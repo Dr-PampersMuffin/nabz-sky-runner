@@ -1,0 +1,39 @@
+name: Audio
+
+# Original music and sound effects from ElevenLabs (tools/audio/audio.py), saved to ci-reports under audio/run-N/.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["run/audio-*"]
+
+jobs:
+  audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generate
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+        run: |
+          [ -n "$ELEVENLABS_API_KEY" ] || { echo "::error::ELEVENLABS_API_KEY missing"; exit 1; }
+          pip install -q requests
+          python3 tools/audio/audio.py 2>&1 | tee audio-log.txt
+      - name: Save to ci-reports
+        if: always()
+        env:
+          REPO: ${{ github.repository }}
+        run: |
+          n=${{ github.run_number }}
+          mkdir -p save/audio/run-$n
+          cp -r out/audio/. save/audio/run-$n/ 2>/dev/null || true
+          cp audio-log.txt save/audio/run-$n/ 2>/dev/null || true
+          git config user.name "nabz-ci"; git config user.email "ci@embur.world"
+          git fetch origin ci-reports && git checkout ci-reports
+          mkdir -p audio && cp -r save/audio/. audio/
+          git add audio && git commit -m "audio run $n" && git push origin ci-reports
