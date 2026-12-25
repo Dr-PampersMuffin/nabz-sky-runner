@@ -51,7 +51,7 @@ namespace Nabz
             // headset off / app loses focus -> auto-save and pause; nothing continues until RESUME
             var head = InputDevices.GetDeviceAtXRNode(XRNode.Head);
             bool present = !head.isValid || !head.TryGetFeatureValue(UnityEngine.XR.CommonUsages.userPresence, out bool up) || up;
-            if (prevPresent && !present) AutoPause("Welcome back!");
+            if (prevPresent && !present && !NabzInput.Bot.Active) AutoPause("Welcome back!");
             prevPresent = present;
 
             bool menu = Btn(XRNode.LeftHand, UnityEngine.XR.CommonUsages.menuButton) || Input.GetKey(KeyCode.Escape);
@@ -77,8 +77,8 @@ namespace Nabz
             Highlight();
         }
 
-        void OnApplicationPause(bool paused) { if (paused) AutoPause("Welcome back!"); }
-        void OnApplicationFocus(bool focus) { if (!focus) AutoPause("Welcome back!"); }
+        void OnApplicationPause(bool paused) { if (paused && !NabzInput.Bot.Active) AutoPause("Welcome back!"); }
+        void OnApplicationFocus(bool focus) { if (!focus && !NabzInput.Bot.Active) AutoPause("Welcome back!"); }
 
         void AutoPause(string title)
         {

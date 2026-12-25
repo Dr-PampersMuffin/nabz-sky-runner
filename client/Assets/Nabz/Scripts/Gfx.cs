@@ -41,6 +41,37 @@ namespace Nabz
             return m;
         }
 
+        /// Lit material with a tiling texture from Resources (falls back to a plain colour if the texture is missing).
+        public static Material Textured(string res, Color tint, float tiling = 1f)
+        {
+            string key = $"t{res}{tint}{tiling}";
+            if (cache.TryGetValue(key, out var m) && m != null) return m;
+            var tex = Resources.Load<Texture2D>(res);
+            m = new Material(Lit) { enableInstancing = true };
+            m.SetColor("_BaseColor", tint);
+            m.SetFloat("_Smoothness", 0.15f);
+            if (tex != null) { m.SetTexture("_BaseMap", tex); m.SetTextureScale("_BaseMap", Vector2.one * tiling); }
+            cache[key] = m;
+            return m;
+        }
+
+        /// Alpha-cutout camera-facing tree impostor material.
+        public static Material Cutout(string res)
+        {
+            string key = "c" + res;
+            if (cache.TryGetValue(key, out var m) && m != null) return m;
+            var tex = Resources.Load<Texture2D>(res);
+            m = new Material(Lit);
+            if (tex != null) m.SetTexture("_BaseMap", tex);
+            m.SetColor("_BaseColor", Color.white);
+            m.SetFloat("_AlphaClip", 1f); m.SetFloat("_Cutoff", 0.45f); m.EnableKeyword("_ALPHATEST_ON");
+            m.SetFloat("_Cull", 0f);
+            m.SetFloat("_Smoothness", 0f);
+            m.renderQueue = (int)RenderQueue.AlphaTest;
+            cache[key] = m;
+            return m;
+        }
+
         public static Material Glow(Color c)
         {
             string key = $"g{c}";

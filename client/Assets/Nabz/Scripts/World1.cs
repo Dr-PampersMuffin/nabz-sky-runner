@@ -38,7 +38,12 @@ namespace Nabz
             b.Run(14f)
              .Drop(48f, 50f, 1f, 999f)                // 12 slam onto the catch track and dive down the cliff
              .Turn(110f, 42f, 55f, -4f)
-             .Loop(24f, 11f)                          // giant loop beside the big waterfall
+             .Boost(18f, 16f)                         // THE TRIPLE SKY LOOP: acceleration corridor
+             .Loop(26f, 12f)                          //   loop 1, the big one beside the waterfall (gold sun ring)
+             .Run(28f, 0f)                            //   transition with an obstacle
+             .Loop(20f, 10f)                          //   loop 2 (crystal ring)
+             .Roll(34f, 1f)                           //   corkscrew transition
+             .Loop(15f, 8f)                           //   loop 3, tight and fast (storm ring)
              .Hill(52f, 20f)                          // airtime
              .Turn(-95f, 36f, 52f)
              .Boost(20f, 14f)
@@ -78,6 +83,7 @@ namespace Nabz
             D.Loops = true;
             ArenaCentre = arenaStart + Vector3.Cross(Vector3.up, cfl) * ArenaRadius;
 
+            for (int li = 0; li < B.LoopInfo.Count; li++) Scenery.LoopFrame(root, B.LoopInfo[li], li, false);   // landmark ring per loop
             TrackMesh.Build(A, root, "Ride_A");
             TrackMesh.Build(B, root, "Ride_B");
             TrackMesh.Build(C, root, "Ride_C");
@@ -164,6 +170,52 @@ namespace Nabz
             return new[] { A, B, C, D };
         }
 
+        /// Obstacles, reptiles and supply pods along First Light. Difficulty climbs ride by ride.
+        public static void Encounters(Rider r, Hazards hz, Creatures cr, Pods pd)
+        {
+            var A = r.Tracks[0]; var B = r.Tracks[1]; var C = r.Tracks[2];
+            float L = A.Length;
+            // ride A: gentle start, first lessons (jump, slide, dodge), then the canyon and camelbacks get busier
+            hz.Add(0, 120f, Hazards.Kind.Barrier);
+            pd.OnTrack(A, 132f, 0f, 2.4f, Pods.Kind.Shield);
+            hz.Add(0, L * 0.36f, Hazards.Kind.Pillar, -1);
+            hz.Add(0, L * 0.40f, Hazards.Kind.Pillar, 1);
+            hz.Add(0, L * 0.44f, Hazards.Kind.Overhead);
+            cr.Spawn(Creatures.Kind.Stalker, 0, L * 0.49f, 1);
+            hz.Add(0, L * 0.58f, Hazards.Kind.FallingBlock, -1);
+            cr.Spawn(Creatures.Kind.Raptor, 0, L * 0.6f, 1);
+            pd.OnTrack(A, L * 0.64f, 0f, 3.2f, Pods.Kind.Laser);         // high over the first camelback: needs airtime/jump
+            hz.Add(0, L * 0.70f, Hazards.Kind.Blade);
+            pd.OnTrack(A, L * 0.74f, 2f, 2.4f, Pods.Kind.Skin);            // the risky right lane
+            hz.Add(0, L * 0.74f, Hazards.Kind.Pillar, -1);
+            cr.Spawn(Creatures.Kind.Titan, 0, L * 0.8f, -1);
+            hz.Add(0, L * 0.9f, Hazards.Kind.Barrier);
+            pd.Spawn((A.PosAt(A.Length) + B.PosAt(2f)) * 0.5f + Vector3.up * 8.1f, Pods.Kind.Speed);   // at the top of the gap jump
+            // ride B: the Triple Sky Loop, a pod inside every loop, an obstacle between loops 1 and 2
+            for (int i = 0; i < B.LoopInfo.Count; i++)          // upside down at the top of each loop
+                pd.OnTrack(B, B.LoopInfo[i].S0 + Mathf.PI * B.LoopInfo[i].R, 0f, 2f, i == 0 ? Pods.Kind.Energy : i == 1 ? Pods.Kind.Laser : Pods.Kind.Speed);
+            pd.OnTrack(B, B.LoopInfo.Count > 0 ? B.LoopInfo[B.LoopInfo.Count - 1].S0 + 2f * Mathf.PI * 15f + 30f : 300f, 2.2f, 3.3f, Pods.Kind.Ancient);   // hidden: right lane + jump
+            if (B.LoopInfo.Count >= 2) hz.Add(1, B.LoopInfo[0].S0 + 2f * Mathf.PI * B.LoopInfo[0].R + 14f, Hazards.Kind.Barrier);
+            cr.Spawn(Creatures.Kind.Basilisk, 1, B.Length * 0.62f, -1);
+            hz.Add(1, B.Length * 0.72f, Hazards.Kind.Geyser, 1);
+            cr.Spawn(Creatures.Kind.Raptor, 1, B.Length * 0.8f, -1);       // escorts you into the sky dive and shoots
+            // ride C: cave, geyser, wall-run, storm, sunset drop: the toughest stretch
+            hz.Add(2, C.Length * 0.17f, Hazards.Kind.Overhead);
+            hz.Add(2, C.Length * 0.21f, Hazards.Kind.Pillar, 1);
+            cr.Spawn(Creatures.Kind.Fang, 2, C.Length * 0.28f, -1);
+            pd.OnTrack(C, C.Length * 0.33f, 0f, 3.4f, Pods.Kind.Shield);
+            cr.Spawn(Creatures.Kind.Razor, 2, C.Length * 0.42f, 1);
+            hz.Add(2, C.Length * 0.5f, Hazards.Kind.Blade);
+            cr.Spawn(Creatures.Kind.Stalker, 2, C.Length * 0.56f, -1);
+            hz.Add(2, C.Length * 0.64f, Hazards.Kind.FallingBlock, 1);
+            hz.Add(2, C.Length * 0.68f, Hazards.Kind.FallingBlock, -1);
+            cr.Spawn(Creatures.Kind.Raptor, 2, C.Length * 0.66f, 1);
+            pd.OnTrack(C, C.Length * 0.8f, -2f, 2.4f, Pods.Kind.Energy);
+            hz.Add(2, C.Length * 0.86f, Hazards.Kind.Gap);
+            hz.Add(2, C.Length * 0.92f, Hazards.Kind.Barrier);
+            // the loop landmarks
+        }
+
         public const float ArenaRadius = 70f;
         public static Vector3 ArenaCentre;
         public static float StormFrom, StormTo, SunsetFrom;   // along ride C
@@ -173,8 +225,8 @@ namespace Nabz
         static void Mats()
         {
             if (rock != null) return;
-            rock = Gfx.Solid(new Color(0.52f, 0.43f, 0.34f), 0.15f);
-            grass = Gfx.Solid(new Color(0.25f, 0.62f, 0.3f), 0.2f);
+            rock = Gfx.Textured("Tex/mossrock", new Color(0.85f, 0.8f, 0.72f), 3f);
+            grass = Gfx.Textured("Tex/grass", Color.white, 5f);
             stone = Gfx.Solid(new Color(0.82f, 0.71f, 0.52f), 0.25f);
             trunk = Gfx.Solid(new Color(0.42f, 0.3f, 0.2f), 0.2f);
             leaf = Gfx.Solid(new Color(0.2f, 0.55f, 0.27f), 0.25f);
@@ -199,8 +251,11 @@ namespace Nabz
                 float a = (float)rnd.NextDouble() * Mathf.PI * 2f, d = (float)rnd.NextDouble() * r * 0.8f;
                 Vector3 p = new Vector3(Mathf.Cos(a) * d, 0.6f, Mathf.Sin(a) * d);
                 float h = 4f + (float)rnd.NextDouble() * 6f;
-                Gfx.Prim(PrimitiveType.Cylinder, trunk, g, p + Vector3.up * h * 0.5f, new Vector3(0.6f, h * 0.5f, 0.6f));
-                Gfx.Prim(PrimitiveType.Sphere, i % 2 == 0 ? leaf : leaf2, g, p + Vector3.up * h, Vector3.one * (3.5f + (float)rnd.NextDouble() * 3f));
+                if (!Scenery.TreeCard(g, p, h * 1.6f, i % 4 == 0 ? "Trees/blossom" : i % 4 == 1 ? "Trees/pine" : "Trees/lush", rnd))
+                {
+                    Gfx.Prim(PrimitiveType.Cylinder, trunk, g, p + Vector3.up * h * 0.5f, new Vector3(0.6f, h * 0.5f, 0.6f));
+                    Gfx.Prim(PrimitiveType.Sphere, i % 2 == 0 ? leaf : leaf2, g, p + Vector3.up * h, Vector3.one * (3.5f + (float)rnd.NextDouble() * 3f));
+                }
             }
             if (tower)
             {

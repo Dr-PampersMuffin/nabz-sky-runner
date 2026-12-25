@@ -13,11 +13,25 @@ namespace Nabz
         TrailRenderer trail;
         static readonly Color Skin = new Color(0.78f, 0.58f, 0.44f);
 
+        /// Re-skin every glove after a Skin pod (navy base parts take the chosen colour).
+        public static void Recolour()
+        {
+            var m = Gfx.Solid(Progression.SkinColor, 0.45f, 0.15f);
+            foreach (var g in Object.FindObjectsByType<Glove>(FindObjectsSortMode.None))
+                foreach (var r in g.GetComponentsInChildren<MeshRenderer>())
+                    if (r.sharedMaterial != null && r.sharedMaterial.HasProperty("_BaseColor") && IsGloveBase(r.sharedMaterial)) r.sharedMaterial = m;
+        }
+        static bool IsGloveBase(Material mat)
+        {
+            foreach (var c in Progression.SkinColors) if (mat.GetColor("_BaseColor") == c) return true;
+            return false;
+        }
+
         public void Build(bool isLeft)
         {
             left = isLeft;
             float side = left ? -1f : 1f;
-            var navy = Gfx.Solid(Gfx.Navy, 0.45f, 0.15f);
+            var navy = Gfx.Solid(Progression.SkinColor, 0.45f, 0.15f);
             var teal = Gfx.Glow(Gfx.Teal);
             var skin = Gfx.Solid(Skin, 0.35f);
             var root = new GameObject("GloveModel").transform;

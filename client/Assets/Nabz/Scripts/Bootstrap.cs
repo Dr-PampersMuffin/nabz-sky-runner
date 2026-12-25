@@ -83,6 +83,10 @@ namespace Nabz
             rider = Rider.Create();
             Sfx.Create(rider.Head);
             Hud.Create(rider);
+            Targeting.Create(rider);                       // before anything registers targets
+            PowerUps.Clear();
+            Pods.Create(rider);
+            var music = Music.Create(rider);
             pickups = Pickups.Create(rider);
             drones = Drones.Create(rider);
             if (World == 1)
@@ -92,7 +96,7 @@ namespace Nabz
                 Stage.Milestones = new[] { "DUNE", "SANDFALL", "FLY", "STORM", "BOSS" };
                 Stage.MilestoneAt = new[] { 0.1f, 0.3f, 0.48f, 0.72f, 0.97f };
                 Stage.StageLine = "<color=#FFC83D>WORLD 2</color>  <color=#FF9A4A>MIRAGE RUN</color>";
-                Stage.BossName = "SANDCOIL";
+                Stage.BossName = "SAND COLOSSUS";
             }
             else
             {
@@ -114,7 +118,7 @@ namespace Nabz
             rider.OnFinish = Finish;
             if (World == 1)
             {
-                boss = Boss.Create(rider, rider.Tracks.Length - 1, World2.ArenaCentre, Boss.Kind.Sandcoil);
+                boss = Boss.Create(rider, rider.Tracks.Length - 1, World2.ArenaCentre, Boss.Kind.Colossus);
                 mood = WorldMood.Create(rider, 1, World2.StormFrom, World2.StormTo, World2.SunsetFrom, true);
             }
             else
@@ -123,6 +127,11 @@ namespace Nabz
                 mood = WorldMood.Create(rider, 2, World1.StormFrom, World1.StormTo, World1.SunsetFrom);
             }
             boss.transform.SetParent(world, true);
+            // encounters along the rides: obstacles, reptiles, supply pods (both worlds)
+            var hz = Hazards.Create(rider, World == 1);
+            var cr = Creatures.Create(rider, World == 1);
+            if (World == 1) World2.Encounters(rider, hz, cr, Pods.I); else World1.Encounters(rider, hz, cr, Pods.I);
+            music.Play(World == 1 ? "music_w2_ride" : "music_w1_ride");
             rider.FlightTarget = NextGate;
             zuzu = MakeZuzu();
             TitleLogo();
@@ -248,14 +257,9 @@ namespace Nabz
 
         void RestartStage()
         {
-            pickups.ResetAll(); drones.ResetAll();
-            if (boss) boss.ResetBoss();
-            if (mood) mood.ResetMood();
-            Hud.Pearls = 0; Stage.ResetCounts();
-            timing = false; clock = 0f; introT = 0f; lastCount = 0;
-            stage.ShowBoard(true);
-            rider.PlaceOnTrack(0, 2f, 0f);
-            rider.State = Rider.Mode.Intro;
+            // a clean restart: rebuild the whole stage (every reptile, pod and obstacle comes back), same world
+            SaveSystem.PendingLoad = -1; pendingData = null;
+            UnityEngine.SceneManagement.SceneManager.LoadScene(0);
         }
 
         bool PauseMenuWanted() { if (NabzInput.Slide) { GoToMenu = true; UnityEngine.SceneManagement.SceneManager.LoadScene(0); } return false; }

@@ -75,6 +75,48 @@ namespace Nabz
             var c = AudioClip.Create(name, n, 1, rate, false); c.SetData(d, 0); return c;
         }
 
+        // ---- ElevenLabs sound library (Resources/Audio). Missing clips fall back to the procedural set.
+        static readonly System.Collections.Generic.Dictionary<string, AudioClip> lib = new System.Collections.Generic.Dictionary<string, AudioClip>();
+        public static AudioClip Clip(string name)
+        {
+            if (lib.TryGetValue(name, out var c) && c != null) return c;
+            c = Resources.Load<AudioClip>("Audio/" + name);
+            if (c == null) c = name.Contains("roar") || name.Contains("stomp") || name.Contains("burst") || name.Contains("crumble") || name.Contains("blast") ? Land
+                           : name.Contains("lock") || name.Contains("acquire") ? Chime : name.Contains("pod") || name.Contains("rare") ? Bell
+                           : name.Contains("zap") || name.Contains("shield") ? Pop : Whoosh;
+            lib[name] = c;
+            return c;
+        }
+
+        AudioSource[] pool; int poolIx; AudioSource loopSrc; string loopName;
+        /// Positional one-shot: you hear where a creature or attack is coming from.
+        public static void PlayAt(AudioClip c, Vector3 pos, float vol, float pitch = 1f)
+        {
+            if (inst == null || c == null) return;
+            if (inst.pool == null)
+            {
+                inst.pool = new AudioSource[10];
+                for (int i = 0; i < inst.pool.Length; i++)
+                {
+                    var g = new GameObject("Sfx3D"); g.transform.SetParent(inst.transform.parent == null ? null : inst.transform.root, true);
+                    var a = g.AddComponent<AudioSource>();
+                    a.spatialBlend = 1f; a.rolloffMode = AudioRolloffMode.Linear; a.minDistance = 8f; a.maxDistance = 220f; a.dopplerLevel = 0.3f; a.playOnAwake = false;
+                    inst.pool[i] = a;
+                }
+            }
+            var src = inst.pool[inst.poolIx++ % inst.pool.Length];
+            src.transform.position = pos; src.pitch = pitch; src.clip = c; src.volume = vol; src.Play();
+        }
+
+        /// A looping sound (the laser hum) switched on and off by gameplay.
+        public static void Loop(string name, bool on)
+        {
+            if (inst == null) return;
+            if (inst.loopSrc == null) { inst.loopSrc = inst.gameObject.AddComponent<AudioSource>(); inst.loopSrc.loop = true; inst.loopSrc.volume = 0.6f; }
+            if (on && (inst.loopName != name || !inst.loopSrc.isPlaying)) { inst.loopSrc.clip = Clip(name); inst.loopName = name; inst.loopSrc.Play(); }
+            else if (!on && inst.loopSrc.isPlaying && inst.loopName == name) inst.loopSrc.Stop();
+        }
+
         public static void Play(AudioClip c, float vol, float pitch)
         {
             if (inst == null || c == null) return;

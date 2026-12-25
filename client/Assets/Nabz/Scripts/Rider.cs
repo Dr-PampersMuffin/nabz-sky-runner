@@ -28,7 +28,35 @@ namespace Nabz
         public float Overdrive;           // 0..1 meter, filled by Star Cores and gates
 
         float jumpV, yaw, pitch, airLift, slowMo;
-        bool wingsWas, crestHush, liftWas;
+        bool wingsWas, crestHush, liftWas, odWas;
+        float hurtCool;
+
+        /// Something hit you. A shield absorbs it; in a boss fight you lose a heart; elsewhere you drop shards and slow down.
+        public void Hurt(string why)
+        {
+            if (hurtCool > 0f) return;
+            hurtCool = 1f;
+            Hud.HitFlash();
+            if (PowerUps.Absorb()) return;
+            Sfx.Play(Sfx.Clip("sfx_hurt"), 1f, 1f);
+            NabzInput.Rumble(1f, 0.25f);
+            Stage.Hits++;
+            if (Boss.I != null && Boss.I.InFight) { Boss.I.LoseHeart(why); Speed *= 0.8f; return; }
+            int lost = Mathf.Min(Hud.Pearls, 10);
+            Hud.Pearls -= lost;
+            Speed *= 0.55f;
+            Hud.Toast(lost > 0 ? $"OUCH!  -{lost} shards\n{why}" : $"OUCH!\n{why}", 1.8f);
+        }
+
+        /// SAND BURST (won from the Sand Colossus): starting Overdrive blasts every enemy within 30 m.
+        void SandBurst()
+        {
+            Hud.Toast("SAND BURST!", 1f);
+            Sfx.Play(Sfx.Clip("sfx_burst"), 1f, 1.2f);
+            NabzInput.Rumble(1f, 0.3f);
+            Targeting.Impact(transform.position + transform.forward * 4f);
+            Targeting.Burst(transform.position, 30f, 3f);
+        }
         bool sliding;
         public bool Sliding => sliding;
         Vector3 lastFwd = Vector3.forward;
@@ -104,6 +132,7 @@ namespace Nabz
                 Hud.Toast("Comfort: " + ComfortLevel + (ComfortLevel == Comfort.Breeze ? "  (gentle)" : ComfortLevel == Comfort.Rush ? "  (full speed)" : "  (everything, VR veterans)"));
             }
 
+            if (hurtCool > 0f) hurtCool -= dt;
             switch (State)
             {
                 case Mode.Track: TrackUpdate(dt); break;
@@ -124,7 +153,10 @@ namespace Nabz
             if (od > 0f) Overdrive = Mathf.Max(0f, Overdrive - dt * 0.25f);
             Speed += (run * 9f + od * 18f) * dt;
 
-            float cap = MaxSpeed + od * 10f;
+            if (PowerUps.Speed > 0f) Speed += 8f * dt;
+            if (od > 0f && !odWas && Progression.SandBurst) SandBurst();
+            odWas = od > 0f;
+            float cap = MaxSpeed + od * 10f + (PowerUps.Speed > 0f ? 9f : 0f);
             float minS = 8f;
             foreach (var z in Path.Zones)
                 if (S >= z.x && S <= z.y) { minS = z.z; cap = Mathf.Min(cap, z.w); }
@@ -152,6 +184,7 @@ namespace Nabz
             airLift = Mathf.Max(0f, airLift - dt);
 
             S += Speed * dt;
+            Velocity = f * Speed;
             Sfx.Speed = Speed / 55f;
             bool inCrest = false;
             foreach (var z in Path.Zones) if (S >= z.x && S <= z.y && z.w < 10f) inCrest = true;

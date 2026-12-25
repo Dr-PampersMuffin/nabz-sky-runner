@@ -125,10 +125,20 @@ public static class BuildScript
             Save(cam, rt, "12_overview_tree"); n++;
             var boss = new GameObject("BossPreview").transform;
             boss.position = Nabz.World1.ArenaCentre + Vector3.up * 16f;
-            Nabz.Boss.Preview(boss.position);
+            Nabz.Boss.Preview(boss.position, Nabz.Boss.Kind.Thornback);
             tracks[3].Eval(20f, out var ap, out _, out var au);
             cam.transform.SetPositionAndRotation(ap + au * 2f, Quaternion.LookRotation(boss.position - ap));
             Save(cam, rt, "18_thornback_view"); n++;
+            var tl = tracks[1];
+            if (tl.LoopInfo.Count > 0)
+            {
+                var li = tl.LoopInfo[0];
+                tl.Eval(Mathf.Max(0f, li.S0 - 25f), out var lp0, out var lf0, out var lu0);
+                cam.transform.SetPositionAndRotation(lp0 + lu0 * 1.6f, Quaternion.LookRotation(lf0, lu0));
+                Save(cam, rt, "19_triple_loop_entry"); n++;
+                cam.transform.SetPositionAndRotation(li.C + li.Side * 90f + Vector3.up * 10f, Quaternion.LookRotation(-li.Side));
+                Save(cam, rt, "20_triple_loop_side"); n++;
+            }
             // ---- World 2: Sunken Desert
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var root2 = new GameObject("World2").transform;
@@ -151,12 +161,18 @@ public static class BuildScript
                 cam2.transform.SetPositionAndRotation(p + u * 1.6f, Quaternion.LookRotation(f, u));
                 Save(cam2, rt, name); n++;
             }
-            Nabz.Boss.Preview(Nabz.World2.ArenaCentre + Vector3.up * 4f, Nabz.Boss.Kind.Sandcoil);
+            Nabz.Boss.Preview(Nabz.World2.ArenaCentre, Nabz.Boss.Kind.Colossus);
             t2[2].Eval(20f, out var ap2, out _, out var au2);
             cam2.transform.SetPositionAndRotation(ap2 + au2 * 2f, Quaternion.LookRotation(Nabz.World2.ArenaCentre + Vector3.up * 10f - ap2));
             Save(cam2, rt, "w2_12_sandcoil"); n++;
             cam2.transform.SetPositionAndRotation(new Vector3(-200f, 180f, -150f), Quaternion.LookRotation(new Vector3(200f, -150f, 450f)));
             Save(cam2, rt, "w2_13_overview"); n++;
+            if (t2[0].LoopInfo.Count > 0)
+            {
+                var li2 = t2[0].LoopInfo[0];
+                cam2.transform.SetPositionAndRotation(li2.C + li2.Side * 95f + Vector3.up * 12f, Quaternion.LookRotation(-li2.Side));
+                Save(cam2, rt, "w2_14_triple_sun_loop"); n++;
+            }
             Debug.Log($"[Capture] {n} shots, renderers {UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Length}");
             EditorApplication.Exit(0);
         }
@@ -227,6 +243,7 @@ public static class BuildScript
         var m = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (m == null) { m = new Material(sh); AssetDatabase.CreateAsset(m, path); }
         foreach (var k in keywords) m.EnableKeyword(k);
+        if (Array.IndexOf(keywords, "_ALPHATEST_ON") >= 0) { m.SetFloat("_AlphaClip", 1f); m.renderQueue = (int)RenderQueue.AlphaTest; }
         if (Array.IndexOf(keywords, "_SURFACE_TYPE_TRANSPARENT") >= 0) { m.SetFloat("_Surface", 1f); m.renderQueue = (int)RenderQueue.Transparent; }
         EditorUtility.SetDirty(m);
     }
@@ -235,6 +252,7 @@ public static class BuildScript
     {
         KeepVariant("Universal Render Pipeline/Lit", "lit_emission", "_EMISSION");
         KeepVariant("Universal Render Pipeline/Particles/Unlit", "pu_transparent", "_SURFACE_TYPE_TRANSPARENT");
+        KeepVariant("Universal Render Pipeline/Lit", "lit_alphatest", "_ALPHATEST_ON");     // tree impostors
         AssetDatabase.SaveAssets();
     }
 
@@ -296,10 +314,14 @@ public static class BuildScript
 
     static void EnsureScene()
     {
-        if (File.Exists(ScenePath)) return;
-        Directory.CreateDirectory(Path.GetDirectoryName(ScenePath)!);
-        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-        EditorSceneManager.SaveScene(scene, ScenePath);
+        if (!File.Exists(ScenePath))
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(ScenePath)!);
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            EditorSceneManager.SaveScene(scene, ScenePath);
+        }
+        // also list it in Build Settings so play mode (the autopilot playtest) can reload it
+        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
     }
 
     static void ConfigurePlayer(string version, int code)

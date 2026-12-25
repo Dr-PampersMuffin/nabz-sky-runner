@@ -289,6 +289,70 @@ namespace Nabz
             ps.GetComponent<ParticleSystemRenderer>().sharedMaterial = SoftPuff();
         }
 
+        /// A realistic tree: two crossed cut-out cards with a painted tree (Resources/Trees). Returns false if the
+        /// texture is missing so the caller can fall back to primitive trees.
+        public static bool TreeCard(Transform parent, Vector3 local, float height, string res, System.Random rnd)
+        {
+            var tex = Resources.Load<Texture2D>(res);
+            if (tex == null) return false;
+            var mat = Gfx.Cutout(res);
+            float w = height * tex.width / (float)tex.height;
+            var t = new GameObject("Tree").transform;
+            t.SetParent(parent, false);
+            t.localPosition = local;
+            t.localRotation = Quaternion.Euler(0f, (float)rnd.NextDouble() * 180f, 0f);
+            for (int k = 0; k < 2; k++)
+            {
+                var q = Gfx.Prim(PrimitiveType.Quad, mat, t, new Vector3(0f, height * 0.5f, 0f), new Vector3(w, height, 1f));
+                q.transform.localRotation = Quaternion.Euler(0f, k * 90f, 0f);
+            }
+            return true;
+        }
+
+        /// A giant landmark ring framing a vertical loop, so each loop of a triple is recognisable:
+        /// 0 sun disc (gold), 1 crystal ring (teal crystals), 2 statue ring (guardian statues / storm ring).
+        public static void LoopFrame(Transform root, (Vector3 C, Vector3 Side, float R, float S0) li, int theme, bool desert)
+        {
+            var g = new GameObject("LoopFrame" + theme).transform;
+            g.SetParent(root, false);
+            g.SetPositionAndRotation(li.C, Quaternion.LookRotation(li.Side, Vector3.up));
+            Color[] cols = desert ? new[] { new Color(1f, 0.75f, 0.2f), new Color(0.3f, 0.95f, 1f), new Color(1f, 0.45f, 0.25f) }
+                                  : new[] { new Color(1f, 0.82f, 0.3f), new Color(0.35f, 1f, 0.9f), new Color(0.7f, 0.45f, 1f) };
+            var c = cols[Mathf.Clamp(theme, 0, 2)];
+            float R = li.R + 7f;
+            Gfx.MeshObj("Ring", Gfx.Torus(R, 1.1f, 64, 10), Gfx.Solid(Gfx.Gold, 0.9f, 1f, Gfx.Gold * 0.3f), g).transform.localPosition = new Vector3(0f, 0f, 3f);
+            Gfx.MeshObj("Glow", Gfx.Torus(R - 1.6f, 0.25f, 64, 6), Gfx.Glow(c), g).transform.localPosition = new Vector3(0f, 0f, 3f);
+            for (int i = 0; i < 12; i++)
+            {
+                float a = i * 30f * Mathf.Deg2Rad;
+                Vector3 p = new Vector3(Mathf.Cos(a) * R, Mathf.Sin(a) * R, 3f);
+                if (theme == 1)
+                {
+                    var cr = new GameObject("RingCrystal");
+                    cr.transform.SetParent(g, false);
+                    cr.AddComponent<MeshFilter>().sharedMesh = Gfx.ShardMesh();
+                    cr.AddComponent<MeshRenderer>().sharedMaterial = Gfx.Solid(c, 0.95f, 0f, c * 1.5f);
+                    cr.transform.localPosition = p; cr.transform.localScale = Vector3.one * 3.2f;
+                    cr.transform.localRotation = Quaternion.Euler(0f, 0f, i * 30f - 90f);
+                }
+                else Gfx.Prim(PrimitiveType.Sphere, Gfx.Glow(c), g, p, Vector3.one * (theme == 0 ? 2.2f : 1.4f));
+            }
+            if (theme == 0)       // a sun disc behind the loop
+                Gfx.Prim(PrimitiveType.Cylinder, Gfx.Fade(new Color(c.r, c.g, c.b, 0.28f)), g, new Vector3(0f, 0f, 9f), new Vector3(R * 1.6f, 0.1f, R * 1.6f)).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            if (theme == 2)       // two guardian statues at the foot of the loop
+            {
+                var st = Gfx.Textured(desert ? "Tex/temple" : "Tex/mossrock", Color.white, 1f);
+                for (int sd = -1; sd <= 1; sd += 2)
+                {
+                    var s = new GameObject("Statue").transform; s.SetParent(g, false); s.localPosition = new Vector3(sd * (R + 6f), -R + 8f, 0f);
+                    Gfx.Prim(PrimitiveType.Cube, st, s, new Vector3(0f, 0f, 0f), new Vector3(6f, 16f, 5f));
+                    Gfx.Prim(PrimitiveType.Cube, st, s, new Vector3(0f, 10.5f, 0f), new Vector3(4.5f, 5f, 4.5f));
+                    Gfx.Prim(PrimitiveType.Sphere, Gfx.Glow(c), s, new Vector3(0f, 11f, 2.3f), Vector3.one * 1.1f);
+                    Gfx.Prim(PrimitiveType.Cube, st, s, new Vector3(0f, -9f, 0f), new Vector3(8f, 2f, 7f));
+                }
+            }
+        }
+
         static Transform Root(Transform root, string name, Vector3 pos, Vector3 fwd)
         {
             var g = new GameObject(name).transform;

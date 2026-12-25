@@ -3,47 +3,217 @@ using UnityEngine;
 
 namespace Nabz
 {
-    /// THORNBACK, the guardian at the end of World 1. A huge armoured sky beast hovering in the middle of the ring
-    /// arena while you race around it. Three phases:
-    ///   1  Thorn Cores float over the track: JUMP through them.
-    ///   2  Cores circle Thornback: point your LEFT hand (or look) at one and press X to strike it.
-    ///   3  Both, while Thornback slams thorn rows onto the track: jump them.
-    /// Break all the cores in a phase and Thornback loses a shell plate. After phase 3 it falls into the clouds,
-    /// the World 2 portal opens on the track, and running through it clears the world.
+    /// World guardians, fought while you race the ring arena around them. They are hunters, not targets:
+    /// they reposition towards you, fire back, rupture the track, sweep huge limbs across it, vanish underground and
+    /// ambush you up close, guard whatever part you keep shooting, and summon flyers. Every part is a real target
+    /// on the Target Confirmation System: RED = hittable now, AMBER = armoured right now.
+    ///
+    ///   THORNBACK (World 1): the moss-shelled sky-island beast.   SAND COLOSSUS (World 2): living sandstone war guardian.
+    ///   PHASE 1 AWAKENING ... rises up; shoot the two SHOULDER CRYSTALS; dodge cannon orbs, jump the ground ruptures
+    ///   PHASE 2 THE HUNT .... faster; underground ambushes; summons flyers; the CHEST CORE is armoured and only opens
+    ///                         (red) for a few seconds after it fires a barrage
+    ///   PHASE 3 OVERLOAD .... enraged, everything combined, limb sweeps (SLIDE under); the HEAD CORE opens only after
+    ///                         a sweep. Destroy it and the guardian falls
     public class Boss : MonoBehaviour
     {
         public static Boss I;
-        public enum Kind { Thornback, Sandcoil }
+        public enum Kind { Thornback, Colossus }
         public Kind kind;
-        public string Title => kind == Kind.Thornback ? "THORNBACK" : "SANDCOIL";
-        readonly List<Transform> segs = new List<Transform>();
-        public int Phase { get; private set; }          // 0 = waiting, 1..3, 4 = defeated
+        public string Title => kind == Kind.Thornback ? "THORNBACK" : "SAND COLOSSUS";
+        public int Phase { get; private set; }          // 0 waiting, 1..3, 4 defeated
         public bool Defeated => Phase >= 4;
         public System.Action OnDefeated;
-        /// Remembered across restarts and sessions once you beat him.
+
         public static bool BeatenKind(Kind k) => PlayerPrefs.GetInt(Key(k), 0) == 1;
-        static string Key(Kind k) => k == Kind.Thornback ? "nabz_thornback_beaten" : "nabz_sandcoil_beaten";
+        static string Key(Kind k) => k == Kind.Thornback ? "nabz_thornback_beaten" : "nabz_colossus_beaten";
         public bool Beaten { get => BeatenKind(kind); set { PlayerPrefs.SetInt(Key(kind), value ? 1 : 0); PlayerPrefs.Save(); } }
 
         Rider rider; TrackPath arena; int arenaIndex;
-        Transform beast, portal, marker;
-        readonly List<Transform> plates = new List<Transform>();
-        class Core { public Transform T; public bool Orbit, Dead; public float S, Ang; }
-        readonly List<Core> cores = new List<Core>();
-        class Spike { public Transform T; public float S, Life; public bool Hit; }
-        readonly List<Spike> spikes = new List<Spike>();
-        float slamCool = 4f, hurt, fall, bob;
-        bool toldPortal = true;
-        Core locked;
-        LineRenderer beam; float beamT;
+        Vector3 centre; float sinkY, arenaR = 70f;
+        Transform body, portal, armL, armR, head, chestArmour;
+        Vector3 armourSize;
         Material eyeMat;
 
-        // ---- life bars: Thornback's health (top) and Nabz's 3 hearts (below), floating in view during the fight
-        Transform ui, hpFill, hpTrail; TextMesh hpLabel; readonly List<Renderer> hearts = new List<Renderer>();
+        class Part { public string Name; public Transform T; public float Hp, MaxHp; public Target Tg; public int Phase; public float GuardT; public int RecentHits; public float RecentT; }
+        readonly List<Part> parts = new List<Part>();
+        Part chest, headCore;
+
+        enum Act { Idle, Charging, Barrage, Rupture, Sweep, Sinking, Under, Emerging, Recover }
+        Act act; float actT, nextAct = 3f, coreOpenT, fall, bob, shake;
+        int barrageLeft, spikesThisAct; float sweepS; Transform sweepBar; bool sweepHit, sweepLimb;
+        readonly List<Spike> spikes = new List<Spike>();
+        class Spike { public Transform T; public float S, Life; public bool Hit; }
+
+        // ---- life bars
+        Transform ui, hpFill, hpTrail; TextMesh hpLabel, hint; readonly List<Renderer> hearts = new List<Renderer>();
         public int Hearts { get; private set; } = 3;
-        int coresThisPhase; float hpShown = 1f;
+        int MaxHearts => 3 + Progression.BonusHearts;
+        float hpShown = 1f;
         Material heartOn, heartOff;
 
+        public static Boss Create(Rider r, int arenaIndex, Vector3 centre, Kind kind)
+        {
+            var b = new GameObject(kind.ToString()).AddComponent<Boss>();
+            I = b; b.kind = kind; b.rider = r; b.arenaIndex = arenaIndex; b.arena = r.Tracks[arenaIndex];
+            b.centre = centre;
+            Vector3 a0 = b.arena.PosAt(0f); a0.y = centre.y;
+            b.arenaR = Vector3.Distance(a0, centre);
+            b.transform.position = centre;
+            if (kind == Kind.Thornback) b.BuildThornback(); else b.BuildColossus();
+            b.BuildPortal();
+            b.BuildBars();
+            b.ResetBoss();
+            return b;
+        }
+
+        public static void Preview(Vector3 pos, Kind kind)
+        {
+            var b = new GameObject("BossPreview").AddComponent<Boss>();
+            b.enabled = false; b.kind = kind;
+            b.transform.position = pos;
+            if (kind == Kind.Thornback) b.BuildThornback(); else b.BuildColossus();
+        }
+
+        // ================================================================ bodies
+        void BuildThornback()
+        {
+            body = new GameObject("ThornbackBody").transform;
+            body.SetParent(transform, false);
+            eyeMat = new Material(Gfx.Solid(new Color(0.3f, 1f, 0.85f), 0.9f, 0f, new Color(0.2f, 1f, 0.8f) * 2f));
+            // the sculpted 3D model (original Nabz design made in our pipeline), scaled up to a 34 m beast
+            var mesh = LoadMesh("Models/thornback");
+            if (mesh != null)
+            {
+                var m = new GameObject("Model");
+                m.transform.SetParent(body, false);
+                m.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var tex = Resources.Load<Texture2D>("Models/thornback_tex");
+                var mat = new Material(Gfx.Solid(Color.white, 0.35f));
+                if (tex) mat.SetTexture("_BaseMap", tex);
+                m.AddComponent<MeshRenderer>().sharedMaterial = mat;
+                m.transform.localScale = Vector3.one * 34f;
+                m.transform.localPosition = new Vector3(0f, 6f, 0f);
+                m.transform.localRotation = Quaternion.Euler(0f, ModelYaw, 0f);
+            }
+            else Gfx.Prim(PrimitiveType.Sphere, Gfx.Solid(new Color(0.25f, 0.35f, 0.22f), 0.4f), body, new Vector3(0f, 6f, 0f), new Vector3(28f, 16f, 30f));
+            head = new GameObject("HeadPivot").transform; head.SetParent(body, false); head.localPosition = new Vector3(0f, 8f, 15f);
+            AddPart("LEFT CRYSTAL", body, new Vector3(-9f, 15f, 6f), 3f, 1, 2.2f, new Color(0.3f, 1f, 0.9f));
+            AddPart("RIGHT CRYSTAL", body, new Vector3(9f, 15f, 6f), 3f, 1, 2.2f, new Color(0.3f, 1f, 0.9f));
+            chest = AddPart("CHEST CORE", body, new Vector3(0f, 6f, 16f), 4f, 2, 2.6f, new Color(1f, 0.55f, 0.2f));
+            headCore = AddPart("HEAD CORE", head, new Vector3(0f, 3.5f, 2f), 3f, 3, 2f, new Color(1f, 0.3f, 0.3f));
+            armourSize = new Vector3(7f, 6f, 2.5f);
+            chestArmour = Gfx.Prim(PrimitiveType.Sphere, Gfx.Solid(new Color(0.4f, 0.45f, 0.35f), 0.4f, 0.3f), body, new Vector3(0f, 6f, 16.8f), armourSize).transform;
+            armL = Limb(body, new Vector3(-13f, 8f, 8f), new Color(0.35f, 0.4f, 0.3f));
+            armR = Limb(body, new Vector3(13f, 8f, 8f), new Color(0.35f, 0.4f, 0.3f));
+            Targeting.AddOccluder(body, 10f);
+        }
+
+        void BuildColossus()
+        {
+            body = new GameObject("ColossusBody").transform;
+            body.SetParent(transform, false);
+            var stone = Gfx.Textured("Tex/temple", new Color(1f, 0.92f, 0.82f), 1.5f);
+            var stone2 = Gfx.Textured("Tex/sandstone", new Color(0.9f, 0.75f, 0.6f), 1.5f);
+            var gold = Gfx.Solid(Gfx.Gold, 0.85f, 1f, Gfx.Gold * 0.3f);
+            eyeMat = new Material(Gfx.Solid(new Color(1f, 0.7f, 0.2f), 0.9f, 0f, new Color(1f, 0.6f, 0.1f) * 2.5f));
+            // the sand vortex it rides on: it moves through the dunes like water
+            var vortex = new GameObject("SandVortex"); vortex.transform.SetParent(body, false);
+            var ps = vortex.AddComponent<ParticleSystem>();
+            var main = ps.main; main.startLifetime = 2f; main.startSpeed = new ParticleSystem.MinMaxCurve(3f, 8f); main.startSize = new ParticleSystem.MinMaxCurve(5f, 12f);
+            main.startColor = new Color(1f, 0.8f, 0.5f, 0.55f); main.maxParticles = 160; main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var em = ps.emission; em.rateOverTime = 40f;
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Circle; sh.radius = 10f;
+            vortex.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+            ps.GetComponent<ParticleSystemRenderer>().sharedMaterial = Scenery.SoftPuff();
+            Gfx.Prim(PrimitiveType.Cylinder, stone2, body, new Vector3(0f, 6f, 0f), new Vector3(16f, 7f, 12f));
+            Gfx.Prim(PrimitiveType.Cylinder, gold, body, new Vector3(0f, 12.5f, 0f), new Vector3(17f, 0.8f, 13f));
+            Gfx.Prim(PrimitiveType.Cube, stone, body, new Vector3(0f, 20f, 0f), new Vector3(20f, 14f, 11f));
+            Gfx.Prim(PrimitiveType.Cube, stone2, body, new Vector3(0f, 28f, 0f), new Vector3(26f, 4f, 12f));
+            head = new GameObject("Head").transform; head.SetParent(body, false); head.localPosition = new Vector3(0f, 33f, 1f);
+            Gfx.Prim(PrimitiveType.Cube, stone, head, new Vector3(0f, 2f, 0f), new Vector3(7f, 7f, 7f));
+            Gfx.Prim(PrimitiveType.Cube, Gfx.Solid(new Color(0.15f, 0.1f, 0.08f), 0.2f), head, new Vector3(0f, 2.6f, 3.4f), new Vector3(6f, 1.4f, 0.4f));
+            Gfx.Prim(PrimitiveType.Sphere, eyeMat, head, new Vector3(-1.6f, 2.6f, 3.6f), Vector3.one * 1.1f);
+            Gfx.Prim(PrimitiveType.Sphere, eyeMat, head, new Vector3(1.6f, 2.6f, 3.6f), Vector3.one * 1.1f);
+            var spike = Gfx.Lathe(new[] { new Vector2(1f, 0f), new Vector2(0.55f, 0.6f), new Vector2(0f, 1f) }, 6);
+            for (int i = -2; i <= 2; i++)
+            {
+                var c = Gfx.MeshObj("Crown", spike, gold, head);
+                c.transform.localPosition = new Vector3(i * 1.4f, 5.6f, 0f);
+                c.transform.localScale = new Vector3(0.7f, i == 0 ? 4f : 2.6f - Mathf.Abs(i) * 0.4f, 0.7f);
+            }
+            for (int s = -1; s <= 1; s += 2)
+            {
+                Gfx.Prim(PrimitiveType.Sphere, stone2, body, new Vector3(s * 14f, 28f, 0f), new Vector3(9f, 7f, 9f));
+                for (int k = 0; k < 4; k++)          // glowing energy conduits down the torso
+                    Gfx.Prim(PrimitiveType.Cube, Gfx.Glow(new Color(1f, 0.6f, 0.2f)), body, new Vector3(s * (3f + k * 1.6f), 20f - k * 2f, 5.6f), new Vector3(0.4f, 8f, 0.2f));
+            }
+            AddPart("LEFT CRYSTAL", body, new Vector3(-14f, 33f, 0f), 3f, 1, 2.6f, new Color(0.3f, 0.95f, 1f));
+            AddPart("RIGHT CRYSTAL", body, new Vector3(14f, 33f, 0f), 3f, 1, 2.6f, new Color(0.3f, 0.95f, 1f));
+            chest = AddPart("SUN CORE", body, new Vector3(0f, 21f, 5.8f), 4f, 2, 3f, new Color(1f, 0.75f, 0.2f));
+            headCore = AddPart("HEAD CORE", head, new Vector3(0f, 4.5f, 3.8f), 3f, 3, 1.8f, new Color(1f, 0.35f, 0.25f));
+            armourSize = new Vector3(8f, 8f, 0.8f);
+            chestArmour = Gfx.Prim(PrimitiveType.Cube, gold, body, new Vector3(0f, 21f, 6.4f), armourSize).transform;
+            armL = Limb(body, new Vector3(-15f, 26f, 0f), new Color(0.85f, 0.7f, 0.5f), stone2);
+            armR = Limb(body, new Vector3(15f, 26f, 0f), new Color(0.85f, 0.7f, 0.5f), stone2);
+            Targeting.AddOccluder(body, 7f);
+        }
+
+        Transform Limb(Transform parent, Vector3 at, Color col, Material m = null)
+        {
+            var mat = m ?? Gfx.Solid(col, 0.3f);
+            var sh = new GameObject("Shoulder").transform; sh.SetParent(parent, false); sh.localPosition = at;
+            Gfx.Prim(PrimitiveType.Cube, mat, sh, new Vector3(0f, -8f, 0f), new Vector3(5f, 16f, 5f));
+            Gfx.Prim(PrimitiveType.Cube, mat, sh, new Vector3(0f, -18f, 2f), new Vector3(7f, 6f, 9f));          // fist
+            return sh;
+        }
+
+        Part AddPart(string name, Transform parent, Vector3 local, float hp, int phase, float radius, Color glow)
+        {
+            var g = new GameObject(name);
+            g.transform.SetParent(parent, false);
+            g.transform.localPosition = local;
+            g.AddComponent<MeshFilter>().sharedMesh = Gfx.ShardMesh();
+            g.AddComponent<MeshRenderer>().sharedMaterial = Gfx.Solid(glow, 0.95f, 0f, glow * 2f);
+            g.transform.localScale = Vector3.one * radius * 1.5f;
+            var p = new Part { Name = name, T = g.transform, Hp = hp, MaxHp = hp, Phase = phase };
+            if (Application.isPlaying)
+            {
+                p.Tg = Targeting.Register(g.transform, radius, 3, name, d => Hit(p, d), () => PartOpen(p));
+                p.Tg.Range = 130f;
+            }
+            parts.Add(p);
+            return p;
+        }
+
+        bool PartOpen(Part p)
+        {
+            if (Phase != p.Phase || p.Hp <= 0f || p.GuardT > 0f) return false;
+            if (p == chest || p == headCore) return coreOpenT > 0f;
+            return true;
+        }
+
+        static Mesh LoadMesh(string path)
+        {
+            var go = Resources.Load<GameObject>(path);
+            if (go == null) return null;
+            var mf = go.GetComponentInChildren<MeshFilter>();
+            return mf != null ? mf.sharedMesh : null;
+        }
+        const float ModelYaw = 0f;
+
+        void BuildPortal()
+        {
+            arena.Eval(arena.Length - 1f, out var p, out var f, out var u);
+            portal = new GameObject("NextWorldPortal").transform;
+            portal.SetParent(transform.parent, false);
+            portal.SetPositionAndRotation(p + u * 3.5f, Quaternion.LookRotation(f, u));
+            Gfx.MeshObj("Rim", Gfx.Torus(5.5f, 0.6f, 48, 10), Gfx.Solid(new Color(0.75f, 0.45f, 1f), 0.9f, 0.5f, new Color(0.5f, 0.25f, 1f)), portal);
+            Gfx.Prim(PrimitiveType.Quad, Gfx.Fade(new Color(0.55f, 0.35f, 1f, 0.55f)), portal, Vector3.zero, new Vector3(10f, 10f, 1f)).AddComponent<Twirl>().speed = 40f;
+            Gfx.MeshObj("Swirl", Gfx.Torus(3.4f, 0.25f, 40, 6), Gfx.Glow(Gfx.Teal), portal).AddComponent<Twirl>().speed = -120f;
+            portal.gameObject.SetActive(false);
+        }
+
+        // ================================================================ life bars
         void BuildBars()
         {
             ui = new GameObject("BossBars").transform;
@@ -52,399 +222,323 @@ namespace Nabz
             Gfx.Prim(PrimitiveType.Cube, Gfx.Glow(new Color(0.03f, 0.06f, 0.15f)), ui, new Vector3(0f, 0f, 0.02f), new Vector3(1.86f, 0.15f, 0.01f));
             hpTrail = Gfx.Prim(PrimitiveType.Cube, Gfx.Glow(new Color(1f, 0.85f, 0.4f)), ui, Vector3.zero, new Vector3(1.8f, 0.1f, 0.01f)).transform;
             hpFill = Gfx.Prim(PrimitiveType.Cube, Gfx.Glow(new Color(1f, 0.28f, 0.22f)), ui, new Vector3(0f, 0f, -0.005f), new Vector3(1.8f, 0.1f, 0.01f)).transform;
-            for (int i = 1; i < 3; i++)                      // phase dividers
+            for (int i = 1; i < 3; i++)
                 Gfx.Prim(PrimitiveType.Cube, Gfx.Glow(new Color(0.03f, 0.06f, 0.15f)), ui, new Vector3(-0.9f + 1.8f * i / 3f, 0f, -0.01f), new Vector3(0.015f, 0.12f, 0.01f));
             hpLabel = Stage.Text(ui, new Vector3(0f, 0.15f, 0f), 0.011f, Color.white);
+            hint = Stage.Text(ui, new Vector3(0.38f, -0.2f, 0f), 0.008f, new Color(1f, 0.85f, 0.4f));
             heartOn = Gfx.Glow(new Color(1f, 0.35f, 0.5f)); heartOff = Gfx.Glow(new Color(0.2f, 0.22f, 0.3f));
-            var nm = Stage.Text(ui, new Vector3(-0.42f, -0.2f, 0f), 0.009f, new Color(0.8f, 0.95f, 1f));
+            var nm = Stage.Text(ui, new Vector3(-0.78f, -0.2f, 0f), 0.009f, new Color(0.8f, 0.95f, 1f));
             nm.text = "NABZ";
-            for (int i = 0; i < 3; i++)
-            {
-                var h = Gfx.Prim(PrimitiveType.Sphere, heartOn, ui, new Vector3(-0.22f + i * 0.16f, -0.2f, 0f), new Vector3(0.11f, 0.11f, 0.03f));
-                hearts.Add(h.GetComponent<Renderer>());
-            }
+            for (int i = 0; i < 5; i++)
+                hearts.Add(Gfx.Prim(PrimitiveType.Sphere, heartOn, ui, new Vector3(-0.6f + i * 0.12f, -0.2f, 0f), new Vector3(0.09f, 0.09f, 0.03f)).GetComponent<Renderer>());
             ui.gameObject.SetActive(false);
+        }
+
+        float Health01()
+        {
+            if (Defeated) return 0f;
+            float total = 0f, left = 0f;
+            foreach (var p in parts) { total += p.MaxHp; left += Mathf.Max(0f, p.Hp); }
+            return total > 0f ? left / total : 1f;
         }
 
         void UpdateBars(bool show)
         {
             if (ui.gameObject.activeSelf != show) ui.gameObject.SetActive(show);
             if (!show) return;
-            int total = cores.Count; int dead = 0; foreach (var c in cores) if (c.Dead) dead++;
-            float inPhase = total > 0 ? 1f - dead / (float)total : 1f;
-            float hp = Defeated ? 0f : Mathf.Clamp01(((3 - Phase) + inPhase) / 3f);
+            float hp = Health01();
             hpFill.localScale = new Vector3(1.8f * hp, 0.1f, 0.01f);
             hpFill.localPosition = new Vector3(-0.9f + 0.9f * hp, 0f, -0.005f);
-            hpShown = Mathf.MoveTowards(hpShown, hp, Time.deltaTime * 0.25f);   // gold trail shows the damage you just did
+            hpShown = Mathf.MoveTowards(hpShown, hp, Time.deltaTime * 0.25f);
             hpTrail.localScale = new Vector3(1.8f * hpShown, 0.1f, 0.01f);
             hpTrail.localPosition = new Vector3(-0.9f + 0.9f * hpShown, 0f, 0f);
-            hpLabel.text = Defeated ? $"{Title}  DEFEATED" : $"{Title}   {Mathf.CeilToInt(hp * 100f)}%";
-            for (int i = 0; i < hearts.Count; i++) hearts[i].sharedMaterial = i < Hearts ? heartOn : heartOff;
+            hpLabel.text = Defeated ? $"{Title}  DEFEATED" : $"{Title}   PHASE {Phase}   {Mathf.CeilToInt(hp * 100f)}%";
+            for (int i = 0; i < hearts.Count; i++)
+            {
+                hearts[i].gameObject.SetActive(i < MaxHearts);
+                hearts[i].sharedMaterial = i < Hearts ? heartOn : heartOff;
+            }
+            hint.text = Defeated ? "" : Phase == 1 ? "Shoot the SHOULDER CRYSTALS"
+                      : Phase == 2 ? (coreOpenT > 0f ? "<color=#FF5040>CORE OPEN - SHOOT!</color>" : "Core opens after its barrage")
+                      : (coreOpenT > 0f ? "<color=#FF5040>HEAD CORE OPEN!</color>" : "Slide the sweep, then the HEAD");
         }
 
-        void LoseHeart()
+        public void AddHeart() { if (Phase > 0 && !Defeated) Hearts = Mathf.Min(MaxHearts, Hearts + 1); }
+
+        /// Called by Rider.Hurt while in the arena.
+        public void LoseHeart(string why)
         {
+            if (Phase == 0 || Defeated) return;
             Hearts--;
-            if (Hearts > 0) { Hud.Toast($"Ouch!  {Hearts} heart{(Hearts == 1 ? "" : "s")} left.  JUMP the thorns!", 2f); return; }
+            if (Hearts > 0) { Hud.Toast($"{why}\n{Hearts} heart{(Hearts == 1 ? "" : "s")} left", 2f); return; }
             Hud.Toast($"{Title} wins this round...\nTry again!", 3f);
-            NabzInput.Rumble(1f, 0.6f);
-            ResetBoss();                                       // fight restarts from phase 1, you stay in the arena
+            ResetBoss();
         }
 
-        public static Boss Create(Rider r, int arenaIndex, Vector3 centre, Kind kind = Kind.Thornback)
-        {
-            var b = new GameObject(kind.ToString()).AddComponent<Boss>();
-            I = b; b.kind = kind; b.rider = r; b.arenaIndex = arenaIndex; b.arena = r.Tracks[arenaIndex];
-            b.transform.position = centre + Vector3.up * (kind == Kind.Thornback ? 16f : 4f);
-            if (kind == Kind.Thornback) b.BuildBeast(); else b.BuildSandcoil();
-            b.marker = Gfx.MeshObj("CoreLock", Gfx.Torus(1.6f, 0.08f, 6, 4), Gfx.Glow(Gfx.Coral), b.transform.parent).transform;
-            b.marker.gameObject.SetActive(false);
-            b.beam = new GameObject("StrikeBeam").AddComponent<LineRenderer>();
-            b.beam.positionCount = 2; b.beam.widthMultiplier = 0.12f;
-            b.beam.sharedMaterial = Gfx.Glow(Gfx.Teal); b.beam.enabled = false;
-            b.BuildPortal();
-            b.BuildBars();
-            b.ResetBoss();
-            return b;
-        }
+        /// For the AutoPilot: distance along the track to the next sweep (slide) and rupture (jump), 999 if none.
+        public float SweepAhead => sweepBar != null ? Mathf.Repeat(sweepS - rider.S, arena.Length) : 999f;
+        public float RuptureAhead { get { float d = 999f; foreach (var s in spikes) if (!s.Hit) d = Mathf.Min(d, Mathf.Repeat(s.S - rider.S, arena.Length)); return d; } }
 
-        /// Builds the beast alone (for the cloud test camera).
-        public static void Preview(Vector3 pos, Kind kind = Kind.Thornback)
-        {
-            var b = new GameObject("BossPreview").AddComponent<Boss>();
-            b.enabled = false; b.kind = kind;
-            b.transform.position = pos;
-            if (kind == Kind.Thornback) b.BuildBeast(); else { b.BuildSandcoil(); b.CoilUpdate(3f); }
-        }
+        public bool InFight => Phase > 0 && !Defeated && rider.TrackIndex == arenaIndex;
 
-        // ---------------------------------------------------------------- look
-        void BuildBeast()
-        {
-            beast = new GameObject("Beast").transform;
-            beast.SetParent(transform, false);
-            var shell = Gfx.Solid(new Color(0.14f, 0.32f, 0.34f), 0.55f, 0.3f);
-            var belly = Gfx.Solid(new Color(0.85f, 0.62f, 0.4f), 0.3f);
-            var gold = Gfx.Solid(Gfx.Gold, 0.85f, 1f, Gfx.Gold * 0.25f);
-            eyeMat = Gfx.Solid(Gfx.Coral, 0.9f, 0f, Gfx.Coral * 2f);
-            Gfx.Prim(PrimitiveType.Sphere, belly, beast, new Vector3(0f, -1.5f, 0f), new Vector3(16f, 8f, 20f));
-            Gfx.Prim(PrimitiveType.Sphere, shell, beast, new Vector3(0f, 1.2f, 0f), new Vector3(18f, 10f, 22f));
-            var head = Gfx.Prim(PrimitiveType.Sphere, shell, beast, new Vector3(0f, 0.5f, 11.5f), new Vector3(8f, 6f, 8f)).transform;
-            Gfx.Prim(PrimitiveType.Sphere, eyeMat, head, new Vector3(-0.28f, 0.15f, 0.42f), Vector3.one * 0.18f);
-            Gfx.Prim(PrimitiveType.Sphere, eyeMat, head, new Vector3(0.28f, 0.15f, 0.42f), Vector3.one * 0.18f);
-            var horn = Gfx.Lathe(new[] { new Vector2(1f, 0f), new Vector2(0.55f, 0.55f), new Vector2(0f, 1f) }, 8);
-            for (int i = -1; i <= 1; i += 2)
-            {
-                var h = Gfx.MeshObj("Horn", horn, gold, head);
-                h.transform.localPosition = new Vector3(i * 0.3f, 0.45f, 0.1f);
-                h.transform.localRotation = Quaternion.Euler(-30f, 0f, -i * 25f);
-                h.transform.localScale = new Vector3(0.18f, 0.7f, 0.18f);
-            }
-            // three rows of shell plates with gold thorns: each phase you win breaks a row off
-            for (int row = 0; row < 3; row++)
-            {
-                var plate = new GameObject("PlateRow" + row).transform;
-                plate.SetParent(beast, false);
-                for (int k = 0; k < 6; k++)
-                {
-                    float z = -7f + k * 2.8f;
-                    float y = 5.5f - row * 1.3f;
-                    float x = (row - 1) * 4.2f;
-                    var t = Gfx.MeshObj("Thorn", horn, gold, plate);
-                    t.transform.localPosition = new Vector3(x, y, z);
-                    t.transform.localRotation = Quaternion.Euler(0f, 0f, -(row - 1) * 30f);
-                    t.transform.localScale = new Vector3(1.1f, 3.2f + (k % 2) * 1.2f, 1.1f);
-                }
-                plates.Add(plate);
-            }
-            // floating rock fins
-            for (int i = 0; i < 4; i++)
-            {
-                var fin = Gfx.Prim(PrimitiveType.Cube, Gfx.Solid(new Color(0.5f, 0.32f, 0.26f), 0.15f), beast, new Vector3(i < 2 ? -12f : 12f, -2f, i % 2 == 0 ? -5f : 5f), new Vector3(2f, 5f, 6f));
-                fin.transform.localRotation = Quaternion.Euler(0f, 0f, i < 2 ? 25f : -25f);
-            }
-        }
-
-        /// SANDCOIL: a great sand serpent of sandstone segments with gold bands, coiling through the arena,
-        /// diving under the dunes and rising again. Three rows of gold armour bands break off, one per phase.
-        void BuildSandcoil()
-        {
-            beast = new GameObject("Serpent").transform;
-            beast.SetParent(transform, false);
-            var body = Gfx.Solid(new Color(0.82f, 0.56f, 0.3f), 0.35f, 0.1f);
-            var body2 = Gfx.Solid(new Color(0.7f, 0.42f, 0.24f), 0.35f, 0.1f);
-            var gold = Gfx.Solid(Gfx.Gold, 0.85f, 1f, Gfx.Gold * 0.25f);
-            eyeMat = Gfx.Solid(new Color(0.3f, 1f, 0.9f), 0.9f, 0f, new Color(0.3f, 1f, 0.9f) * 2f);
-            for (int row = 0; row < 3; row++) { var pl = new GameObject("Bands" + row).transform; pl.SetParent(beast, false); plates.Add(pl); }
-            const int N = 22;
-            for (int i = 0; i < N; i++)
-            {
-                var sg = new GameObject("Seg" + i).transform;
-                sg.SetParent(beast, false);
-                float sz = i == 0 ? 7f : Mathf.Lerp(6.2f, 2.2f, i / (float)N);
-                Gfx.Prim(PrimitiveType.Sphere, i % 2 == 0 ? body : body2, sg, Vector3.zero, new Vector3(sz, sz * 0.9f, sz * 1.15f));
-                if (i > 0 && i % 2 == 0)
-                {
-                    // gold band on the segment, kept under a plate row so it breaks off with that phase
-                    var band = Gfx.MeshObj("Band", Gfx.Torus(sz * 0.5f, sz * 0.08f, 20, 4), gold, plates[(i / 2) % 3]);
-                    band.AddComponent<Follow>().target = sg;
-                }
-                if (i == 0)
-                {
-                    Gfx.Prim(PrimitiveType.Sphere, eyeMat, sg, new Vector3(-0.3f, 0.18f, 0.4f), Vector3.one * 0.14f);
-                    Gfx.Prim(PrimitiveType.Sphere, eyeMat, sg, new Vector3(0.3f, 0.18f, 0.4f), Vector3.one * 0.14f);
-                    var horn = Gfx.Lathe(new[] { new Vector2(1f, 0f), new Vector2(0.5f, 0.6f), new Vector2(0f, 1f) }, 8);
-                    for (int k = -1; k <= 1; k += 2)
-                    {
-                        var h = Gfx.MeshObj("Horn", horn, gold, sg);
-                        h.transform.localPosition = new Vector3(k * 0.25f, 0.4f, -0.1f);
-                        h.transform.localRotation = Quaternion.Euler(-50f, 0f, -k * 20f);
-                        h.transform.localScale = new Vector3(0.14f, 0.6f, 0.14f);
-                    }
-                    var jaw = Gfx.Prim(PrimitiveType.Cube, gold, sg, new Vector3(0f, -0.3f, 0.35f), new Vector3(0.7f, 0.08f, 0.4f));
-                    _ = jaw;
-                }
-                segs.Add(sg);
-            }
-            // sand bursts where it dives in and out
-            var go = new GameObject("SandBurst");
-            go.transform.SetParent(transform, false);
-            var ps = go.AddComponent<ParticleSystem>();
-            var main = ps.main;
-            main.startLifetime = 2f; main.startSpeed = new ParticleSystem.MinMaxCurve(4f, 10f); main.startSize = new ParticleSystem.MinMaxCurve(4f, 9f);
-            main.startColor = new Color(1f, 0.78f, 0.5f, 0.6f); main.maxParticles = 160; main.simulationSpace = ParticleSystemSimulationSpace.World;
-            var em = ps.emission; em.rateOverTime = 35f;
-            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Circle; sh.radius = 30f;
-            go.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
-            ps.GetComponent<ParticleSystemRenderer>().sharedMaterial = Scenery.SoftPuff();
-        }
-
-        void CoilUpdate(float t)
-        {
-            // the body follows the head along a looping, diving path around the arena centre
-            for (int i = 0; i < segs.Count; i++)
-            {
-                float u = t * 0.45f - i * 0.11f;
-                float r = 30f + Mathf.Sin(u * 1.7f) * 6f;
-                var lp = new Vector3(Mathf.Cos(u) * r, 8f + Mathf.Sin(u * 2.3f) * 10f, Mathf.Sin(u) * r);
-                float u2 = u + 0.05f;
-                float r2 = 30f + Mathf.Sin(u2 * 1.7f) * 6f;
-                var ahead = new Vector3(Mathf.Cos(u2) * r2, 8f + Mathf.Sin(u2 * 2.3f) * 10f, Mathf.Sin(u2) * r2);
-                segs[i].localPosition = lp;
-                segs[i].localRotation = Quaternion.LookRotation(ahead - lp);
-            }
-        }
-
-        void BuildPortal()
-        {
-            // World 2 portal over the arena start line, hidden until Thornback falls
-            arena.Eval(arena.Length - 1f, out var p, out var f, out var u);
-            portal = new GameObject("World2Portal").transform;
-            portal.SetParent(transform.parent, false);
-            portal.SetPositionAndRotation(p + u * 3.5f, Quaternion.LookRotation(f, u));
-            Gfx.MeshObj("Rim", Gfx.Torus(5.5f, 0.6f, 48, 10), Gfx.Solid(new Color(0.75f, 0.45f, 1f), 0.9f, 0.5f, new Color(0.5f, 0.25f, 1f)), portal);
-            var disc = Gfx.Prim(PrimitiveType.Quad, Gfx.Fade(new Color(0.55f, 0.35f, 1f, 0.55f)), portal, Vector3.zero, new Vector3(10f, 10f, 1f));
-            disc.AddComponent<Twirl>().speed = 40f;
-            Gfx.MeshObj("Swirl", Gfx.Torus(3.4f, 0.25f, 40, 6), Gfx.Glow(Gfx.Teal), portal).AddComponent<Twirl>().speed = -120f;
-            portal.gameObject.SetActive(false);
-        }
-
-        // ---------------------------------------------------------------- flow
+        // ================================================================ flow
         public void ResetBoss()
         {
-            Phase = 0; hurt = 0f; fall = 0f; slamCool = 4f; Hearts = 3; hpShown = 1f;
-            foreach (var c in cores) if (c.T) Destroy(c.T.gameObject);
-            cores.Clear();
+            Phase = 0; fall = 0f; Hearts = MaxHearts; hpShown = 1f; act = Act.Idle; nextAct = 3f; coreOpenT = 0f; sinkY = -45f; spikesThisAct = 0;
             foreach (var s in spikes) if (s.T) Destroy(s.T.gameObject);
             spikes.Clear();
-            marker.gameObject.SetActive(false);
-            beast.localPosition = Vector3.zero; beast.localScale = Vector3.one; beast.localRotation = Quaternion.identity;
+            if (sweepBar) Destroy(sweepBar.gameObject);
+            foreach (var p in parts) { p.Hp = p.MaxHp; p.T.gameObject.SetActive(true); if (p.Tg != null) p.Tg.Alive = true; p.GuardT = 0f; }
+            if (Creatures.I != null) Creatures.I.ResetAll();
+            body.gameObject.SetActive(true);
+            body.localPosition = new Vector3(0f, sinkY, 0f); body.localRotation = Quaternion.identity; body.localScale = Vector3.one;
+            transform.position = centre;
+            if (chestArmour) { chestArmour.gameObject.SetActive(true); chestArmour.localScale = armourSize; }
             if (Beaten)
             {
-                // already beaten: Thornback stays gone and the World 2 portal stays open, so you can always proceed
-                Phase = 4; fall = 6f;
-                beast.gameObject.SetActive(false);
+                Phase = 4; fall = 99f;
+                body.gameObject.SetActive(false);
+                foreach (var p in parts) Targeting.Killed(p.Tg);
                 portal.gameObject.SetActive(true);
                 arena.Loops = false;
                 return;
             }
-            foreach (var p in plates) p.gameObject.SetActive(true);
-            beast.gameObject.SetActive(true);
             portal.gameObject.SetActive(false);
             arena.Loops = true;
         }
 
         void StartPhase(int n)
         {
-            Phase = n;
-            int count = n == 1 ? 3 : n == 2 ? 4 : 5;
-            for (int i = 0; i < count; i++)
+            Phase = n; act = Act.Recover; actT = 0f; nextAct = n == 1 ? 3f : 2f;
+            string how = n == 1 ? "Aim with your LEFT hand: the SHOULDER CRYSTALS turn RED.  Press X!"
+                       : n == 2 ? "It hunts you now!  The core only opens after its barrage."
+                       : "OVERLOAD!  Slide under the sweeps, then hit the HEAD CORE!";
+            Hud.Toast($"{Title}  -  PHASE {n}\n{how}", 4f);
+            Sfx.Play(Sfx.Clip("sfx_roar"), 1f, n == 3 ? 0.8f : 1f);
+            NabzInput.Rumble(0.9f, 0.6f);
+            shake = 1f;
+            if (Music.I) Music.I.Play(kind == Kind.Thornback ? "music_boss_w1" : "music_boss_w2");
+            if (n == 2 && Creatures.I != null)
             {
-                bool orbit = n == 2 || (n == 3 && i % 2 == 1);
-                var c = new Core { Orbit = orbit, Ang = i * 360f / count, S = (rider.S + 90f + i * arena.Length / count) % arena.Length };
-                c.T = new GameObject("ThornCore").transform;
-                c.T.SetParent(transform.parent, false);
-                Gfx.Prim(PrimitiveType.Sphere, Gfx.Solid(Gfx.Coral, 0.9f, 0f, Gfx.Coral * 1.6f), c.T, Vector3.zero, Vector3.one * 1.8f);
-                Gfx.MeshObj("Ring", Gfx.Torus(1.6f, 0.12f, 24, 4), Gfx.Glow(Gfx.Gold), c.T).AddComponent<Spin>().speed = 160f;
-                cores.Add(c);
+                Creatures.I.Spawn(Creatures.Kind.Raptor, arenaIndex, Mathf.Repeat(rider.S + 10f, arena.Length - 12f), 1);
+                Creatures.I.Spawn(Creatures.Kind.Raptor, arenaIndex, Mathf.Repeat(rider.S + 14f, arena.Length - 12f), -1);
+                Hud.Toast($"{Title} summons flyers!", 2f);
             }
-            string how = n == 1 ? "JUMP through the glowing Thorn Cores!" : n == 2 ? "Point your LEFT hand at a core and press X!" : "Jump the thorns, strike the cores, finish it!";
-            Hud.Toast($"{Title}  -  PHASE {n}\n{how}", 3.5f);
-            Sfx.Play(Sfx.Land, 1f, 0.4f);
-            NabzInput.Rumble(0.8f, 0.5f);
         }
+
+        void Hit(Part p, float dmg)
+        {
+            if (!PartOpen(p)) return;
+            p.Hp -= dmg;
+            Sfx.PlayAt(Sfx.Clip("sfx_blast"), p.T.position, 0.8f);
+            shake = Mathf.Max(shake, 0.3f);
+            // devious: it guards a part you keep hammering, and answers with a shot
+            p.RecentHits = Time.time - p.RecentT < 2.5f ? p.RecentHits + 1 : 1; p.RecentT = Time.time;
+            if (p.RecentHits >= 3 && p.Hp > 0f && p != chest && p != headCore) { p.GuardT = 3f; p.RecentHits = 0; Hud.Toast($"{Title} guards its {p.Name}!  Hit the other one", 1.6f); BeginAct(Act.Charging); }
+            if (p.Hp > 0f) return;
+            p.T.gameObject.SetActive(false);
+            Targeting.Killed(p.Tg);
+            Sfx.Play(Sfx.Clip("sfx_roar"), 1f, 1.1f);
+            Hud.Pearls += 20;
+            bool phaseDone = true;
+            foreach (var q in parts) if (q.Phase == Phase && q.Hp > 0f) phaseDone = false;
+            if (!phaseDone) { Hud.Toast($"{p.Name} shattered!", 1.4f); return; }
+            if (Phase == 2 && chestArmour) chestArmour.gameObject.SetActive(false);
+            if (Phase < 3) { Hud.Toast(Phase == 1 ? "Both crystals shattered!" : "Core destroyed!  Its armour cracks...", 2f); StartPhase(Phase + 1); return; }
+            Defeat();
+        }
+
+        void Defeat()
+        {
+            Phase = 4; Beaten = true; act = Act.Idle;
+            foreach (var s in spikes) if (s.T) Destroy(s.T.gameObject);
+            spikes.Clear();
+            if (sweepBar) Destroy(sweepBar.gameObject);
+            if (Creatures.I != null) Creatures.I.ResetAll();
+            portal.gameObject.SetActive(true);
+            arena.Loops = false;
+            if (Music.I) Music.I.Play("music_victory", false);
+            Sfx.Play(Sfx.Clip("sfx_crumble"), 1f, 0.7f);
+            NabzInput.Rumble(1f, 1f);
+            if (kind == Kind.Colossus) Progression.SandBurst = true;
+            if (Pods.I != null) { float s = Mathf.Min(rider.S + 60f, arena.Length - 5f); Pods.I.OnTrack(arena, s, 0f, 2.6f, Pods.Kind.Ancient); }
+            Hud.Toast(kind == Kind.Thornback ? "THORNBACK FALLS!\nGrab the relic, then ride through the portal!"
+                                             : "THE SAND COLOSSUS CRUMBLES!\nThe SUN CORE is yours.  SAND BURST unlocked!\nRide through the portal!", 5f);
+            OnDefeated?.Invoke();
+        }
+
+        // ================================================================ brain
+        void BeginAct(Act a) { act = a; actT = 0f; }
 
         void Update()
         {
             float dt = Time.deltaTime, t = Time.time;
             bool inArena = rider.TrackIndex == arenaIndex && rider.State == Rider.Mode.Track;
             if (Phase == 0 && inArena) StartPhase(1);
-            if (Defeated && inArena && !toldPortal) { toldPortal = true; Hud.Toast(kind == Kind.Thornback ? "Thornback is beaten.\nRide round to the World 2 portal!" : "Sandcoil is beaten.\nRide round to the portal!", 3f); }
-            if (!inArena) toldPortal = false;
-
-            // hover, breathe, face the rider
+            UpdateBars(inArena && Phase > 0 && !(PauseMenu.I != null && PauseMenu.I.Open));
             bob += dt;
-            if (!Defeated)
+            if (Defeated)
             {
-                if (kind == Kind.Sandcoil) CoilUpdate(bob);
-                Vector3 to = rider.transform.position - transform.position; to.y = 0f;
-                if (kind == Kind.Thornback && to.sqrMagnitude > 1f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(to), dt * 1.5f);
-                beast.localPosition = kind == Kind.Thornback ? new Vector3(0f, Mathf.Sin(bob * 0.8f) * 1.2f, 0f) : Vector3.zero;
-                hurt = Mathf.Max(0f, hurt - dt * 2f);
-                beast.localScale = Vector3.one * (1f + Mathf.Sin(bob * 1.6f) * 0.02f - hurt * 0.08f);
-                eyeMat.SetColor("_EmissionColor", Gfx.Coral * (2f + hurt * 6f));
+                if (fall < 6f) { fall += dt; body.localPosition += Vector3.down * fall * 7f * dt; body.Rotate(8f * dt, 0f, 14f * dt); if (fall >= 6f) body.gameObject.SetActive(false); }
+                return;
             }
-            else if (fall < 6f)
-            {
-                fall += dt;
-                beast.localPosition += Vector3.down * fall * 9f * dt;
-                beast.Rotate(20f * dt, 0f, 35f * dt);
-                if (fall >= 6f) beast.gameObject.SetActive(false);
-            }
+            if (!inArena || Phase == 0) return;
 
-            UpdateBars(inArena && (Phase > 0 || Defeated) && !(PauseMenu.I != null && PauseMenu.I.Open));
-            if (!inArena || Phase == 0 || Defeated) { marker.gameObject.SetActive(false); return; }
+            foreach (var p in parts) if (p.GuardT > 0f) p.GuardT -= dt;
+            coreOpenT = Mathf.Max(0f, coreOpenT - dt);
+            if (chestArmour && chestArmour.gameObject.activeSelf)
+                chestArmour.localScale = Vector3.Lerp(chestArmour.localScale, coreOpenT > 0f && Phase == 2 ? armourSize * 0.15f : armourSize, dt * 6f);
 
-            // cores
-            locked = null; float best = 45f;
-            Vector3 body = rider.BodyCentre;
-            int alive = 0;
-            foreach (var c in cores)
+            // --- movement: rise, then stalk toward your side of the arena, closer each phase
+            Vector3 toR = rider.transform.position - centre; toR.y = 0f;
+            float reach = arenaR * (Phase == 1 ? 0.3f : Phase == 2 ? 0.45f : 0.55f);
+            Vector3 goal = centre + (toR.sqrMagnitude > 1f ? toR.normalized : Vector3.forward) * reach;
+            if (act != Act.Under && act != Act.Sinking && act != Act.Emerging)
             {
-                if (c.Dead) continue;
-                alive++;
-                if (c.Orbit)
-                {
-                    c.Ang += dt * (Phase == 3 ? 40f : 28f);
-                    float a = c.Ang * Mathf.Deg2Rad;
-                    c.T.position = transform.position + new Vector3(Mathf.Cos(a) * 26f, 4f + Mathf.Sin(t * 1.5f + c.Ang) * 2f, Mathf.Sin(a) * 26f);
-                    Vector3 v = c.T.position - rider.LeftHand.position;
-                    bool cone = Vector3.Angle(rider.LeftHand.forward, v) < 28f || Vector3.Angle(rider.Head.forward, v) < 20f;
-                    if (cone && v.magnitude < best) { best = v.magnitude; locked = c; }
-                }
-                else
-                {
-                    arena.Eval(c.S, out var p, out _, out var u);
-                    c.T.position = p + u * (2.6f + Mathf.Sin(t * 3f + c.S) * 0.3f);
-                    if ((c.T.position - body).sqrMagnitude < 2.2f * 2.2f) Break(c);
-                }
+                transform.position = Vector3.Lerp(transform.position, goal, dt * (Phase == 3 ? 0.8f : 0.45f));
+                sinkY = Mathf.MoveTowards(sinkY, 0f, dt * 18f);
+                Vector3 look = rider.transform.position - transform.position; look.y = 0f;
+                if (look.sqrMagnitude > 1f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(look), dt * 2f);
             }
-            marker.gameObject.SetActive(locked != null);
-            if (locked != null)
+            shake = Mathf.Max(0f, shake - dt);
+            body.localPosition = new Vector3(Mathf.Sin(t * 37f) * shake * 0.5f, sinkY + Mathf.Sin(bob * 0.9f) * 0.8f, 0f);
+            eyeMat.SetColor("_EmissionColor", (kind == Kind.Thornback ? new Color(0.2f, 1f, 0.8f) : new Color(1f, 0.6f, 0.1f)) * (act == Act.Charging || act == Act.Barrage ? 6f : 2.5f));
+
+            float sw = act == Act.Sweep ? Mathf.Sin(Mathf.Clamp01(actT / 2.6f) * Mathf.PI) : 0f;
+            if (armL) armL.localRotation = Quaternion.Euler(-20f - sw * 70f + Mathf.Sin(bob) * 6f, 0f, -10f - sw * 50f);
+            if (armR) armR.localRotation = Quaternion.Euler(-20f + Mathf.Sin(bob + 1f) * 6f - (act == Act.Charging || act == Act.Barrage ? 45f : 0f), 0f, 10f);
+
+            // --- choose the next attack (more often and nastier each phase)
+            actT += dt;
+            if (act == Act.Idle || act == Act.Recover)
             {
-                marker.position = locked.T.position;
-                marker.rotation = Quaternion.LookRotation(locked.T.position - rider.Head.position) * Quaternion.Euler(0f, 0f, t * 200f);
-                if (NabzInput.Strike)
+                nextAct -= dt;
+                if (nextAct <= 0f)
                 {
-                    beam.enabled = true; beamT = 0.25f;
-                    beam.SetPosition(0, rider.LeftHand.position); beam.SetPosition(1, locked.T.position);
-                    Break(locked);
+                    float r = Random.value;
+                    if (Phase == 1) BeginAct(r < 0.6f ? Act.Charging : Act.Rupture);
+                    else if (Phase == 2) BeginAct(r < 0.45f ? Act.Barrage : r < 0.72f ? Act.Sinking : Act.Rupture);
+                    else BeginAct(r < 0.38f ? Act.Sweep : r < 0.62f ? Act.Barrage : r < 0.82f ? Act.Sinking : Act.Rupture);
+                    nextAct = Phase == 1 ? 3.2f : Phase == 2 ? 2.4f : 1.7f;
                 }
             }
-            beamT -= dt; if (beamT <= 0f) beam.enabled = false;
-
-            if (alive == 0) PhaseWon();
-
-            // phase 3: thorn slams on the track ahead
-            if (Phase == 3)
+            Vector3 muzzle = armR ? armR.TransformPoint(new Vector3(0f, -18f, 4f)) : head.position;
+            switch (act)
             {
-                slamCool -= dt;
-                if (slamCool <= 0f) { slamCool = Random.Range(2.6f, 4f); Slam(); }
+                case Act.Charging:      // one big cannon shot at where you WILL be
+                    if (actT - dt <= 0f) Sfx.PlayAt(Sfx.Clip("sfx_charge"), muzzle, 1f);
+                    if (actT >= 1.1f) { Creatures.I?.Fire(muzzle, Predict(1.2f), 32f, new Color(1f, 0.5f, 0.1f)); BeginAct(Act.Recover); }
+                    break;
+                case Act.Barrage:       // a volley of orbs, then (phase 2) the core opens for a few seconds
+                    if (actT - dt <= 0f) { Sfx.PlayAt(Sfx.Clip("sfx_charge"), muzzle, 1f); barrageLeft = Phase == 3 ? 5 : 3; }
+                    if (barrageLeft > 0 && actT >= 1f + ((Phase == 3 ? 5 : 3) - barrageLeft) * 0.3f)
+                    {
+                        barrageLeft--;
+                        Creatures.I?.Fire(muzzle, Predict(1f) + Random.insideUnitSphere * 3f, 30f, new Color(1f, 0.4f, 0.15f));
+                    }
+                    if (barrageLeft <= 0 && actT > 2.4f)
+                    {
+                        if (Phase == 2) { coreOpenT = 4.5f; Hud.Toast("ITS CORE IS OPEN!  Shoot it now!", 1.8f); Sfx.Play(Sfx.Clip("sfx_lock"), 0.8f, 0.8f); }
+                        BeginAct(Act.Recover);
+                    }
+                    break;
+                case Act.Rupture:       // the ground splits: thorns erupt along the track ahead of you
+                    if (actT - dt <= 0f) { shake = 0.6f; spikesThisAct = 0; Sfx.Play(Sfx.Clip("sfx_stomp"), 1f, 0.8f); NabzInput.Rumble(0.6f, 0.3f); }
+                    if (spikesThisAct < (Phase == 3 ? 3 : 2) && actT >= 0.3f + spikesThisAct * 0.6f) { Slam(spikesThisAct); spikesThisAct++; }
+                    if (actT > 2f) BeginAct(Act.Recover);
+                    break;
+                case Act.Sweep:         // a huge limb sweeps across the track at head height: SLIDE
+                    if (actT - dt <= 0f)
+                    {
+                        sweepS = Mathf.Repeat(rider.S + Mathf.Max(35f, rider.Speed * 2f), arena.Length);
+                        arena.Eval(sweepS, out var p, out var f, out var u);
+                        sweepBar = new GameObject("SweepWarning").transform;
+                        sweepBar.SetParent(transform.parent, false);
+                        sweepBar.SetPositionAndRotation(p, Quaternion.LookRotation(f, u));
+                        Gfx.Prim(PrimitiveType.Cube, Gfx.Glow(new Color(0.3f, 0.75f, 1f)), sweepBar, new Vector3(0f, 0.05f, 0f), new Vector3(TrackMesh.HalfWidth * 2.2f, 0.05f, 1.2f));
+                        var w = Stage.Text(sweepBar, new Vector3(0f, 4.2f, 0f), 0.1f, new Color(0.4f, 0.8f, 1f)); w.text = "SLIDE!";
+                        Sfx.Play(Sfx.Clip("sfx_roar"), 0.9f, 1.2f);
+                        sweepHit = false; sweepLimb = false;
+                    }
+                    if (sweepBar != null)
+                    {
+                        bool live = actT > 0.8f && actT < 2.6f;
+                        if (live && !sweepLimb)
+                        {
+                            sweepLimb = true;
+                            Gfx.Prim(PrimitiveType.Cube, Gfx.Textured(kind == Kind.Colossus ? "Tex/sandstone" : "Tex/mossrock", Color.white, 1f), sweepBar, new Vector3(0f, 2.1f, 0f), new Vector3(TrackMesh.HalfWidth * 3f, 0.9f, 1.6f));
+                            Sfx.PlayAt(Sfx.Clip("sfx_blade"), sweepBar.position, 1f);
+                        }
+                        float ds = Mathf.Abs(Mathf.Repeat(rider.S - sweepS + arena.Length * 0.5f, arena.Length) - arena.Length * 0.5f);
+                        if (live && !sweepHit && ds < 1.5f) { sweepHit = true; if (!rider.Sliding) rider.Hurt("Colossal sweep!  SLIDE under it (hold B)"); else Hud.Toast("Great slide!", 0.8f); }
+                    }
+                    if (actT > 2.8f) { if (sweepBar) Destroy(sweepBar.gameObject); if (Phase == 3) { coreOpenT = 3.5f; Hud.Toast("HEAD CORE OPEN!  Shoot it!", 1.6f); } BeginAct(Act.Recover); }
+                    break;
+                case Act.Sinking:       // vanishes under the arena...
+                    sinkY = Mathf.MoveTowards(sinkY, -55f, dt * 40f);
+                    if (actT - dt <= 0f) { Sfx.Play(Sfx.Clip("sfx_burst"), 1f, 0.8f); Hud.Toast($"{Title} went under...  watch out!", 1.6f); }
+                    if (sinkY <= -54f) BeginAct(Act.Under);
+                    break;
+                case Act.Under:         // ...and resurfaces right beside the track ahead of you
+                    if (actT > 1.6f)
+                    {
+                        float s = Mathf.Repeat(rider.S + Mathf.Max(40f, rider.Speed * 2.2f), arena.Length);
+                        arena.Eval(s, out var p, out _, out _);
+                        Vector3 outward = p - centre; outward.y = 0f;
+                        transform.position = new Vector3(p.x, centre.y, p.z) - outward.normalized * 24f;
+                        transform.rotation = Quaternion.LookRotation(outward);
+                        BeginAct(Act.Emerging);
+                    }
+                    break;
+                case Act.Emerging:
+                    sinkY = Mathf.MoveTowards(sinkY, 0f, dt * 45f);
+                    if (actT - dt <= 0f) { Sfx.Play(Sfx.Clip("sfx_burst"), 1f, 0.7f); Sfx.Play(Sfx.Clip("sfx_roar"), 1f, 0.9f); shake = 1f; NabzInput.Rumble(1f, 0.5f); Hud.Toast("AMBUSH!", 1f); }
+                    if (actT > 1.3f) BeginAct(Phase == 3 ? Act.Sweep : Act.Charging);
+                    break;
             }
+
+            // ground ruptures: warning glow, then thorns shoot up; jump them
             for (int i = spikes.Count - 1; i >= 0; i--)
             {
                 var sp = spikes[i];
                 sp.Life += dt;
-                float rise = Mathf.Clamp01((sp.Life - 0.8f) / 0.25f);           // glow warning first, then the thorns shoot up
-                sp.T.localScale = new Vector3(1f, Mathf.Max(0.05f, rise), 1f);
+                float rise = Mathf.Clamp01((sp.Life - 0.9f) / 0.2f);
+                sp.T.GetChild(0).localScale = new Vector3(1f, Mathf.Max(0.05f, rise), 1f);
                 float ds = Mathf.Abs(Mathf.Repeat(rider.S - sp.S + arena.Length * 0.5f, arena.Length) - arena.Length * 0.5f);
-                if (!sp.Hit && rise > 0.5f && ds < 1.6f && rider.JumpH < 0.9f)
-                {
-                    sp.Hit = true;
-                    int lost = Mathf.Min(Hud.Pearls, 5); Hud.Pearls -= lost;
-                    rider.Speed *= 0.6f;
-                    NabzInput.Rumble(1f, 0.3f); Sfx.Play(Sfx.Land, 1f, 0.7f);
-                    LoseHeart();
-                    if (Phase == 0) return;
-                }
-                if (sp.Life > 7f) { Destroy(sp.T.gameObject); spikes.RemoveAt(i); }
+                if (!sp.Hit && rise > 0.5f && ds < 1.6f && rider.JumpH < 0.9f) { sp.Hit = true; rider.Hurt("Ground rupture!  JUMP the thorns"); }
+                if (sp.Life > 6f) { Destroy(sp.T.gameObject); spikes.RemoveAt(i); }
             }
         }
 
-        void Break(Core c)
+        Vector3 Predict(float secs)
         {
-            c.Dead = true;
-            c.T.gameObject.SetActive(false);
-            hurt = 1f;
-            Hud.Pearls += 10;
-            Sfx.Play(Sfx.Pop, 1f, 0.9f); Sfx.Play(Sfx.Bell, 0.6f, 1.6f);
-            NabzInput.Rumble(0.9f, 0.15f);
-            rider.SpeedKick(4f, 0.1f);
-        }
-
-        void PhaseWon()
-        {
-            foreach (var c in cores) if (c.T) Destroy(c.T.gameObject);
-            cores.Clear();
-            plates[Mathf.Clamp(Phase - 1, 0, plates.Count - 1)].gameObject.SetActive(false);
-            hurt = 1f;
-            NabzInput.Rumble(1f, 0.6f);
-            Sfx.Play(Sfx.Land, 1f, 0.35f); Sfx.Play(Sfx.Bell, 1f, 0.7f);
-            if (Phase < 3) { Hud.Toast(kind == Kind.Thornback ? "A shell plate breaks off!" : "A gold band shatters!", 2f); StartPhase(Phase + 1); return; }
-            Phase = 4;
-            Beaten = true;
-            foreach (var s in spikes) if (s.T) Destroy(s.T.gameObject);
-            spikes.Clear();
-            marker.gameObject.SetActive(false);
-            portal.gameObject.SetActive(true);
-            arena.Loops = false;                         // next time round, the track ends in the portal
-            Hud.Toast(kind == Kind.Thornback ? "THORNBACK FALLS!\nThe World 2 portal is open: ride through it!" : "SANDCOIL SINKS INTO THE DUNES!\nRide through the portal!", 4f);
-            OnDefeated?.Invoke();
-        }
-
-        void Slam()
-        {
-            float s = (rider.S + Mathf.Max(30f, rider.Speed * 1.6f)) % arena.Length;
+            float s = Mathf.Repeat(rider.S + rider.Speed * secs, arena.Length);
             arena.Eval(s, out var p, out var f, out var u);
-            var row = new GameObject("ThornRow").transform;
+            return p + Vector3.Cross(u, f).normalized * rider.Lat + u * 1.2f;
+        }
+
+        void Slam(int k)
+        {
+            float s = Mathf.Repeat(rider.S + Mathf.Max(30f, rider.Speed * 1.6f) + k * 18f, arena.Length);
+            arena.Eval(s, out var p, out var f, out var u);
+            var row = new GameObject("Rupture").transform;
             row.SetParent(transform.parent, false);
             row.SetPositionAndRotation(p, Quaternion.LookRotation(f, u));
+            var thorns = new GameObject("Thorns").transform; thorns.SetParent(row, false);
             var horn = Gfx.Lathe(new[] { new Vector2(1f, 0f), new Vector2(0.5f, 0.6f), new Vector2(0f, 1f) }, 6);
-            var mat = Gfx.Solid(new Color(0.9f, 0.3f, 0.25f), 0.6f, 0f, new Color(0.8f, 0.15f, 0.1f));
+            var mat = Gfx.Solid(kind == Kind.Colossus ? new Color(0.85f, 0.6f, 0.35f) : new Color(0.9f, 0.3f, 0.25f), 0.6f, 0f, new Color(0.8f, 0.2f, 0.1f));
             for (int i = -2; i <= 2; i++)
             {
-                var t = Gfx.MeshObj("Thorn", horn, mat, row);
-                t.transform.localPosition = new Vector3(i * 1.2f, 0f, 0f);
-                t.transform.localScale = new Vector3(0.45f, 1.1f, 0.45f);
+                var th = Gfx.MeshObj("Thorn", horn, mat, thorns);
+                th.transform.localPosition = new Vector3(i * 1.2f, 0f, 0f);
+                th.transform.localScale = new Vector3(0.45f, 1.1f, 0.45f);
             }
-            Gfx.Prim(PrimitiveType.Cube, Gfx.Glow(new Color(1f, 0.35f, 0.2f)), row, new Vector3(0f, 0.05f, 0f), new Vector3(6f, 0.05f, 0.8f));
+            Gfx.Prim(PrimitiveType.Cube, Gfx.Glow(new Color(1f, 0.35f, 0.2f)), row, new Vector3(0f, 0.05f, 0f), new Vector3(TrackMesh.HalfWidth * 2.05f, 0.05f, 0.9f));
+            var w = Stage.Text(row, new Vector3(0f, 3.5f, 0f), 0.09f, new Color(1f, 0.85f, 0.2f)); w.text = "JUMP!";
             spikes.Add(new Spike { T = row, S = s });
-            hurt = 0.4f;
-            Sfx.Play(Sfx.Land, 0.9f, 0.5f);
-            NabzInput.Rumble(0.5f, 0.2f);
+            Sfx.Play(Sfx.Clip("sfx_burst"), 0.8f, 1f);
         }
     }
-
-    public class Follow : MonoBehaviour { public Transform target; void LateUpdate() { if (target) transform.SetPositionAndRotation(target.position, target.rotation); } }
 
     public class Twirl : MonoBehaviour { public float speed = 60f; void Update() => transform.Rotate(0f, 0f, speed * Time.deltaTime, Space.Self); }
 }

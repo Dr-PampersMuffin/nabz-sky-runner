@@ -14,7 +14,7 @@ namespace Nabz
     public class Stage : MonoBehaviour
     {
         public static Stage I;
-        public static int ShardsGot, GatesPassed, DronesPopped;
+        public static int ShardsGot, GatesPassed, DronesPopped, PodsOpened, Dodges, ReptilesBeaten, Hits;
 
         public string Name = "FIRST LIGHT";
         public int TotalShards, TotalGates, TotalDrones;
@@ -50,7 +50,7 @@ namespace Nabz
             return s;
         }
 
-        public static void ResetCounts() { ShardsGot = 0; GatesPassed = 0; DronesPopped = 0; }
+        public static void ResetCounts() { ShardsGot = 0; GatesPassed = 0; DronesPopped = 0; PodsOpened = 0; Dodges = 0; ReptilesBeaten = 0; Hits = 0; }
 
         public static TextMesh Text(Transform parent, Vector3 pos, float size, Color c, TextAnchor anchor = TextAnchor.MiddleCenter)
         {
@@ -160,12 +160,13 @@ namespace Nabz
             bool par = seconds <= ParSeconds;
             string tick(bool b) => b ? "<color=#8BEA4B>DONE</color>" : "<color=#FF6B4A>MISSED</color>";
             return
-                "<color=#FFC83D>SKY CROWN LIT!</color>\n" +
+                "<color=#FFC83D>STAGE CLEAR!</color>\n" +
                 $"<color=#FFC83D>{starRow}</color>\n\n" +
                 $"Beat {BossName}   {tick(true)}\n" +
                 $"Shards  {ShardsGot}/{ShardTarget}   {tick(ShardsGot >= ShardTarget)}\n" +
                 $"Crown Gates  {GatesPassed}/{TotalGates}   {tick(GatesPassed >= TotalGates)}\n" +
                 $"Drones  {DronesPopped}/{DroneTarget}   {tick(DronesPopped >= DroneTarget)}\n" +
+                $"Reptiles beaten {ReptilesBeaten}   Pods {PodsOpened}   Dodges {Dodges}   Hits {Hits}\n" +
                 $"Time  {s / 60}:{s % 60:00}  (par {ParSeconds / 60:0}:{ParSeconds % 60:00})  {(par ? "<color=#8BEA4B>UNDER PAR!</color>" : "")}\n\n" +
                 "<color=#8BEA4B>A</color>  RIDE AGAIN        <color=#FF6B4A>B</color>  MAIN MENU";
         }

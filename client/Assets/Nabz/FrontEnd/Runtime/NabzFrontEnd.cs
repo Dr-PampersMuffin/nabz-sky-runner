@@ -53,6 +53,7 @@ namespace Nabz.FrontEnd
             BuildRig();
             world = NabzWorldFX.Create(Cam);
             world.transform.SetParent(transform, false);
+            if (NabzAudio.MusicOverride == null) NabzAudio.MusicOverride = Resources.Load<AudioClip>("Music/music_menu");   // original menu theme
             NabzAudio.Create(transform);
             title = NabzTitle.Create(transform, new Vector3(0f, 2.2f, 7.5f), 11.5f);   // edge to edge in view
             title.reveal = 0f; title.alpha = 0f; title.energy = 0f;

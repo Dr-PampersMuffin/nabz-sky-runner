@@ -88,6 +88,9 @@ namespace Nabz.FrontEnd
                 new Item { title = "PLAY  STYLE", sub = () => NabzSettings.Seated ? "SEATED" : "STANDING", act = () => { NabzSettings.Seated = !NabzSettings.Seated; } },
                 new Item { title = "MUSIC", sub = () => NabzSettings.MusicOn ? "ON" : "OFF", act = () => { NabzSettings.MusicOn = !NabzSettings.MusicOn; NabzAudio.I.FadeMusic(NabzSettings.MusicOn ? 0.55f : 0f); if (NabzSettings.MusicOn) NabzAudio.I.StartMusic(0.55f); } },
                 new Item { title = "TURNING", sub = () => NabzSettings.SnapTurn ? "SNAP  (comfort)" : "SMOOTH", act = () => { NabzSettings.SnapTurn = !NabzSettings.SnapTurn; } },
+                new Item { title = "GLOVES", sub = () => Nabz.Progression.SkinNames[Nabz.Progression.Skin] + "  (" + Nabz.Progression.SkinsOwned + "/" + Nabz.Progression.SkinNames.Length + ")",
+                           act = () => { Nabz.Progression.Skin = (Nabz.Progression.Skin + 1) % Nabz.Progression.SkinsOwned; NabzAudio.I.Play("chime", 0.4f); } },
+                new Item { title = "UPGRADES", sub = () => "Weapon Lv " + Nabz.Progression.WeaponLevel + "   Hearts +" + Nabz.Progression.BonusHearts + (Nabz.Progression.SandBurst ? "   SAND BURST" : ""), act = () => { NabzAudio.I.Play("chime", 0.3f); } },
                 new Item { title = "SYSTEM  CHECK", sub = NabzDiagnostics.Summary, act = () => { NabzAudio.I.Play("chime", 0.4f); }, accent = new Color(0.7f, 0.5f, 1f) },
                 new Item { title = "BACK", sub = () => "", act = GoBack },
             }, 0);

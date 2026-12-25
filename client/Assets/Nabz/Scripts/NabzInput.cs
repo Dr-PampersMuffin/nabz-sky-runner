@@ -66,7 +66,15 @@ namespace Nabz
             x = B(XRNode.LeftHand, UnityEngine.XR.CommonUsages.primaryButton);
             y = B(XRNode.LeftHand, UnityEngine.XR.CommonUsages.secondaryButton);
             trigBtn = xrRunR > 0.5f;
+            if (Bot.Active)
+            {   // automated playtest: the AutoPilot drives every input
+                xrRunR = Bot.Run; xrTrigL = Bot.Lift; xrStick = Bot.Steer; xrGripL = xrGripR = xrGrip = 0f;
+                a = Bot.Jump; b = Bot.Slide; x = Bot.Strike; y = false; trigBtn = Bot.Run > 0.5f;
+            }
         }
+
+        /// Inputs written by the AutoPilot during automated playtests (never active in normal play).
+        public static class Bot { public static bool Active, Jump, Slide, Strike; public static float Run, Lift; public static Vector2 Steer; }
 
         static float SafeF(InputAction act) { try { return act.ReadValue<float>(); } catch { return 0f; } }
         static bool Pressed(InputAction act) { try { return act.WasPressedThisFrame(); } catch { return false; } }
@@ -85,6 +93,7 @@ namespace Nabz
         public static bool Jump { get { Poll(); return Pressed(jump) || (a && !pa); } }
         public static bool Slide { get { Poll(); bool k; try { k = slide.IsPressed(); } catch { k = false; } return k || b; } }
         public static bool Strike { get { Poll(); return Pressed(strike) || (x && !px); } }
+        public static bool StrikeHeld { get { Poll(); bool k; try { k = strike.IsPressed(); } catch { k = false; } return k || x; } }
         public static bool Comfort { get { Poll(); return Pressed(comfort) || (y && !py); } }
         public static float GripL { get { Poll(); return xrGripL; } }
         public static float GripR { get { Poll(); return xrGripR; } }

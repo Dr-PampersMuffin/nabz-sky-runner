@@ -159,6 +159,21 @@ jobs:
           buildMethod: BuildScript.Capture
           allowDirtyBuild: true
 
+      - name: Autopilot playtest (rides both worlds start to finish)
+        if: always()
+        timeout-minutes: 45
+        continue-on-error: true
+        uses: game-ci/unity-test-runner@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: client
+          testMode: playmode
+          artifactsPath: playtest
+          customParameters: -buildTarget Android
+
       - name: Save screenshots to ci-reports
         if: always()
         continue-on-error: true
@@ -169,10 +184,15 @@ jobs:
           n=${{ github.run_number }}
           ls -la ci-shots 2>/dev/null || { echo "::error::no screenshots rendered"; exit 1; }
           mkdir -p out/shots/build-$n && sudo cp ci-shots/*.png out/shots/build-$n/ && sudo chown -R $USER out
+          mkdir -p out/playtest/build-$n
+          sudo cp client/ci-playtest/*.txt out/playtest/build-$n/ 2>/dev/null || true
+          sudo cp playtest/*.xml out/playtest/build-$n/ 2>/dev/null || true
+          sudo chown -R $USER out
           git init -q r && cd r
           git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/$REPO.git"
           git fetch -q origin ci-reports && git checkout -q -b ci-reports FETCH_HEAD
           mkdir -p shots && cp -r ../out/shots/build-$n shots/
+          mkdir -p playtest && cp -r ../out/playtest/build-$n playtest/ 2>/dev/null || true
           git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screenshots build $n"
           for i in 1 2 3; do git push -q origin ci-reports && break; git pull -q --rebase origin ci-reports; done
 

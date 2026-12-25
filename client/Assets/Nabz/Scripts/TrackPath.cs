@@ -17,6 +17,8 @@ namespace Nabz
         public bool GapJump;
         /// A closed ring (the boss arena): running off the end puts you back at the start.
         public bool Loops;
+        /// Every vertical loop: centre, the loop plane's side axis, radius, start distance (for landmarks and placements).
+        public readonly List<(Vector3 C, Vector3 Side, float R, float S0)> LoopInfo = new List<(Vector3, Vector3, float, float)>();
 
         /// Speed zones along the track (start, end, min speed, max speed). Crest zones hold you at the top of a
         /// drop for a heartbeat; loop zones guarantee enough speed to get round.
@@ -102,7 +104,7 @@ namespace Nabz
 
         public Vector3 Cursor => p;
         public Vector3 Heading => h;
-        float Dist => Path.Pos.Count > 1 ? EstimateLength() : 0f;
+        public float Dist => Path.Pos.Count > 1 ? EstimateLength() : 0f;
 
         float EstimateLength()
         {
@@ -218,6 +220,7 @@ namespace Nabz
             }
             p = o + right * sideShift;
             Path.Zones.Add(new Vector4(s0 - 10f, s0 + arc + 5f, 20f + radius * 0.6f, 999f));
+            Path.LoopInfo.Add((o + Vector3.up * radius + right * sideShift * 0.5f, right, radius, s0));
             return this;
         }
 
