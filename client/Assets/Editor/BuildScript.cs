@@ -252,7 +252,8 @@ public static class BuildScript
     {
         KeepVariant("Universal Render Pipeline/Lit", "lit_emission", "_EMISSION");
         KeepVariant("Universal Render Pipeline/Particles/Unlit", "pu_transparent", "_SURFACE_TYPE_TRANSPARENT");
-        KeepVariant("Universal Render Pipeline/Lit", "lit_alphatest", "_ALPHATEST_ON");     // tree impostors
+        KeepVariant("Universal Render Pipeline/Lit", "lit_alphatest", "_ALPHATEST_ON");
+        KeepVariant("Universal Render Pipeline/Unlit", "unlit_alphatest", "_ALPHATEST_ON");   // tree cards
         AssetDatabase.SaveAssets();
     }
 

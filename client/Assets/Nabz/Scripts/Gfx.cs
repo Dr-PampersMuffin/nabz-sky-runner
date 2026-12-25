@@ -55,18 +55,18 @@ namespace Nabz
             return m;
         }
 
-        /// Alpha-cutout camera-facing tree impostor material.
+        /// Alpha-cutout tree card material. Unlit: the painted tree already carries its own light and shade, and an
+        /// unlit card never blows out to white when the sun hits its back face.
         public static Material Cutout(string res)
         {
             string key = "c" + res;
             if (cache.TryGetValue(key, out var m) && m != null) return m;
             var tex = Resources.Load<Texture2D>(res);
-            m = new Material(Lit);
+            m = new Material(Unlit);
             if (tex != null) m.SetTexture("_BaseMap", tex);
-            m.SetColor("_BaseColor", Color.white);
+            m.SetColor("_BaseColor", new Color(0.93f, 0.93f, 0.9f));
             m.SetFloat("_AlphaClip", 1f); m.SetFloat("_Cutoff", 0.45f); m.EnableKeyword("_ALPHATEST_ON");
             m.SetFloat("_Cull", 0f);
-            m.SetFloat("_Smoothness", 0f);
             m.renderQueue = (int)RenderQueue.AlphaTest;
             cache[key] = m;
             return m;

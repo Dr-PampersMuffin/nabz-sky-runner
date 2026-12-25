@@ -161,7 +161,7 @@ jobs:
 
       - name: Autopilot playtest (rides both worlds start to finish)
         if: always()
-        timeout-minutes: 45
+        timeout-minutes: 50
         continue-on-error: true
         uses: game-ci/unity-test-runner@v4
         env:
@@ -172,7 +172,7 @@ jobs:
           projectPath: client
           testMode: playmode
           artifactsPath: playtest
-          customParameters: -buildTarget Android
+          customParameters: -buildTarget Android -nographics
 
       - name: Save screenshots to ci-reports
         if: always()
@@ -186,7 +186,7 @@ jobs:
           mkdir -p out/shots/build-$n && sudo cp ci-shots/*.png out/shots/build-$n/ && sudo chown -R $USER out
           mkdir -p out/playtest/build-$n
           sudo cp client/ci-playtest/*.txt out/playtest/build-$n/ 2>/dev/null || true
-          sudo cp playtest/*.xml out/playtest/build-$n/ 2>/dev/null || true
+          sudo cp playtest/*.xml playtest/*.log out/playtest/build-$n/ 2>/dev/null || true
           sudo chown -R $USER out
           git init -q r && cd r
           git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/$REPO.git"

@@ -13,6 +13,14 @@ public class AutopilotPlaytest
     [UnityTest, Timeout(1500000)] public IEnumerator World1_SkyIsles() => Ride(0, "WORLD 1  FIRST LIGHT  (Thornback)");
     [UnityTest, Timeout(1500000)] public IEnumerator World2_SunkenDesert() => Ride(1, "WORLD 2  MIRAGE RUN  (Sand Colossus)");
 
+    /// The playtest checks game logic, not pixels: switch every camera off so the software GPU in CI is not the bottleneck.
+    static void NoRender()
+    {
+        foreach (var c in Object.FindObjectsByType<Camera>(FindObjectsSortMode.None)) c.enabled = false;
+        Application.targetFrameRate = -1;
+        Time.maximumDeltaTime = 0.1f;
+    }
+
     static IEnumerator Ride(int world, string title)
     {
         LogAssert.ignoreFailingMessages = true;          // we count errors ourselves and report them all
@@ -31,11 +39,12 @@ public class AutopilotPlaytest
         var rider = Object.FindAnyObjectByType<Rider>();
         Assert.IsNotNull(rider, "the ride did not start");
         var ap = AutoPilot.Attach(rider);
+        NoRender();
         int restarts = 0, errors = 0, maxTrack = 0, maxPhase = 0;
         Time.timeScale = 2f;
         float t0 = Time.time;
         string partial = "";
-        while (Time.time - t0 < 1100f)
+        while (Time.time - t0 < 900f)
         {
             if (rider == null)
             {   // the stage restarted itself (missed every ring, or restart): keep riding
@@ -45,10 +54,16 @@ public class AutopilotPlaytest
                 rider = Object.FindAnyObjectByType<Rider>();
                 if (rider == null) break;
                 ap = AutoPilot.Attach(rider);
+                NoRender();
             }
             maxTrack = Mathf.Max(maxTrack, rider.TrackIndex);
             if (Boss.I != null) maxPhase = Mathf.Max(maxPhase, Boss.I.Phase);
             if (rider.State == Rider.Mode.Done) break;
+            if (Time.frameCount % 600 == 0)
+            {
+                Directory.CreateDirectory("ci-playtest");
+                File.WriteAllText($"ci-playtest/world{world + 1}_progress.txt", $"t {Time.time - t0:0}s track {rider.TrackIndex} s {rider.S:0} state {rider.State} boss {(Boss.I != null ? Boss.I.Phase : -1)} errors {(ap != null ? ap.Errors : 0)}\n" + (ap != null ? ap.Log.ToString() : ""));
+            }
             yield return null;
         }
         Time.timeScale = 1f;
