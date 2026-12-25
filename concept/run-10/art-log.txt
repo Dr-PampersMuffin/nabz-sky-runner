@@ -1,0 +1,10 @@
+20_tex_sand ok
+21_tex_sandstone ok
+22_tex_grass ok
+23_tex_mossrock ok
+24_tex_temple ok
+25_tex_scales ok
+26_tree_lush ok
+27_tree_blossom ok
+28_tree_palm ok
+29_tree_pine ok
