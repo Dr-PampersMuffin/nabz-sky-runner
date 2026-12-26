@@ -382,15 +382,7 @@ namespace Nabz
             body.localPosition = new Vector3(0f, sinkY, 0f); body.localRotation = Quaternion.identity; body.localScale = Vector3.one;
             transform.position = centre;
             if (chestArmour) { chestArmour.gameObject.SetActive(true); chestArmour.localScale = armourSize; }
-            if (Beaten)
-            {
-                Phase = 4; fall = 99f;
-                body.gameObject.SetActive(false);
-                foreach (var p in parts) Targeting.Killed(p.Tg);
-                portal.gameObject.SetActive(true);
-                arena.Loops = false;
-                return;
-            }
+            // every restart is a fresh stage: the boss is always back to fight. Beating it once only unlocks the next world.
             portal.gameObject.SetActive(false);
             arena.Loops = true;
         }
