@@ -148,6 +148,13 @@ P.update({
   " visible at both sides of the view) toward a chain of six giant glowing gold Crown Gates curving through a canyon of floating"
   " jungle islands, each gate bursting with gold sparkles, golden hour sunlight, sea of clouds far below, flocks of birds, a giant"
   " ancient tree with gold spiral rails ahead, and in the distance the glowing gold Sky Crown on the final island." + GAME),
+ "30_w3_entry": (False, None, "1536x1024", "First-person view from a gliding crystal-silver race track with glowing violet and aqua chevrons and gold edge rails, plunging into a vast valley of frozen floating ice spires and crystal mountains under a night sky filled with green, violet and pink aurora curtains, glowing ice temples on the peaks, a crystal gate arch ahead. Painterly stylised 3D game concept art, rich saturated magical colours, cinematic light, high detail, no text, no people."),
+ "31_w3_ice_luge": (False, None, "1536x1024", "A twisting ice-luge race track tube carved through a glowing blue glacier canyon, frozen waterfalls hanging like chandeliers, giant ice crystals glowing violet and aqua, aurora light from above, snow sparkles in the air, a corkscrew ahead. Painterly stylised 3D game concept art, rich saturated magical colours, cinematic light, high detail, no text, no people."),
+ "32_w3_aurora_flight": (False, None, "1536x1024", "First-person sky dive through rippling aurora curtains and a chain of floating crystal rings above a sea of clouds and snow-capped floating islands, shooting stars, twin moons, glowing chevron guide path of light. Painterly stylised 3D game concept art, rich saturated magical colours, cinematic light, high detail, no text, no people."),
+ "33_w3_crystal_cavern": (False, None, "1536x1024", "A gigantic crystal cavern with rotating rings of glowing ice and gold, the race track spiralling up the walls and across the ceiling, bioluminescent crystals in violet, aqua and pink, light shafts from cracks above, floating frozen platforms. Painterly stylised 3D game concept art, rich saturated magical colours, cinematic light, high detail, no text, no people."),
+ "34_w3_boss": (False, "art/concept/w2_ref/W2_05_ColossusArena.png", "1536x1024", "Re-imagine this falcon-headed stone colossus guardian as the final boss of an ice and aurora world: carved stone, gold and frost armour, glowing aqua and violet cores in its chest and arms, icy feathers, rising from a frozen circular arena of ice and gold with glowing launch geysers of ice, aurora sky at night, crystal spires around. Painterly stylised 3D game concept art, rich saturated magical colours, cinematic light, high detail, no text, no people."),
+ "35_w3_finish": (False, None, "1536x1024", "A frozen sky citadel of ice and gold on a floating mountain under aurora skies, a giant golden crown restored on its top radiating light, a violet and gold portal ring on a stone and ice dais glowing with the next world inside, frozen waterfalls, crystal pines. Painterly stylised 3D game concept art, rich saturated magical colours, cinematic light, high detail, no text, no people."),
+ "36_w2_sky_sunset": (False, None, "1536x1024", "Seamless 360-degree equirectangular panorama for a VR skybox, horizon exactly across the middle: a golden-hour desert, warm orange sun low on the horizon with rays, pink and violet clouds, layered red sandstone mesas and buttes on the horizon all around, tall amber dunes, a distant ruined temple city with arches and an aqueduct, a distant turquoise oasis. Everything far away, no foreground, left and right edges must match seamlessly, painterly stylised 3D, rich warm colours, no text."),
 })
 
 
@@ -158,7 +165,14 @@ def run(name):
         return name, "exists"
     full = prompt + (LOOK if hero else "") + ORIGINAL
     H = {"Authorization": "Bearer " + K}
-    if hero:
+    if not hero and ref and os.path.exists(os.path.join(ROOT, ref)):
+        # style reference: an approved concept image from the repo guides the look
+        rp = os.path.join(ROOT, ref)
+        with open(rp, "rb") as fh:
+            r = requests.post("https://api.openai.com/v1/images/edits", headers=H, timeout=900,
+                              data={"model": "gpt-image-2", "prompt": full, "size": size, "quality": "high", "n": "1"},
+                              files=[("image[]", (os.path.basename(rp), fh, "image/png"))])
+    elif hero:
         paths = REFS if ref == "photos" or not os.path.exists(TURN) else [TURN] + REFS[:1]
         files = [("image[]", (os.path.basename(p), open(p, "rb"), "image/jpeg" if p.endswith(".jpg") else "image/png")) for p in paths]
         r = requests.post("https://api.openai.com/v1/images/edits", headers=H, timeout=900,

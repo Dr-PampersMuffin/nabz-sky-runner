@@ -1,1 +1,1 @@
-20_tex_sand 21_tex_sandstone 22_tex_grass 23_tex_mossrock 24_tex_temple 25_tex_scales 26_tree_lush 27_tree_blossom 28_tree_palm 29_tree_pine
+30_w3_entry 31_w3_ice_luge 32_w3_aurora_flight 33_w3_crystal_cavern 34_w3_boss 35_w3_finish 36_w2_sky_sunset
