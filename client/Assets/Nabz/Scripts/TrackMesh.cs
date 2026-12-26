@@ -71,11 +71,11 @@ namespace Nabz
 
             var under = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             under.SetVertices(vb); under.SetNormals(nb); under.SetTriangles(tb, 0); under.RecalculateNormals(); under.RecalculateBounds();
-            Gfx.MeshObj("Under", under, Style == 3 ? Gfx.Solid(new Color(1f, 0.92f, 0.78f), 0.5f, 0f, new Color(0.6f, 0.45f, 0.25f)) : Style == 2 ? Gfx.Textured("Tex/ice", new Color(0.7f, 0.88f, 1f), 1f) : Style == 1 ? Gfx.Textured("Tex/sandstone", new Color(0.95f, 0.82f, 0.62f), 1f) : Gfx.Solid(new Color(0.85f, 0.82f, 0.76f), 0.5f), root.transform);
+            Gfx.MeshObj("Under", under, Style == 3 ? Gfx.Solid(new Color(0.85f, 0.72f, 0.5f), 0.5f, 0f, new Color(0.2f, 0.14f, 0.06f)) : Style == 2 ? Gfx.Textured("Tex/ice", new Color(0.7f, 0.88f, 1f), 1f) : Style == 1 ? Gfx.Textured("Tex/sandstone", new Color(0.95f, 0.82f, 0.62f), 1f) : Gfx.Solid(new Color(0.85f, 0.82f, 0.76f), 0.5f), root.transform);
 
             var rails = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             rails.SetVertices(rv); rails.SetNormals(rn); rails.SetTriangles(rt, 0); rails.RecalculateNormals(); rails.RecalculateBounds();
-            Gfx.MeshObj("Rails", rails, Style == 3 ? Gfx.Glow(new Color(1f, 0.9f, 0.65f)) : Style == 2 ? Gfx.Solid(new Color(0.85f, 0.92f, 1f), 0.95f, 0.9f, new Color(0.3f, 0.5f, 0.8f) * 0.3f) : Style == 1 ? Gfx.Solid(Gfx.Gold, 0.85f, 1f, Gfx.Gold * 0.25f) : Gfx.Solid(new Color(0.93f, 0.92f, 0.9f), 0.8f, 0.2f), root.transform);
+            Gfx.MeshObj("Rails", rails, Style == 3 ? Gfx.Solid(Gfx.Gold, 0.85f, 1f, Gfx.Gold * 0.2f) : Style == 2 ? Gfx.Solid(new Color(0.85f, 0.92f, 1f), 0.95f, 0.9f, new Color(0.3f, 0.5f, 0.8f) * 0.3f) : Style == 1 ? Gfx.Solid(Gfx.Gold, 0.85f, 1f, Gfx.Gold * 0.25f) : Gfx.Solid(new Color(0.93f, 0.92f, 0.9f), 0.8f, 0.2f), root.transform);
             var strip = new Mesh { indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             var sn = new List<Vector3>(); foreach (var _ in sv) sn.Add(Vector3.up);
             strip.SetVertices(sv); strip.SetNormals(sn); strip.SetTriangles(st, 0); strip.RecalculateBounds();

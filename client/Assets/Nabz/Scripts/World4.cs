@@ -18,7 +18,7 @@ namespace Nabz
         public static float StreamFrom, StreamTo, WallA, WhaleFrom, WhaleTo, WallB, LakeFrom, LakeTo;
         public static Vector3 CanyonFrom, CanyonTo, CanyonSide;
 
-        static readonly Color Marble = new Color(0.97f, 0.95f, 0.92f), Cloud = new Color(0.98f, 0.97f, 1f), Sun = new Color(1f, 0.82f, 0.5f);
+        static readonly Color Marble = new Color(0.9f, 0.88f, 0.85f), Cloud = new Color(0.9f, 0.88f, 0.92f), Sun = new Color(1f, 0.82f, 0.5f);
         static readonly Color Cyan = new Color(0.35f, 0.95f, 1f), Rose = new Color(1f, 0.55f, 0.7f), Violet = new Color(0.7f, 0.5f, 1f);
 
         /// The wingsuit canyon's centre line (t: 0 at the launch, 1 at the landing).
@@ -222,7 +222,7 @@ namespace Nabz
             Scenery.Birds(root, A.PosAt(A.Length * 0.4f) + Vector3.up * 20f, 22);
             B.Eval(B.Length, out var cEnd, out var cf, out _);
             World1.SkyCrown(root, cEnd, cf);
-            Palace(root, ArenaCentre + Vector3.down * 40f, 1.8f, true);
+            Palace(root, ArenaCentre + Vector3.Cross(Vector3.up, bfl) * (ArenaRadius + 160f) + Vector3.down * 40f, 1.8f, true);     // the storm-wrecked palace beyond the circuit
             crownPos = cEnd;
             return new[] { A, B, C };
         }
@@ -252,21 +252,21 @@ namespace Nabz
             RenderSettings.skybox = sky;
             DynamicGI.UpdateEnvironment();
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.8f, 0.82f, 0.95f);
-            RenderSettings.ambientEquatorColor = new Color(0.95f, 0.85f, 0.75f);
-            RenderSettings.ambientGroundColor = new Color(0.75f, 0.7f, 0.72f);
+            RenderSettings.ambientSkyColor = new Color(0.6f, 0.64f, 0.8f);
+            RenderSettings.ambientEquatorColor = new Color(0.72f, 0.62f, 0.55f);
+            RenderSettings.ambientGroundColor = new Color(0.5f, 0.45f, 0.5f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = new Color(0.98f, 0.9f, 0.82f);
             RenderSettings.fogStartDistance = 350f; RenderSettings.fogEndDistance = 2400f;
             var sun = new GameObject("Sun").AddComponent<Light>();
-            sun.type = LightType.Directional; sun.intensity = 1.45f; sun.color = Sun;
+            sun.type = LightType.Directional; sun.intensity = 1.2f; sun.color = Sun;
             sun.shadows = LightShadows.None;
             sun.transform.rotation = Quaternion.Euler(22f, 190f, 0f);       // low golden sun ahead of the start
             RenderSettings.sun = sun;
-            var sea = Gfx.Prim(PrimitiveType.Plane, Gfx.Solid(new Color(0.97f, 0.94f, 0.95f), 0.2f, 0f, new Color(0.3f, 0.27f, 0.3f)), root, Vector3.zero, new Vector3(700f, 1f, 700f));
+            var sea = Gfx.Prim(PrimitiveType.Plane, Gfx.Solid(new Color(0.9f, 0.86f, 0.88f), 0.2f), root, Vector3.zero, new Vector3(700f, 1f, 700f));
             sea.name = "CloudSea";
-            var puff = Gfx.Solid(Cloud, 0.1f, 0f, new Color(0.38f, 0.35f, 0.4f));
+            var puff = Gfx.Solid(Cloud, 0.1f, 0f, new Color(0.1f, 0.09f, 0.11f));
             var rnd = new System.Random(5);
             for (int i = 0; i < 70; i++)
             {
@@ -286,7 +286,7 @@ namespace Nabz
             var gold = Gfx.Solid(Gfx.Gold, 0.9f, 1f, Gfx.Gold * 0.3f);
             var dome = Gfx.Lathe(new[] { new Vector2(1f, 0f), new Vector2(0.95f, 0.35f), new Vector2(0.7f, 0.75f), new Vector2(0.3f, 0.95f), new Vector2(0f, 1f) }, 12);
             var spire = Gfx.Lathe(new[] { new Vector2(1f, 0f), new Vector2(0.3f, 0.6f), new Vector2(0f, 1f) }, 8);
-            Gfx.Prim(PrimitiveType.Sphere, Gfx.Solid(Cloud, 0.1f, 0f, new Color(0.35f, 0.33f, 0.38f)), g, new Vector3(0f, 0f, 0f), new Vector3(130f, 40f, 110f));
+            Gfx.Prim(PrimitiveType.Sphere, Gfx.Solid(Cloud, 0.1f, 0f, new Color(0.1f, 0.09f, 0.11f)), g, new Vector3(0f, 0f, 0f), new Vector3(130f, 40f, 110f));
             float[] tiers = big ? new[] { 60f, 44f, 30f } : new[] { 44f, 30f };
             float y = 14f;
             foreach (float w in tiers)
@@ -312,8 +312,8 @@ namespace Nabz
         static void WingsuitCanyonWalls(Transform root)
         {
             var g = new GameObject("WingsuitCanyon").transform; g.SetParent(root, false);
-            var storm = Gfx.Solid(new Color(0.52f, 0.5f, 0.66f), 0.1f, 0f, new Color(0.16f, 0.15f, 0.24f));
-            var storm2 = Gfx.Solid(new Color(0.66f, 0.62f, 0.78f), 0.1f, 0f, new Color(0.2f, 0.18f, 0.28f));
+            var storm = Gfx.Solid(new Color(0.3f, 0.32f, 0.46f), 0.05f, 0f, new Color(0.03f, 0.03f, 0.06f));
+            var storm2 = Gfx.Solid(new Color(0.42f, 0.42f, 0.58f), 0.05f, 0f, new Color(0.05f, 0.04f, 0.08f));
             var stone = Gfx.Textured("Tex/marble", new Color(0.7f, 0.68f, 0.75f), 1f);
             var rnd = new System.Random(88);
             int n = 46;
@@ -387,7 +387,7 @@ namespace Nabz
         {
             var g = new GameObject("SkyWindmill").transform; g.SetParent(root, false); g.position = at;
             var marble = Gfx.Textured("Tex/marble", Marble, 1f);
-            Gfx.Prim(PrimitiveType.Sphere, Gfx.Solid(Cloud, 0.1f, 0f, new Color(0.35f, 0.33f, 0.38f)), g, Vector3.zero, new Vector3(50f, 16f, 40f));
+            Gfx.Prim(PrimitiveType.Sphere, Gfx.Solid(Cloud, 0.1f, 0f, new Color(0.1f, 0.09f, 0.11f)), g, Vector3.zero, new Vector3(50f, 16f, 40f));
             Gfx.Prim(PrimitiveType.Cylinder, marble, g, new Vector3(0f, 25f, 0f), new Vector3(7f, 25f, 7f));
             var hub = new GameObject("Rotor").transform; hub.SetParent(g, false); hub.localPosition = new Vector3(0f, 50f, 5f);
             for (int k = 0; k < 4; k++)

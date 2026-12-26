@@ -279,10 +279,11 @@ public static class BuildScript
                     Save(cam4, rt, "w4_0" + (6 + q) + "_wingsuit_canyon_" + q); n++;
                 }
             }
-            Nabz.Boss.Preview(Nabz.World4.ArenaCentre + Vector3.up * 0f, Nabz.Boss.Kind.Leviathan);
+            t4[2].Eval(80f, out var bp4, out _, out _);
+            Nabz.Boss.Preview(bp4, Nabz.Boss.Kind.Leviathan);
             {
                 t4[2].Eval(20f, out var lp4, out var lf4, out var lu4);
-                cam4.transform.SetPositionAndRotation(lp4 + lu4 * 2f, Quaternion.LookRotation(Nabz.World4.ArenaCentre + Vector3.up * 16f - lp4));
+                cam4.transform.SetPositionAndRotation(lp4 + lu4 * 2f, Quaternion.LookRotation(bp4 + Vector3.up * 16f - lp4));
                 Save(cam4, rt, "w4_13_leviathan"); n++;
                 cam4.transform.SetPositionAndRotation(new Vector3(-300f, 420f, -260f), Quaternion.LookRotation(new Vector3(300f, -300f, 900f)));
                 Save(cam4, rt, "w4_14_overview"); n++;

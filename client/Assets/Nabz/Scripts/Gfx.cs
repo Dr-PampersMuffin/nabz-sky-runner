@@ -166,8 +166,8 @@ namespace Nabz
             {
                 float u = (x + 0.5f) / W, v = (y + 0.5f) / H;
                 float across = Mathf.Abs(u - 0.5f) * 2f;
-                Color c = Color.Lerp(new Color(1f, 0.97f, 0.9f), new Color(1f, 0.86f, 0.62f), across * across);
-                Color e = new Color(0.55f, 0.5f, 0.4f) * (1f - across * 0.6f);
+                Color c = Color.Lerp(new Color(0.86f, 0.82f, 0.76f), new Color(0.95f, 0.78f, 0.5f), across * across);
+                Color e = new Color(0.12f, 0.1f, 0.08f) * (1f - across * 0.6f);
                 for (int i = 0; i < 24; i++)
                 {
                     float du = Mathf.Abs(u - lane[i]) * W;
@@ -176,17 +176,17 @@ namespace Nabz
                     {
                         float k = (1f - dv / len[i]) * (1f - du / 1.2f);
                         Color sc = i % 3 == 0 ? new Color(0.4f, 0.95f, 1f) : new Color(1f, 0.8f, 0.3f);
-                        c = Color.Lerp(c, sc, k); e += sc * k * 1.6f;
+                        c = Color.Lerp(c, sc, k); e += sc * k * 1.1f;
                     }
                 }
-                if (across > 0.92f) { c = new Color(1f, 0.85f, 0.4f); e = c * 1.4f; }
+                if (across > 0.92f) { c = new Color(1f, 0.82f, 0.35f); e = c * 0.8f; }
                 px[y * W + x] = c; pe[y * W + x] = e;
             }
             tex.SetPixels32(px); tex.Apply(true); emi.SetPixels32(pe); emi.Apply(true);
             var m = new Material(Lit);
             m.SetTexture("_BaseMap", tex); m.SetColor("_BaseColor", Color.white);
-            m.SetFloat("_Smoothness", 0.8f);
-            m.EnableKeyword("_EMISSION"); m.SetTexture("_EmissionMap", emi); m.SetColor("_EmissionColor", Color.white * 1.2f);
+            m.SetFloat("_Smoothness", 0.7f);
+            m.EnableKeyword("_EMISSION"); m.SetTexture("_EmissionMap", emi); m.SetColor("_EmissionColor", Color.white * 0.8f);
             return m;
         }
 

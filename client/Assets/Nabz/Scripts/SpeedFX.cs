@@ -36,7 +36,7 @@ namespace Nabz
             T.Eval(s, out var p, out var f, out var u);
             var w = new GameObject("CloudWall").transform; w.SetParent(root, false);
             w.SetPositionAndRotation(p, Quaternion.LookRotation(new Vector3(f.x, 0f, f.z).normalized, Vector3.up));
-            var puff = Gfx.Solid(new Color(0.97f, 0.95f, 0.98f), 0.1f, 0f, new Color(0.35f, 0.33f, 0.38f));
+            var puff = Gfx.Solid(new Color(0.92f, 0.9f, 0.94f), 0.1f, 0f, new Color(0.12f, 0.11f, 0.13f));
             var rnd = new System.Random((int)s);
             for (int i = 0; i < 26; i++)
             {
