@@ -262,7 +262,7 @@ namespace Nabz
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional; sun.intensity = 1.45f; sun.color = Sun;
             sun.shadows = LightShadows.None;
-            sun.transform.rotation = Quaternion.Euler(22f, 10f, 0f);
+            sun.transform.rotation = Quaternion.Euler(22f, 190f, 0f);       // low golden sun ahead of the start
             RenderSettings.sun = sun;
             var sea = Gfx.Prim(PrimitiveType.Plane, Gfx.Solid(new Color(0.97f, 0.94f, 0.95f), 0.2f, 0f, new Color(0.3f, 0.27f, 0.3f)), root, Vector3.zero, new Vector3(700f, 1f, 700f));
             sea.name = "CloudSea";
