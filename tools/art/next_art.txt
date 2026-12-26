@@ -1,1 +1,1 @@
-30_w3_entry 31_w3_ice_luge 32_w3_aurora_flight 33_w3_crystal_cavern 34_w3_boss 35_w3_finish 36_w2_sky_sunset
+37_w3_sky 38_tex_ice 39_tex_snow 40_tex_frostrock 41_tree_frostpine
