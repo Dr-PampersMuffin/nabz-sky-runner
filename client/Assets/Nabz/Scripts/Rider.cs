@@ -328,7 +328,9 @@ namespace Nabz
                     return;
                 }
                 // missed: never fall forever, the wind carries you back to the landing track
-                if (pos.y < lp.y - 25f || pos.y < 3f)
+                // judged against the landing start, not the nearest point: a high stretch of the next ride passing
+                // near the dive must not count as "below the track" (that sent World 3 back to the start)
+                if (pos.y < Mathf.Min(lp.y, land.PosAt(0f).y) - 25f || pos.y < 3f)
                 {
                     if (Stage.GatesPassed == gatesAtLaunch && FellOff != null)
                     {

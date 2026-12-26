@@ -320,7 +320,9 @@ namespace Nabz
             forkSign.transform.rotation = Quaternion.LookRotation(fl0);
             OasisGate(root, A, sFork - 22f);
 
+            TrackMesh.SkipPylons = new Vector2(sFork - 15f, sRejoin + 15f);
             TrackMesh.Build(A, root, "Mirage_A");
+            TrackMesh.SkipPylons = new Vector2(-1f, -1f);
             TrackMesh.Build(B, root, "Mirage_B");
             TrackMesh.Build(C, root, "Arena2");
 

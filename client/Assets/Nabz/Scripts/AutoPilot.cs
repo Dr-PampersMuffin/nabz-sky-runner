@@ -95,7 +95,20 @@ namespace Nabz
             if (Mathf.Abs(want - lastLaneTarget) > 0.1f) { LaneChanges++; lastLaneTarget = want; }
             lane = rider.Lat;
             NabzInput.Bot.Steer = new Vector2(Mathf.Clamp((want - rider.Lat) * 1.5f, -1f, 1f), 0f);
-            if (rider.State == Rider.Mode.Fly) NabzInput.Bot.Steer = Vector2.zero;     // let the flight assist steer to the rings
+            NabzInput.Bot.Lift = 0f;
+            if (rider.State == Rider.Mode.Fly)
+            {   // fly like a player: bank toward the next ring, lift when it is above, dive when it is well below
+                NabzInput.Bot.Steer = Vector2.zero;
+                if (rider.FlightTarget != null)
+                {
+                    Vector3 to = rider.FlightTarget() - rider.transform.position;
+                    Vector3 vel = rider.Velocity; vel.y = 0f; Vector3 fl = to; fl.y = 0f;
+                    float ang = vel.sqrMagnitude > 0.1f ? Vector3.SignedAngle(vel, fl, Vector3.up) : 0f;
+                    float dh = to.y - rider.Velocity.y * 0.6f;
+                    NabzInput.Bot.Steer = new Vector2(Mathf.Clamp(ang / 25f, -1f, 1f), dh < -6f ? -0.6f : 0f);
+                    NabzInput.Bot.Lift = dh > 1.5f ? 1f : 0f;
+                }
+            }
 
             // ---- shoot whatever is hittable, a few times a second (holds X while a laser is active)
             strikeT -= Time.deltaTime;

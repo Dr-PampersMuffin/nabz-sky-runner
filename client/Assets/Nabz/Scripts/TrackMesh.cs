@@ -10,6 +10,7 @@ namespace Nabz
         public const float HalfWidth = 3f;
         /// 0 = World 1 Pearl Track (pearl, gold chevrons, teal edges); 1 = World 2 temple track (sandstone deck,
         /// turquoise glyph chevrons, raised gold rails with a teal light strip).
+        public static Vector2 SkipPylons = new Vector2(-1f, -1f);
         public static int Style;
         const float Thick = 0.35f;
 
@@ -83,6 +84,7 @@ namespace Nabz
             var pylon = Style == 2 ? Gfx.Solid(new Color(0.6f, 0.85f, 1f), 0.95f, 0f, new Color(0.2f, 0.5f, 0.9f) * 0.5f) : Style == 1 ? Gfx.Textured("Tex/temple", Color.white, 1f) : Gfx.Solid(new Color(0.78f, 0.72f, 0.6f), 0.3f);
             for (float s = 12f; s < path.Length; s += 24f)
             {
+                if (s > SkipPylons.x && s < SkipPylons.y) continue;       // a shortcut runs underneath here
                 path.Eval(s, out var p, out _, out var u);
                 if (u.y < 0.85f || p.y < 4f) continue;
                 float h = p.y - Thick;

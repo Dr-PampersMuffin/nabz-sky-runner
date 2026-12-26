@@ -162,7 +162,9 @@ namespace Nabz
             sign.text = "<<  CRYSTAL CAVERN          GLACIER LUGE  >>";
             sign.transform.rotation = Quaternion.LookRotation(fl0);
 
+            TrackMesh.SkipPylons = new Vector2(sFork - 15f, sRejoin + 15f);
             TrackMesh.Build(A, root, "Starfall_A");
+            TrackMesh.SkipPylons = new Vector2(-1f, -1f);
             TrackMesh.Build(B, root, "Starfall_B");
             TrackMesh.Build(C, root, "Starfall_C");
             TrackMesh.Build(D, root, "Arena3");
