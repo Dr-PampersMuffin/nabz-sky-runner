@@ -310,6 +310,26 @@ def sfx():
     t = T(0.5); S("sfx_hurt", np.sin(2 * np.pi * (90 + 60 * np.exp(-t * 20)) * t) * np.exp(-t * 8) + np.sign(np.sin(2 * np.pi * 140 * t)) * 0.3 * np.exp(-t * 6), 0.9)
 
 
+
+def sfx_w4():
+    """World 4: sonic boom, gear pickup, sky whale song."""
+    def S(name, x, g=0.9):
+        x = np.asarray(x, float); x = x / max(1e-6, np.abs(x).max()) * g
+        save(os.path.join(SFX, name), x)
+    T = lambda d: np.arange(int(d * SR)) / SR
+    t = T(2.6)
+    crack = hp(rng.uniform(-1, 1, len(t)), 1500) * np.exp(-t * 40) * 1.2
+    body = lp(rng.uniform(-1, 1, len(t)), 220, 3) * np.exp(-t * 1.6) * 2.5
+    thump = np.sin(2 * np.pi * (38 + 50 * np.exp(-t * 8)) * t) * np.exp(-t * 2.2) * 1.6
+    S("sfx_boom", crack + body + thump + boom(len(t)) * 0.8, 1.0)
+    t = T(1.1)
+    S("sfx_gear", sum(np.sin(2 * np.pi * hz(m) * t) * np.exp(-t * (3 + i)) * (1 + 0.3 * np.sin(2 * np.pi * 7 * t)) for i, m in enumerate((79, 83, 86, 91, 95))) + hp(rng.uniform(-1, 1, len(t)), 7000) * np.exp(-t * 9) * 0.2, 0.75)
+    t = T(4.0)
+    f = 180 + 120 * np.sin(np.pi * t / 4.0) + 30 * np.sin(2 * np.pi * 0.7 * t)
+    ph = np.cumsum(2 * np.pi * f / SR)
+    song_ = (np.sin(ph) + 0.4 * np.sin(2 * ph) + 0.2 * np.sin(3.01 * ph)) * np.sin(np.pi * t / 4.0) ** 2
+    S("sfx_whale", lp(song_, 1800) + lp(rng.uniform(-1, 1, len(t)), 300) * 0.05, 0.7)
+
 if __name__ == "__main__":
     # ---- music: world themes, boss themes, menu, victory (all original)
     song("music_menu", 108, 62, "lydian", [0, 3, 5, 4], 32, "menu", 11, 0.7)
@@ -319,5 +339,8 @@ if __name__ == "__main__":
     song("music_boss_w2", 164, 52, "hijaz", [0, 1, 6, 0], 48, "bossdesert", 51)
     song("music_w3_ride", 154, 62, "lydian", [0, 5, 3, 4], 64, "sky", 71)
     song("music_boss_w3", 166, 54, "dorian", [0, 6, 3, 4], 48, "boss", 81)
+    song("music_w4_ride", 172, 60, "major", [0, 5, 3, 4], 72, "sky", 91)
+    song("music_boss_w4", 176, 53, "minor", [0, 5, 6, 4], 48, "boss", 101)
     song("music_victory", 120, 60, "major", [0, 3, 4, 0], 8, "menu", 61, 0.8)
     sfx()
+    sfx_w4()

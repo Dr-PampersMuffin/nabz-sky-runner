@@ -17,15 +17,15 @@ namespace Nabz
     public class Boss : MonoBehaviour
     {
         public static Boss I;
-        public enum Kind { Thornback, Colossus, Falcon }
+        public enum Kind { Thornback, Colossus, Falcon, Leviathan }
         public Kind kind;
-        public string Title => kind == Kind.Thornback ? "THORNBACK" : kind == Kind.Falcon ? "AURORA WARDEN" : "SAND COLOSSUS";
+        public string Title => kind == Kind.Thornback ? "THORNBACK" : kind == Kind.Falcon ? "AURORA WARDEN" : kind == Kind.Leviathan ? "TEMPEST LEVIATHAN" : "SAND COLOSSUS";
         public int Phase { get; private set; }          // 0 waiting, 1..3, 4 defeated
         public bool Defeated => Phase >= 4;
         public System.Action OnDefeated;
 
         public static bool BeatenKind(Kind k) => PlayerPrefs.GetInt(Key(k), 0) == 1;
-        static string Key(Kind k) => k == Kind.Thornback ? "nabz_thornback_beaten" : k == Kind.Falcon ? "nabz_warden_beaten" : "nabz_colossus_beaten";
+        static string Key(Kind k) => k == Kind.Thornback ? "nabz_thornback_beaten" : k == Kind.Falcon ? "nabz_warden_beaten" : k == Kind.Leviathan ? "nabz_leviathan_beaten" : "nabz_colossus_beaten";
         public bool Beaten { get => BeatenKind(kind); set { PlayerPrefs.SetInt(Key(kind), value ? 1 : 0); PlayerPrefs.Save(); } }
 
         Rider rider; TrackPath arena; int arenaIndex;
@@ -59,7 +59,7 @@ namespace Nabz
             Vector3 a0 = b.arena.PosAt(0f); a0.y = centre.y;
             b.arenaR = Vector3.Distance(a0, centre);
             b.transform.position = centre;
-            if (kind == Kind.Thornback) b.BuildThornback(); else if (kind == Kind.Falcon) b.BuildFalcon(); else b.BuildColossus();
+            if (kind == Kind.Thornback) b.BuildThornback(); else if (kind == Kind.Falcon) b.BuildFalcon(); else if (kind == Kind.Leviathan) b.BuildLeviathan(); else b.BuildColossus();
             b.BuildPortal();
             b.BuildBars();
             b.ResetBoss();
@@ -71,7 +71,7 @@ namespace Nabz
             var b = new GameObject("BossPreview").AddComponent<Boss>();
             b.enabled = false; b.kind = kind;
             b.transform.position = pos;
-            if (kind == Kind.Thornback) b.BuildThornback(); else if (kind == Kind.Falcon) b.BuildFalcon(); else b.BuildColossus();
+            if (kind == Kind.Thornback) b.BuildThornback(); else if (kind == Kind.Falcon) b.BuildFalcon(); else if (kind == Kind.Leviathan) b.BuildLeviathan(); else b.BuildColossus();
         }
 
         // ================================================================ bodies
@@ -226,6 +226,60 @@ namespace Nabz
             armL = Limb(body, new Vector3(-15f, 26f, 0f), new Color(0.7f, 0.85f, 1f), ice2);
             armR = Limb(body, new Vector3(15f, 26f, 0f), new Color(0.7f, 0.85f, 1f), ice2);
             Targeting.AddOccluder(body, 7f);
+        }
+
+        /// World 4 boss: the TEMPEST LEVIATHAN, a sky serpent of thunderclouds and storm-blue armour plates with
+        /// glowing electric cores. It flees round the storm circuit ahead of you, firing back as you chase it.
+        void BuildLeviathan()
+        {
+            body = new GameObject("LeviathanBody").transform;
+            body.SetParent(transform, false);
+            var plate = Gfx.Solid(new Color(0.25f, 0.32f, 0.6f), 0.8f, 0.6f, new Color(0.05f, 0.08f, 0.2f));
+            var cloud = Gfx.Solid(new Color(0.55f, 0.55f, 0.7f), 0.1f, 0f, new Color(0.15f, 0.15f, 0.25f));
+            var gold = Gfx.Solid(Gfx.Gold, 0.9f, 1f, Gfx.Gold * 0.3f);
+            eyeMat = new Material(Gfx.Solid(new Color(0.6f, 0.95f, 1f), 0.9f, 0f, new Color(0.5f, 0.9f, 1f) * 3f));
+            // storm cloud trailing off it
+            var storm = new GameObject("StormTrail"); storm.transform.SetParent(body, false); storm.transform.localPosition = new Vector3(0f, 14f, -20f);
+            var ps = storm.AddComponent<ParticleSystem>();
+            var main = ps.main; main.startLifetime = 2.2f; main.startSpeed = new ParticleSystem.MinMaxCurve(1f, 4f); main.startSize = new ParticleSystem.MinMaxCurve(6f, 14f);
+            main.startColor = new Color(0.55f, 0.55f, 0.7f, 0.5f); main.maxParticles = 160; main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var em = ps.emission; em.rateOverTime = 40f;
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Sphere; sh.radius = 8f;
+            ps.GetComponent<ParticleSystemRenderer>().sharedMaterial = Scenery.SoftPuff();
+            // the serpent: a chain of armoured segments swimming behind the head
+            var segs = new List<Transform>();
+            for (int i = 0; i < 12; i++)
+            {
+                var sg = new GameObject("Seg" + i).transform; sg.SetParent(body, false); sg.localPosition = new Vector3(0f, 16f, -6f - i * 6f);
+                float r = Mathf.Lerp(9f, 3f, i / 11f);
+                Gfx.Prim(PrimitiveType.Sphere, i % 2 == 0 ? plate : cloud, sg, Vector3.zero, new Vector3(r, r * 0.9f, 7f));
+                var fin = Gfx.Lathe(new[] { new Vector2(1f, 0f), new Vector2(0f, 1f) }, 6);
+                var f = Gfx.MeshObj("Spine", fin, gold, sg); f.transform.localPosition = new Vector3(0f, r * 0.45f, 0f); f.transform.localScale = new Vector3(0.8f, r * 0.5f, 1.5f);
+                if (i % 3 == 1) Gfx.Prim(PrimitiveType.Sphere, Gfx.Glow(new Color(0.45f, 0.85f, 1f)), sg, new Vector3(0f, -r * 0.3f, r * 0.2f), Vector3.one * 1.4f);
+                segs.Add(sg);
+            }
+            body.gameObject.AddComponent<Serpent>().segs = segs;
+            head = new GameObject("Head").transform; head.SetParent(body, false); head.localPosition = new Vector3(0f, 18f, 4f);
+            Gfx.Prim(PrimitiveType.Sphere, plate, head, Vector3.zero, new Vector3(10f, 8f, 14f));
+            Gfx.Prim(PrimitiveType.Cube, plate, head, new Vector3(0f, -2.5f, 6f), new Vector3(7f, 2f, 8f));        // jaw
+            Gfx.Prim(PrimitiveType.Sphere, eyeMat, head, new Vector3(-3.2f, 1.5f, 5f), Vector3.one * 1.6f);
+            Gfx.Prim(PrimitiveType.Sphere, eyeMat, head, new Vector3(3.2f, 1.5f, 5f), Vector3.one * 1.6f);
+            var horn = Gfx.Lathe(new[] { new Vector2(1f, 0f), new Vector2(0.4f, 0.6f), new Vector2(0f, 1f) }, 6);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                var h = Gfx.MeshObj("Horn", horn, gold, head); h.transform.localPosition = new Vector3(s * 3.5f, 4f, -2f); h.transform.localRotation = Quaternion.Euler(-40f, 0f, s * -20f); h.transform.localScale = new Vector3(1f, 7f, 1f);
+            }
+            AddPart("LEFT STORM CORE", segs[2], new Vector3(-6f, 0f, 0f), 3.5f, 1, 2.4f, new Color(0.45f, 0.85f, 1f));
+            AddPart("RIGHT STORM CORE", segs[2], new Vector3(6f, 0f, 0f), 3.5f, 1, 2.4f, new Color(0.45f, 0.85f, 1f));
+            chest = AddPart("STORM HEART", body, new Vector3(0f, 12f, 2f), 4.5f, 2, 3f, new Color(1f, 0.85f, 0.4f));
+            headCore = AddPart("CROWN EYE", head, new Vector3(0f, 5f, 3f), 3.5f, 3, 1.8f, new Color(1f, 0.45f, 0.8f));
+            armourSize = new Vector3(8f, 7f, 1f);
+            chestArmour = Gfx.Prim(PrimitiveType.Cube, gold, body, new Vector3(0f, 12f, 3f), armourSize).transform;
+            armL = new GameObject("FinL").transform; armL.SetParent(body, false); armL.localPosition = new Vector3(-8f, 15f, -4f);
+            Gfx.Prim(PrimitiveType.Cube, plate, armL, new Vector3(-6f, 0f, 0f), new Vector3(12f, 0.6f, 6f));
+            armR = new GameObject("FinR").transform; armR.SetParent(body, false); armR.localPosition = new Vector3(8f, 15f, -4f);
+            Gfx.Prim(PrimitiveType.Cube, plate, armR, new Vector3(6f, 0f, 0f), new Vector3(12f, 0.6f, 6f));
+            Targeting.AddOccluder(head, 5f);
         }
 
         Transform Limb(Transform parent, Vector3 at, Color col, Material m = null)
@@ -397,7 +451,7 @@ namespace Nabz
             Sfx.Play(Sfx.Clip("sfx_roar"), 1f, n == 3 ? 0.8f : 1f);
             NabzInput.Rumble(0.9f, 0.6f);
             shake = 1f;
-            if (Music.I) Music.I.Play(kind == Kind.Thornback ? "music_boss_w1" : kind == Kind.Falcon ? "music_boss_w3" : "music_boss_w2");
+            if (Music.I) Music.I.Play(kind == Kind.Thornback ? "music_boss_w1" : kind == Kind.Falcon ? "music_boss_w3" : kind == Kind.Leviathan ? "music_boss_w4" : "music_boss_w2");
             if (n == 2 && Creatures.I != null)
             {
                 Creatures.I.Spawn(Creatures.Kind.Raptor, arenaIndex, Mathf.Repeat(rider.S + 10f, arena.Length - 12f), 1);
@@ -443,6 +497,7 @@ namespace Nabz
             if (kind == Kind.Colossus) Progression.SandBurst = true;
             if (Pods.I != null) { float s = Mathf.Min(rider.S + 60f, arena.Length - 5f); Pods.I.OnTrack(arena, s, 0f, 2.6f, Pods.Kind.Ancient); }
             Hud.Toast(kind == Kind.Thornback ? "THORNBACK FALLS!\nGrab the relic, then ride through the portal!"
+                    : kind == Kind.Leviathan ? "THE TEMPEST LEVIATHAN FALLS FROM THE SKY!\nThe STORM HEART is yours.  Ride through the portal!"
                     : kind == Kind.Falcon ? "THE AURORA WARDEN SHATTERS!\nThe STAR HEART is yours.  You conquered all three worlds!"
                                              : "THE SAND COLOSSUS CRUMBLES!\nThe SUN CORE is yours.  SAND BURST unlocked!\nRide through the portal!", 5f);
             OnDefeated?.Invoke();
@@ -474,7 +529,17 @@ namespace Nabz
             Vector3 toR = rider.transform.position - centre; toR.y = 0f;
             float reach = arenaR * (Phase == 1 ? 0.3f : Phase == 2 ? 0.45f : 0.55f);
             Vector3 goal = centre + (toR.sqrMagnitude > 1f ? toR.normalized : Vector3.forward) * reach;
-            if (act != Act.Under && act != Act.Sinking && act != Act.Emerging)
+            if (kind == Kind.Leviathan && Phase > 0 && Phase < 4 && act != Act.Under && act != Act.Sinking)
+            {   // THE CHASE: it flees ahead of you round the storm circuit, turning to fire back
+                float lead = Phase == 1 ? 60f : Phase == 2 ? 50f : 42f;
+                arena.Eval(Mathf.Repeat(rider.S + lead, arena.Length), out var cp, out var cfw, out _);
+                Vector3 g2 = cp + Vector3.up * (16f + Mathf.Sin(t * 0.7f) * 5f) + Vector3.Cross(Vector3.up, cfw) * Mathf.Sin(t * 0.45f) * 14f;
+                transform.position = Vector3.Lerp(transform.position, g2, dt * 2.5f);
+                sinkY = Mathf.MoveTowards(sinkY, 0f, dt * 18f);
+                Vector3 look = rider.transform.position - transform.position;
+                if (look.sqrMagnitude > 1f) transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(look), dt * 2.5f);
+            }
+            else if (act != Act.Under && act != Act.Sinking && act != Act.Emerging)
             {
                 transform.position = Vector3.Lerp(transform.position, goal, dt * (Phase == 3 ? 0.8f : 0.45f));
                 sinkY = Mathf.MoveTowards(sinkY, 0f, dt * 18f);
@@ -483,7 +548,7 @@ namespace Nabz
             }
             shake = Mathf.Max(0f, shake - dt);
             body.localPosition = new Vector3(Mathf.Sin(t * 37f) * shake * 0.5f, sinkY + Mathf.Sin(bob * 0.9f) * 0.8f, 0f);
-            eyeMat.SetColor("_EmissionColor", (kind == Kind.Thornback ? new Color(0.2f, 1f, 0.8f) : kind == Kind.Falcon ? new Color(0.55f, 0.9f, 1f) : new Color(1f, 0.6f, 0.1f)) * (act == Act.Charging || act == Act.Barrage ? 6f : 2.5f));
+            eyeMat.SetColor("_EmissionColor", (kind == Kind.Thornback ? new Color(0.2f, 1f, 0.8f) : kind == Kind.Falcon || kind == Kind.Leviathan ? new Color(0.55f, 0.9f, 1f) : new Color(1f, 0.6f, 0.1f)) * (act == Act.Charging || act == Act.Barrage ? 6f : 2.5f));
 
             float sw = act == Act.Sweep ? Mathf.Sin(Mathf.Clamp01(actT / 2.6f) * Mathf.PI) : 0f;
             if (armL) armL.localRotation = Quaternion.Euler(-20f - sw * 70f + Mathf.Sin(bob) * 6f, 0f, -10f - sw * 50f);
@@ -500,7 +565,7 @@ namespace Nabz
                     if (Phase == 1) BeginAct(r < 0.6f ? Act.Charging : Act.Rupture);
                     else if (Phase == 2) BeginAct(r < 0.45f ? Act.Barrage : r < 0.72f ? Act.Sinking : Act.Rupture);
                     else BeginAct(r < 0.38f ? Act.Sweep : r < 0.62f ? Act.Barrage : r < 0.82f ? Act.Sinking : Act.Rupture);
-                    nextAct = (Phase == 1 ? 3.2f : Phase == 2 ? 2.4f : 1.7f) * (kind == Kind.Falcon ? 0.8f : 1f);   // the Warden attacks faster
+                    nextAct = (Phase == 1 ? 3.2f : Phase == 2 ? 2.4f : 1.7f) * (kind == Kind.Falcon ? 0.8f : kind == Kind.Leviathan ? 0.75f : 1f);   // the Warden attacks faster
                 }
             }
             Vector3 muzzle = armR ? armR.TransformPoint(new Vector3(0f, -18f, 4f)) : head.position;
@@ -634,5 +699,19 @@ namespace Nabz
         public int side = 1; Quaternion rest;
         void Start() => rest = transform.localRotation;
         void Update() => transform.localRotation = rest * Quaternion.Euler(0f, side * Mathf.Sin(Time.time * 1.4f) * 14f, side * Mathf.Sin(Time.time * 1.4f + 0.6f) * 6f);
+    }
+
+    /// The Leviathan's body swims: each segment sways a little later than the one before it.
+    public class Serpent : MonoBehaviour
+    {
+        public List<Transform> segs; Vector3[] home;
+        void Update()
+        {
+            if (segs == null) return;
+            if (home == null) { home = new Vector3[segs.Count]; for (int i = 0; i < segs.Count; i++) home[i] = segs[i].localPosition; }
+            float t = Time.time;
+            for (int i = 0; i < segs.Count; i++)
+                segs[i].localPosition = home[i] + new Vector3(Mathf.Sin(t * 2f - i * 0.5f) * (1f + i * 0.5f), Mathf.Sin(t * 1.5f - i * 0.4f) * (0.5f + i * 0.3f), 0f);
+        }
     }
 }

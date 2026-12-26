@@ -33,6 +33,12 @@ namespace Nabz
         public static int BonusHearts { get => PlayerPrefs.GetInt("nabz_hearts", 0); set { PlayerPrefs.SetInt("nabz_hearts", Mathf.Clamp(value, 0, 2)); PlayerPrefs.Save(); } }
         public static int Relics { get => PlayerPrefs.GetInt("nabz_relics", 0); set { PlayerPrefs.SetInt("nabz_relics", value); PlayerPrefs.Save(); } }
         public static Color SkinColor => SkinColors[Skin];
+        /// Gear found in the Cloud Kingdom: every 3 pieces raise a level (max 5). Wings: faster flight, longer glide.
+        /// Boots: higher top speed on the track. Gloves: stronger shots (the weapon level).
+        public static int WingLevel { get => PlayerPrefs.GetInt("nabz_wings", 0); set { PlayerPrefs.SetInt("nabz_wings", Mathf.Clamp(value, 0, 5)); PlayerPrefs.Save(); } }
+        public static int BootLevel { get => PlayerPrefs.GetInt("nabz_boots", 0); set { PlayerPrefs.SetInt("nabz_boots", Mathf.Clamp(value, 0, 5)); PlayerPrefs.Save(); } }
+        public static int Pieces(string gear) => PlayerPrefs.GetInt("nabz_pc_" + gear, 0);
+        public static void SetPieces(string gear, int n) { PlayerPrefs.SetInt("nabz_pc_" + gear, n); PlayerPrefs.Save(); }
         public static bool SandBurst { get => PlayerPrefs.GetInt("nabz_sandburst", 0) == 1; set { PlayerPrefs.SetInt("nabz_sandburst", value ? 1 : 0); PlayerPrefs.Save(); } }
     }
 

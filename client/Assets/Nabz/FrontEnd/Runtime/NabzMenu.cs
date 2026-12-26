@@ -51,7 +51,7 @@ namespace Nabz.FrontEnd
                 new Item { title = "RESTART  LEVEL", sub = () => "World " + (PlayerPrefs.GetInt("nabz_last_world", 0) + 1) + " from the start",
                            act = () => { Nabz.SaveSystem.PendingLoad = -1; Nabz.Bootstrap.World = PlayerPrefs.GetInt("nabz_last_world", 0); fe.Play(); }, accent = new Color(0.72f, 0.55f, 1f) },
                 new Item { title = "LOAD  GAME", sub = () => "3 slots + auto", act = LoadPage, accent = new Color(1f, 0.78f, 0.25f) },
-                new Item { title = "WORLDS", sub = () => (Open(2) ? "3" : Open(1) ? "2" : "1") + " of 8 open", act = WorldsPage },
+                new Item { title = "WORLDS", sub = () => (Open(3) ? "4" : Open(2) ? "3" : Open(1) ? "2" : "1") + " of 8 open", act = WorldsPage },
                 new Item { title = "COMFORT", sub = () => NabzSettings.ComfortName(NabzSettings.Comfort), act = CycleComfort, accent = new Color(0.4f, 1f, 0.95f) },
                 new Item { title = "CONTROLS", sub = () => "Run, jump, fly", act = ControlsPage, accent = new Color(0.55f, 0.95f, 0.4f) },
                 new Item { title = "SETTINGS", sub = () => "Style, music, turning", act = SettingsPage },
@@ -59,7 +59,7 @@ namespace Nabz.FrontEnd
             }, 0);
         }
 
-        static bool Open(int w) => w == 0 || (w == 1 && Nabz.Boss.BeatenKind(Nabz.Boss.Kind.Thornback)) || (w == 2 && Nabz.Boss.BeatenKind(Nabz.Boss.Kind.Colossus));
+        static bool Open(int w) => w == 0 || (w == 1 && Nabz.Boss.BeatenKind(Nabz.Boss.Kind.Thornback)) || (w == 2 && Nabz.Boss.BeatenKind(Nabz.Boss.Kind.Colossus)) || (w == 3 && Nabz.Boss.BeatenKind(Nabz.Boss.Kind.Falcon));
 
         void WorldsPage()
         {
@@ -72,7 +72,7 @@ namespace Nabz.FrontEnd
                 list.Add(new Item
                 {
                     title = names[i], locked = !Open(w),
-                    sub = () => w == 0 ? "World 1\nReady" : w == 1 ? (Open(1) ? "World 2\nReady" : "Beat Thornback") : w == 2 ? (Open(2) ? "World 3\nReady" : "Beat the Sand Colossus") : "Coming soon",
+                    sub = () => w == 0 ? "World 1\nReady" : w == 1 ? (Open(1) ? "World 2\nReady" : "Beat Thornback") : w == 2 ? (Open(2) ? "World 3\nReady" : "Beat the Sand Colossus") : w == 3 ? (Open(3) ? "World 4\nReady" : "Beat the Aurora Warden") : "Coming soon",
                     act = () =>
                     {
                         bool open = Open(w);
@@ -94,7 +94,7 @@ namespace Nabz.FrontEnd
                 new Item { title = "TURNING", sub = () => NabzSettings.SnapTurn ? "SNAP  (comfort)" : "SMOOTH", act = () => { NabzSettings.SnapTurn = !NabzSettings.SnapTurn; } },
                 new Item { title = "GLOVES", sub = () => Nabz.Progression.SkinNames[Nabz.Progression.Skin] + "  (" + Nabz.Progression.SkinsOwned + "/" + Nabz.Progression.SkinNames.Length + ")",
                            act = () => { Nabz.Progression.Skin = (Nabz.Progression.Skin + 1) % Nabz.Progression.SkinsOwned; NabzAudio.I.Play("chime", 0.4f); } },
-                new Item { title = "UPGRADES", sub = () => "Weapon Lv " + Nabz.Progression.WeaponLevel + "   Hearts +" + Nabz.Progression.BonusHearts + (Nabz.Progression.SandBurst ? "   SAND BURST" : ""), act = () => { NabzAudio.I.Play("chime", 0.3f); } },
+                new Item { title = "UPGRADES", sub = () => "Gloves " + Nabz.Progression.WeaponLevel + "  Wings " + Nabz.Progression.WingLevel + "  Boost " + Nabz.Progression.BootLevel + "  Hearts +" + Nabz.Progression.BonusHearts + (Nabz.Progression.SandBurst ? "   SAND BURST" : ""), act = () => { NabzAudio.I.Play("chime", 0.3f); } },
                 new Item { title = "SYSTEM  CHECK", sub = NabzDiagnostics.Summary, act = () => { NabzAudio.I.Play("chime", 0.4f); }, accent = new Color(0.7f, 0.5f, 1f) },
                 new Item { title = "BACK", sub = () => "", act = GoBack },
             }, 0);

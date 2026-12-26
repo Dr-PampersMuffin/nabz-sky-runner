@@ -245,6 +245,48 @@ public static class BuildScript
                 cam3.transform.SetPositionAndRotation(new Vector3(-260f, 260f, -200f), Quaternion.LookRotation(new Vector3(260f, -200f, 600f)));
                 Save(cam3, rt, "w3_18_overview"); n++;
             }
+            // ---- World 4: Cloud Kingdom
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            Nabz.TrackMesh.Style = 3;
+            var root4 = new GameObject("World4").transform;
+            Nabz.World4.Sky(root4);
+            var pk4 = Nabz.Pickups.Create(null);
+            var dr4 = Nabz.Drones.Create(null);
+            var t4 = Nabz.World4.Build(root4, pk4, dr4, out _);
+            var cam4 = new GameObject("CaptureCam4").AddComponent<Camera>();
+            cam4.nearClipPlane = 0.05f; cam4.farClipPlane = 4000f; cam4.fieldOfView = 90f;
+            cam4.clearFlags = CameraClearFlags.Skybox;
+            rt = new RenderTexture(960, 540, 24);
+            cam4.targetTexture = rt;
+            var shots4 = new (string, int, float)[] { ("w4_01_balcony", 0, 0.02f), ("w4_02_jetstream_split", 0, 0.12f), ("w4_04_dragon_run", 0, 0.7f),
+                ("w4_05_cloud_wall", 0, 0.9f), ("w4_08_storm_bridge", 1, 0.05f), ("w4_09_whale_straight", 1, 0.2f), ("w4_10_gauntlet", 1, 0.36f),
+                ("w4_11_hyperspeed_lake", 1, 0.62f), ("w4_12_lake_end", 1, 0.9f) };
+            foreach (var (name, t, k) in shots4)
+            {
+                var T = t4[t];
+                T.Eval(T.Length * k, out var p, out var f, out var u);
+                cam4.transform.SetPositionAndRotation(p + u * 1.6f, Quaternion.LookRotation(f, u));
+                Save(cam4, rt, name); n++;
+            }
+            {
+                var hi = t4[0].Forks.Count > 1 ? t4[0].Forks[1].P : null;
+                if (hi != null) { hi.Eval(hi.Length * 0.45f, out var hp, out var hf, out var hu); cam4.transform.SetPositionAndRotation(hp + hu * 1.6f, Quaternion.LookRotation(hf, hu)); Save(cam4, rt, "w4_03_high_stream"); n++; }
+                for (int q = 0; q < 3; q++)
+                {
+                    float ct = 0.15f + q * 0.3f;
+                    Vector3 c0 = Nabz.World4.CanyonAt(ct), c1 = Nabz.World4.CanyonAt(ct + 0.01f);
+                    cam4.transform.SetPositionAndRotation(c0, Quaternion.LookRotation(c1 - c0));
+                    Save(cam4, rt, "w4_0" + (6 + q) + "_wingsuit_canyon_" + q); n++;
+                }
+            }
+            Nabz.Boss.Preview(Nabz.World4.ArenaCentre + Vector3.up * 0f, Nabz.Boss.Kind.Leviathan);
+            {
+                t4[2].Eval(20f, out var lp4, out var lf4, out var lu4);
+                cam4.transform.SetPositionAndRotation(lp4 + lu4 * 2f, Quaternion.LookRotation(Nabz.World4.ArenaCentre + Vector3.up * 16f - lp4));
+                Save(cam4, rt, "w4_13_leviathan"); n++;
+                cam4.transform.SetPositionAndRotation(new Vector3(-300f, 420f, -260f), Quaternion.LookRotation(new Vector3(300f, -300f, 900f)));
+                Save(cam4, rt, "w4_14_overview"); n++;
+            }
             Debug.Log($"[Capture] {n} shots, renderers {UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Length}");
             EditorApplication.Exit(0);
         }

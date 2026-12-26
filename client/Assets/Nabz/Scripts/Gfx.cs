@@ -112,6 +112,7 @@ namespace Nabz
             string key = "track" + TrackMesh.Style;
             if (cache.TryGetValue(key, out var m) && m != null) return m;
             bool desert = TrackMesh.Style == 1, ice = TrackMesh.Style == 2;
+            if (TrackMesh.Style == 3) { m = Jetstream(); cache[key] = m; return m; }
             const int W = 128, H = 128;
             var tex = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, anisoLevel = 4 };
             var emi = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat };
@@ -146,6 +147,46 @@ namespace Nabz
             m.SetTexture("_EmissionMap", emi);
             m.SetColor("_EmissionColor", Color.white * 1.4f);
             cache[key] = m;
+            return m;
+        }
+
+        /// World 4 jetstream deck: a ribbon of living wind, cream-white with flowing gold and cyan streaks.
+        /// The Flow component scrolls it so the wind always rushes toward you.
+        static Material Jetstream()
+        {
+            const int W = 128, H = 256;
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, anisoLevel = 4 };
+            var emi = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat };
+            var px = new Color32[W * H]; var pe = new Color32[W * H];
+            var rnd = new System.Random(3);
+            float[] lane = new float[24]; float[] ph = new float[24]; float[] len = new float[24];
+            for (int i = 0; i < 24; i++) { lane[i] = (float)rnd.NextDouble(); ph[i] = (float)rnd.NextDouble(); len[i] = 0.08f + (float)rnd.NextDouble() * 0.25f; }
+            for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++)
+            {
+                float u = (x + 0.5f) / W, v = (y + 0.5f) / H;
+                float across = Mathf.Abs(u - 0.5f) * 2f;
+                Color c = Color.Lerp(new Color(1f, 0.97f, 0.9f), new Color(1f, 0.86f, 0.62f), across * across);
+                Color e = new Color(0.55f, 0.5f, 0.4f) * (1f - across * 0.6f);
+                for (int i = 0; i < 24; i++)
+                {
+                    float du = Mathf.Abs(u - lane[i]) * W;
+                    float dv = Mathf.Repeat(v - ph[i], 1f);
+                    if (du < 1.2f && dv < len[i])
+                    {
+                        float k = (1f - dv / len[i]) * (1f - du / 1.2f);
+                        Color sc = i % 3 == 0 ? new Color(0.4f, 0.95f, 1f) : new Color(1f, 0.8f, 0.3f);
+                        c = Color.Lerp(c, sc, k); e += sc * k * 1.6f;
+                    }
+                }
+                if (across > 0.92f) { c = new Color(1f, 0.85f, 0.4f); e = c * 1.4f; }
+                px[y * W + x] = c; pe[y * W + x] = e;
+            }
+            tex.SetPixels32(px); tex.Apply(true); emi.SetPixels32(pe); emi.Apply(true);
+            var m = new Material(Lit);
+            m.SetTexture("_BaseMap", tex); m.SetColor("_BaseColor", Color.white);
+            m.SetFloat("_Smoothness", 0.8f);
+            m.EnableKeyword("_EMISSION"); m.SetTexture("_EmissionMap", emi); m.SetColor("_EmissionColor", Color.white * 1.2f);
             return m;
         }
 

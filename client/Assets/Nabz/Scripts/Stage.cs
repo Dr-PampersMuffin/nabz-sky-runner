@@ -134,7 +134,7 @@ namespace Nabz
             if (rider.OnBranch)
             {
                 var main = rider.Tracks[rider.TrackIndex];
-                sNow = main.BranchS0 + rider.S / Mathf.Max(1f, rider.Path.Length) * (main.BranchRejoin - main.BranchS0);
+                sNow = rider.BranchFrom + rider.S / Mathf.Max(1f, rider.Path.Length) * (rider.BranchTo - rider.BranchFrom);
             }
             return Mathf.Clamp01((before + sNow) / total);
         }

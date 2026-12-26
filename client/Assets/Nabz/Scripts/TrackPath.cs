@@ -19,6 +19,25 @@ namespace Nabz
         public bool Loops;
         /// A fork: at BranchS0, steering to the LEFT takes the Branch path; it rejoins this track at BranchRejoin.
         public TrackPath Branch; public float BranchS0, BranchRejoin;
+        /// Extra splits (World 4 jetstreams): Side -1 = lean left, +1 = lean right at S0; rejoins the main track at Rejoin.
+        public readonly List<(TrackPath P, float S0, float Rejoin, int Side, string Name)> Forks = new List<(TrackPath, float, float, int, string)>();
+
+        /// A parallel stream beside/above this track from s0 to s1, easing out to its offset and back in so it merges.
+        public TrackPath Parallel(float s0, float s1, float side, float up)
+        {
+            var t = new TrackPath();
+            for (float s = s0; s <= s1; s += 1f)
+            {
+                Eval(s, out var p, out var f, out var u);
+                Vector3 r = Vector3.Cross(Vector3.up, new Vector3(f.x, 0f, f.z).normalized);
+                float k = (s - s0) / (s1 - s0);
+                float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k / 0.15f)) * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((1f - k) / 0.15f));
+                t.Pos.Add(p + r * side * e + Vector3.up * up * e);
+                t.Up.Add(u);
+            }
+            t.Finish();
+            return t;
+        }
 
         /// A smooth Bezier track from one point/heading to another, dipping (or rising) by 'dip' in the middle.
         public static TrackPath Curve(Vector3 p0, Vector3 f0, Vector3 p1, Vector3 f1, float dip)

@@ -74,17 +74,19 @@ namespace Nabz
 
             Hud.Pearls = 0; Stage.ResetCounts();
             int pending = SaveSystem.PendingLoad;
-            if (pending >= 0) { var peek = SaveSystem.Read(pending); if (peek != null) World = Mathf.Clamp(peek.world, 0, 2); }
-            if (pendingData != null) World = Mathf.Clamp(pendingData.world, 0, 2);
-            World = Mathf.Clamp(World, 0, 2);
+            if (pending >= 0) { var peek = SaveSystem.Read(pending); if (peek != null) World = Mathf.Clamp(peek.world, 0, 3); }
+            if (pendingData != null) World = Mathf.Clamp(pendingData.world, 0, 3);
+            World = Mathf.Clamp(World, 0, 3);
+            if (World == 3 && !Boss.BeatenKind(Boss.Kind.Falcon)) World = 2;       // World 4 opens after the Aurora Warden
             if (World == 2 && !Boss.BeatenKind(Boss.Kind.Colossus)) World = 1;      // World 3 opens after the Sand Colossus
             if (World == 1 && !Boss.BeatenKind(Boss.Kind.Thornback)) World = 0;     // World 2 opens after Thornback
 
             PlayerPrefs.SetInt("nabz_last_world", World); PlayerPrefs.Save();
             TrackMesh.Style = World;      // 0 pearl, 1 sandstone-and-gold temple track, 2 glacier ice
-            Creatures.Ice = World == 2; WorldMood.Snow = World == 2;
+            Creatures.Ice = World == 2; WorldMood.Snow = World == 2; Creatures.Sky = World == 3;
+            Rider.SpeedBonus = 0f; Rider.FlightBonus = 0f; Rider.Glide = false; Rider.FlightAccel = null; Creatures.OnKilled = null;
             var world = new GameObject("World").transform;
-            if (World == 2) World3.Sky(world); else if (World == 1) World2.Sky(world); else World1.Sky(world);
+            if (World == 3) World4.Sky(world); else if (World == 2) World3.Sky(world); else if (World == 1) World2.Sky(world); else World1.Sky(world);
             rider = Rider.Create();
             Sfx.Create(rider.Head);
             Hud.Create(rider);
@@ -94,7 +96,16 @@ namespace Nabz
             var music = Music.Create(rider);
             pickups = Pickups.Create(rider);
             drones = Drones.Create(rider);
-            if (World == 2)
+            if (World == 3)
+            {
+                rider.Tracks = World4.Build(world, pickups, drones, out crown);
+                Stage.Gaps = World4.Gaps;
+                Stage.Milestones = new[] { "JETSTREAM", "MACH 1", "CANYON", "LAKE", "CHASE" };
+                Stage.MilestoneAt = new[] { 0.06f, 0.2f, 0.4f, 0.75f, 0.95f };
+                Stage.StageLine = "<color=#FFC83D>WORLD 4</color>  <color=#7FE8FF>SKYBREAKER</color>";
+                Stage.BossName = "TEMPEST LEVIATHAN";
+            }
+            else if (World == 2)
             {
                 rider.Tracks = World3.Build(world, pickups, drones, out crown);
                 Stage.Gaps = World3.Gaps;
@@ -130,7 +141,12 @@ namespace Nabz
             rider.FellOff = RestartStage;
             pause.MainMenu = () => { GoToMenu = true; UnityEngine.SceneManagement.SceneManager.LoadScene(0); };
             rider.OnFinish = Finish;
-            if (World == 2)
+            if (World == 3)
+            {
+                boss = Boss.Create(rider, rider.Tracks.Length - 1, World4.ArenaCentre, Boss.Kind.Leviathan);
+                mood = WorldMood.Create(rider, 99, 0f, 0f, 1e9f);
+            }
+            else if (World == 2)
             {
                 boss = Boss.Create(rider, rider.Tracks.Length - 1, World3.ArenaCentre, Boss.Kind.Falcon);
                 mood = WorldMood.Create(rider, 99, 0f, 0f, 1e9f);
@@ -149,8 +165,9 @@ namespace Nabz
             // encounters along the rides: obstacles, reptiles, supply pods (both worlds)
             var hz = Hazards.Create(rider, World == 1);
             var cr = Creatures.Create(rider, World == 1);
-            if (World == 2) World3.Encounters(rider, hz, cr, Pods.I); else if (World == 1) World2.Encounters(rider, hz, cr, Pods.I); else World1.Encounters(rider, hz, cr, Pods.I);
-            music.Play(World == 2 ? "music_w3_ride" : World == 1 ? "music_w2_ride" : "music_w1_ride");
+            if (World == 3) World4.Encounters(rider, hz, cr, Pods.I, Gear.Create(rider), SpeedFX.Create(rider), world);
+            else if (World == 2) World3.Encounters(rider, hz, cr, Pods.I); else if (World == 1) World2.Encounters(rider, hz, cr, Pods.I); else World1.Encounters(rider, hz, cr, Pods.I);
+            music.Play(World == 3 ? "music_w4_ride" : World == 2 ? "music_w3_ride" : World == 1 ? "music_w2_ride" : "music_w1_ride");
             rider.FlightTarget = NextGate;
             zuzu = MakeZuzu();
             TitleLogo();
@@ -221,7 +238,7 @@ namespace Nabz
             }
             if (timing) clock += Time.deltaTime;
 
-            if (rider.State == Rider.Mode.Done && Time.time > doneAt + 3.5f && World < 2 && boss && boss.Defeated && NabzInput.Continue)
+            if (rider.State == Rider.Mode.Done && Time.time > doneAt + 3.5f && World < 3 && boss && boss.Defeated && NabzInput.Continue)
             {
                 // through the portal: on to the next world
                 World += 1; SaveSystem.PendingLoad = -1;
@@ -232,6 +249,8 @@ namespace Nabz
             {
                 pickups.ResetAll(); drones.ResetAll();
             if (boss) boss.ResetBoss();
+            if (Gear.I) Gear.I.ResetAll();
+            if (SpeedFX.I) SpeedFX.I.ResetFX();
             if (mood) mood.ResetMood();
                 Hud.Pearls = 0;
                 Stage.ResetCounts();
@@ -251,7 +270,7 @@ namespace Nabz
         SaveData Capture()
         {
             var d = new SaveData();
-            d.world = World; d.stage = World == 2 ? "STARFALL" : World == 1 ? "MIRAGE RUN" : "FIRST LIGHT";
+            d.world = World; d.stage = World == 3 ? "SKYBREAKER" : World == 2 ? "STARFALL" : World == 1 ? "MIRAGE RUN" : "FIRST LIGHT";
             if (rider.State == Rider.Mode.Fly || rider.State == Rider.Mode.Gap) { d.track = Mathf.Min(rider.TrackIndex + 1, rider.Tracks.Length - 1); d.s = 0f; d.speed = 20f; }
             else if (rider.State == Rider.Mode.Intro) { d.track = 0; d.s = 2f; d.speed = 0f; }
             else { d.track = rider.TrackIndex; d.s = rider.S; d.speed = rider.Speed; }
@@ -301,8 +320,10 @@ namespace Nabz
                     res = "WORLD 1 CLEAR!  THORNBACK DEFEATED\n" + res.Replace("RIDE AGAIN", "ENTER WORLD 2");
                 else if (World == 1)
                     res = "WORLD 2 CLEAR!  SAND COLOSSUS DEFEATED\n" + res.Replace("RIDE AGAIN", "ENTER WORLD 3");
+                else if (World == 2)
+                    res = "WORLD 3 CLEAR!  THE AURORA WARDEN IS DEFEATED\n" + res.Replace("RIDE AGAIN", "ENTER WORLD 4");
                 else
-                    res = "WORLD 3 CLEAR!  THE AURORA WARDEN IS DEFEATED\nYOU CONQUERED ALL THREE WORLDS!\n" + res;
+                    res = $"WORLD 4 CLEAR!  THE TEMPEST LEVIATHAN IS DEFEATED\nSonic booms {(SpeedFX.I ? SpeedFX.I.Booms : 0)}   Gear found {Gear.Collected}\nWorlds 5 to 8 are coming!\n" + res;
             }
             Hud.Toast(res, 600f);
         }

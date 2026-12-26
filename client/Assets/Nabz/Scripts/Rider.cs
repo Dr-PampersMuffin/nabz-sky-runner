@@ -18,6 +18,10 @@ namespace Nabz
         public TrackPath[] Tracks;
         /// True while riding a fork's side route (the canyon shortcut); TrackIndex still names the main track.
         public bool OnBranch; float branchRejoin;
+        public float BranchFrom, BranchTo;          // main-track span of the branch being ridden (for progress)
+        /// World 4 speed: extra top speed on the track, extra flight speed, and the long wingsuit glide.
+        public static float SpeedBonus, FlightBonus; public static bool Glide;
+        public static System.Func<Vector3, float> FlightAccel;    // proximity boost in the wingsuit canyon
         public int TrackIndex;
         public float S, Speed, Lat, JumpH;
         public Vector3 Velocity;          // flight
@@ -159,12 +163,12 @@ namespace Nabz
             if (PowerUps.Speed > 0f) Speed += 8f * dt;
             if (od > 0f && !odWas && Progression.SandBurst) SandBurst();
             odWas = od > 0f;
-            float cap = MaxSpeed + od * 10f + (PowerUps.Speed > 0f ? 9f : 0f);
+            float cap = MaxSpeed + od * 10f + (PowerUps.Speed > 0f ? 9f : 0f) + SpeedBonus + Progression.BootLevel * 2f;
             float minS = 8f;
             foreach (var z in Path.Zones)
                 if (S >= z.x && S <= z.y) { minS = z.z; cap = Mathf.Min(cap, z.w); }
             foreach (var b in Path.Boosts)
-                if (S >= b.x && S <= b.y) { Speed += b.z * dt; cap = Mathf.Max(cap, MaxSpeed + 12f); NabzInput.Rumble(0.35f, 0.05f); }
+                if (S >= b.x && S <= b.y) { Speed += b.z * dt; cap = Mathf.Max(cap, MaxSpeed + 12f + SpeedBonus); NabzInput.Rumble(0.35f, 0.05f); }
             Speed = Mathf.Clamp(Speed, minS, cap);
 
             // steer across the deck; slide crouches
@@ -203,9 +207,19 @@ namespace Nabz
             // forks: steer LEFT at the split to take the side route
             if (!OnBranch && Path.Branch != null && S - Speed * dt < Path.BranchS0 && S >= Path.BranchS0 && Lat < -0.6f)
             {
+                BranchFrom = Path.BranchS0; BranchTo = Path.BranchRejoin;
                 branchRejoin = Path.BranchRejoin; Path = Path.Branch; S = 0f; OnBranch = true; crestIx = 0;
                 Hud.Toast("CANYON SHORTCUT!", 1.2f); NabzInput.Rumble(0.4f, 0.1f);
             }
+            if (!OnBranch)
+                foreach (var fk in Path.Forks)          // World 4 jetstreams: lean left or right at the split to change stream
+                    if (S - Speed * dt < fk.S0 && S >= fk.S0 && (fk.Side < 0 ? Lat < -0.6f : Lat > 0.6f))
+                    {
+                        BranchFrom = fk.S0; BranchTo = fk.Rejoin;
+                        branchRejoin = fk.Rejoin; Path = fk.P; S = 0f; OnBranch = true; crestIx = 0;
+                        Hud.Toast(fk.Name, 1.4f); NabzInput.Rumble(0.5f, 0.15f); Sfx.Play(Sfx.Whoosh, 0.8f, 1.3f);
+                        break;
+                    }
             if (OnBranch && S >= Path.Length)
             {
                 float sp = Speed, lt = Lat;
@@ -300,12 +314,15 @@ namespace Nabz
             float lift = NabzInput.LeftTrigger;
             float dive = Mathf.Clamp01(-st.y), climb = Mathf.Max(Mathf.Clamp01(st.y), lift);
             float vy = Velocity.y;
-            vy += (-G * (0.42f + dive * 1.3f) + climb * 13f) * dt;
+            if (Glide)
+                vy = Mathf.MoveTowards(vy, -4.5f + climb * (9f + Progression.WingLevel) - dive * 20f, 14f * dt);   // wingsuit: a long, flat glide
+            else vy += (-G * (0.42f + dive * 1.3f) + climb * 13f) * dt;
             vy = Mathf.Clamp(vy, -30f, 12f);
             if (lift > 0.5f && !liftWas) { NabzInput.Rumble(0.3f, 0.08f, true, false); }
             liftWas = lift > 0.5f;
             hs += (dive * 6f - climb * 3f - 0.4f + NabzInput.Run * 3f) * dt;
-            hs = Mathf.Clamp(hs, 14f, MaxSpeed + 10f);
+            if (FlightAccel != null) hs += FlightAccel(transform.position) * dt;
+            hs = Mathf.Clamp(hs, Glide ? 30f : 14f, MaxSpeed + 10f + Progression.WingLevel * 3f + FlightBonus);
             if (flat.sqrMagnitude < 1e-4f) flat = transform.forward;
             Velocity = flat.normalized * hs + Vector3.up * vy;
             Sfx.Speed = Velocity.magnitude / 55f;

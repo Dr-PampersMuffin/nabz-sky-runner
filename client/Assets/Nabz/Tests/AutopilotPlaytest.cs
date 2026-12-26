@@ -13,6 +13,7 @@ public class AutopilotPlaytest
     [UnityTest, Timeout(1500000)] public IEnumerator World1_SkyIsles() => Ride(0, "WORLD 1  FIRST LIGHT  (Thornback)");
     [UnityTest, Timeout(1500000)] public IEnumerator World2_SunkenDesert() => Ride(1, "WORLD 2  MIRAGE RUN  (Sand Colossus)");
     [UnityTest, Timeout(1500000)] public IEnumerator World3_AuroraSpires() => Ride(2, "WORLD 3  STARFALL  (Aurora Warden)");
+    [UnityTest, Timeout(1500000)] public IEnumerator World4_CloudKingdom() => Ride(3, "WORLD 4  SKYBREAKER  (Tempest Leviathan)");
 
     /// The playtest checks game logic, not pixels: switch every camera off so the software GPU in CI is not the bottleneck.
     static void NoRender()
@@ -28,6 +29,7 @@ public class AutopilotPlaytest
         PlayerPrefs.DeleteAll();
         if (world >= 1) PlayerPrefs.SetInt("nabz_thornback_beaten", 1);
         if (world >= 2) PlayerPrefs.SetInt("nabz_colossus_beaten", 1);
+        if (world >= 3) PlayerPrefs.SetInt("nabz_warden_beaten", 1);
         Bootstrap.World = world; Bootstrap.GoToMenu = false; SaveSystem.PendingLoad = -1;
         // load the real game scene: everything from any previous ride is torn down, a fresh Bootstrap builds the world
         UnityEngine.SceneManagement.SceneManager.LoadScene(0);
@@ -64,7 +66,8 @@ public class AutopilotPlaytest
         }
         Time.timeScale = 1f;
         float secs = Time.time - t0;
-        string report = (ap != null ? ap.Report(title, secs) : partial) + $"restarts {restarts}  overall furthest track {maxTrack}  overall boss phase {maxPhase}\n";
+        string report = (ap != null ? ap.Report(title, secs) : partial) + $"restarts {restarts}  overall furthest track {maxTrack}  overall boss phase {maxPhase}\n"
+            + (world == 3 ? $"sonic booms {(SpeedFX.I != null ? SpeedFX.I.Booms : -1)}  gear collected {Gear.Collected}  wings level {Progression.WingLevel}\n" : "");
         errors += ap != null ? ap.Errors : 0;
         Directory.CreateDirectory("ci-playtest");
         File.WriteAllText($"ci-playtest/world{world + 1}.txt", report);
