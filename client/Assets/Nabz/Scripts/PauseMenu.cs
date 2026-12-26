@@ -116,7 +116,7 @@ namespace Nabz
                 ("<color=#8BEA4B>RESUME</color>", Close),
                 ("<color=#FFC83D>SAVE GAME</color>", () => Slots(true)),
                 ("<color=#3FE3F0>LOAD GAME</color>", () => Slots(false)),
-                ("<color=#B98CFF>RESTART STAGE</color>", () => { Close(); Restart?.Invoke(); }),
+                ("<color=#B98CFF>RESTART LEVEL</color>", () => { Close(); Restart?.Invoke(); }),
                 ("<color=#FF6B4A>MAIN MENU</color>", () => { Close(); if (Capture != null) SaveSystem.Write(0, Capture()); MainMenu?.Invoke(); }),
             });
         }

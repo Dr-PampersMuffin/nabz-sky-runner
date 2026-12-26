@@ -210,6 +210,24 @@ namespace Nabz
             Gfx.MeshObj("Rim", Gfx.Torus(5.5f, 0.6f, 48, 10), Gfx.Solid(new Color(0.75f, 0.45f, 1f), 0.9f, 0.5f, new Color(0.5f, 0.25f, 1f)), portal);
             Gfx.Prim(PrimitiveType.Quad, Gfx.Fade(new Color(0.55f, 0.35f, 1f, 0.55f)), portal, Vector3.zero, new Vector3(10f, 10f, 1f)).AddComponent<Twirl>().speed = 40f;
             Gfx.MeshObj("Swirl", Gfx.Torus(3.4f, 0.25f, 40, 6), Gfx.Glow(Gfx.Teal), portal).AddComponent<Twirl>().speed = -120f;
+            // carved stone dais, gold diamond keystones and two braziers with violet flame
+            var stone = Gfx.Textured(kind == Kind.Colossus ? "Tex/temple" : "Tex/mossrock", new Color(1f, 0.95f, 0.85f), 1f);
+            var gold = Gfx.Solid(Gfx.Gold, 0.9f, 1f, Gfx.Gold * 0.3f);
+            for (int k = 0; k < 3; k++)
+            {
+                var step = Gfx.Prim(PrimitiveType.Cylinder, stone, portal, new Vector3(0f, -6.3f - k * 0.5f, 0f), new Vector3(14f + k * 3f, 0.25f, 4f + k * 2f));
+                step.transform.localRotation = Quaternion.identity;
+            }
+            for (int sd = -1; sd <= 1; sd += 2)
+            {
+                Gfx.Prim(PrimitiveType.Cube, stone, portal, new Vector3(sd * 8.5f, -4f, 0f), new Vector3(2.4f, 4.5f, 2.4f));
+                Gfx.Prim(PrimitiveType.Cylinder, gold, portal, new Vector3(sd * 8.5f, -1.5f, 0f), new Vector3(2f, 0.3f, 2f));
+                Gfx.Prim(PrimitiveType.Sphere, Gfx.Glow(new Color(0.8f, 0.45f, 1f)), portal, new Vector3(sd * 8.5f, -0.8f, 0f), new Vector3(1.2f, 1.6f, 1.2f));
+                var gem = new GameObject("Keystone"); gem.transform.SetParent(portal, false);
+                gem.AddComponent<MeshFilter>().sharedMesh = Gfx.ShardMesh();
+                gem.AddComponent<MeshRenderer>().sharedMaterial = Gfx.Solid(new Color(0.85f, 0.5f, 1f), 0.95f, 0f, new Color(0.7f, 0.3f, 1f) * 1.8f);
+                gem.transform.localPosition = new Vector3(sd * 5.8f, 0f, -0.4f); gem.transform.localScale = Vector3.one * 1.4f;
+            }
             portal.gameObject.SetActive(false);
         }
 

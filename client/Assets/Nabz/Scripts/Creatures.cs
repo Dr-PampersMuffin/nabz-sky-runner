@@ -311,7 +311,7 @@ namespace Nabz
             foreach (var c in list)
             {
                 if (c.Dead) continue;
-                bool same = rider.TrackIndex == c.Track && rider.State == Rider.Mode.Track;
+                bool same = rider.TrackIndex == c.Track && rider.State == Rider.Mode.Track && !rider.OnBranch;
                 float ahead = same ? c.S - rider.S : (rider.TrackIndex > c.Track ? -999f : 999f);
                 var path = rider.Tracks[c.Track];
                 switch (c.K)

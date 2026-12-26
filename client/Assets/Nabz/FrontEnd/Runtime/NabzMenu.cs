@@ -48,6 +48,8 @@ namespace Nabz.FrontEnd
                 new Item { title = "CONTINUE", sub = () => Nabz.SaveSystem.Any() ? "Resume your ride" : "No save yet", locked = !Nabz.SaveSystem.Any(),
                            act = () => { if (!Nabz.SaveSystem.Any()) return; int last = Nabz.SaveSystem.Last; Nabz.SaveSystem.PendingLoad = last >= 0 ? last : 0; fe.Play(); }, accent = new Color(0.55f, 0.95f, 0.4f) },
                 new Item { title = "NEW  GAME", sub = () => "Sky Isles\nFirst Light", act = () => { Nabz.SaveSystem.PendingLoad = -1; Nabz.Bootstrap.World = 0; fe.Play(); } },
+                new Item { title = "RESTART  LEVEL", sub = () => "World " + (PlayerPrefs.GetInt("nabz_last_world", 0) + 1) + " from the start",
+                           act = () => { Nabz.SaveSystem.PendingLoad = -1; Nabz.Bootstrap.World = PlayerPrefs.GetInt("nabz_last_world", 0); fe.Play(); }, accent = new Color(0.72f, 0.55f, 1f) },
                 new Item { title = "LOAD  GAME", sub = () => "3 slots + auto", act = LoadPage, accent = new Color(1f, 0.78f, 0.25f) },
                 new Item { title = "WORLDS", sub = () => (Nabz.Boss.BeatenKind(Nabz.Boss.Kind.Thornback) ? "2" : "1") + " of 8 open", act = WorldsPage },
                 new Item { title = "COMFORT", sub = () => NabzSettings.ComfortName(NabzSettings.Comfort), act = CycleComfort, accent = new Color(0.4f, 1f, 0.95f) },

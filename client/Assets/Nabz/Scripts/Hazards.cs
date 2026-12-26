@@ -29,7 +29,7 @@ namespace Nabz
             k = Kind.Barrier; side = 0; dist = 999f;
             foreach (var h in list)
             {
-                if (h.Track != rider.TrackIndex) continue;
+                if (h.Track != rider.TrackIndex || rider.OnBranch) continue;
                 float a = h.S - rider.S;
                 if (a > -0.5f && a < dist) { dist = a; k = h.K; side = h.Side; }
             }
@@ -123,7 +123,7 @@ namespace Nabz
             float t = Time.time;
             foreach (var h in list)
             {
-                bool sameTrack = rider.TrackIndex == h.Track && rider.State == Rider.Mode.Track;
+                bool sameTrack = rider.TrackIndex == h.Track && rider.State == Rider.Mode.Track && !rider.OnBranch;
                 float ahead = sameTrack ? h.S - rider.S : 999f;
                 // sign: visible 15..70 m ahead, facing you
                 h.Sign.gameObject.SetActive(ahead > 4f && ahead < 70f);

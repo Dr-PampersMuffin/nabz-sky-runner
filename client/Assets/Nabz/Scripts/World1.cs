@@ -26,15 +26,16 @@ namespace Nabz
              .Hill(68f, 30f)                          // 8 camelback 2, bigger
              .Boost(22f, 18f)                         // 9 Crown Gate booster
              .Turn(540f, 20f, 38f, 46f)               // 10 helix climb around the glowing crystal
-             .Run(30f, 12f);                          // 11 the track ends... broken-track jump
+             .Run(60f, 44f);                          // 11 launch ramp: THE FIRST SKY DIVE (World 2 style)
             var A = a.Build(true);
-            A.GapJump = true;
             int iClimb = Mathf.RoundToInt(70f), iArch = 0;
 
             // ================= RIDE B: catch track, cliff dive, waterfall loop, airtime, launch to the sky dive =====
             A.Eval(A.Length, out var aEnd, out var af, out _);
             Vector3 aFlat = new Vector3(af.x, 0f, af.z).normalized;
-            var b = new TrackBuilder(aEnd + aFlat * 60f - Vector3.up * 8f, aFlat);
+            Vector3 aSide = Vector3.Cross(Vector3.up, aFlat);
+            Vector3 bStart = aEnd + aFlat * 300f - Vector3.up * 30f + aSide * 40f;
+            var b = new TrackBuilder(bStart, aFlat);
             b.Run(14f)
              .Drop(48f, 50f, 1f, 999f)                // 12 slam onto the catch track and dive down the cliff
              .Turn(110f, 42f, 55f, -4f)
@@ -122,6 +123,22 @@ namespace Nabz
             pk.Gate(A.PosAt(40f) + Vector3.up * 0.5f, A.Fwd[40], 5.5f);
             float sBoost = A.Length * 0.80f;
             pk.Gate(A.PosAt(sBoost) + Vector3.up * 0.5f, A.Fwd[Mathf.Clamp(Mathf.RoundToInt(sBoost), 0, A.Fwd.Count - 1)], 6f);
+            // first sky dive: launch off ride A, weave through 7 Crown Gates over the waterfall isles, land on ride B
+            pk.Gate(A.PosAt(A.Length - 8f), Vector3.Slerp(af, aFlat, 0.5f), 6.5f);
+            for (int g = 1; g <= 7; g++)
+            {
+                float t = g / 8f, t2 = t + 0.04f;
+                Vector3 gp = Vector3.Lerp(aEnd, bStart, t) + Vector3.up * (Mathf.Sin(Mathf.PI * t) * 30f + 4f) + aSide * Mathf.Sin(t * Mathf.PI * 2f) * 34f;
+                Vector3 nx = Vector3.Lerp(aEnd, bStart, t2) + Vector3.up * (Mathf.Sin(Mathf.PI * t2) * 30f + 4f) + aSide * Mathf.Sin(t2 * Mathf.PI * 2f) * 34f;
+                pk.Gate(gp, nx - gp, 7.5f);
+                if (g % 2 == 0) { pk.PearlArc(gp, nx - gp); }
+            }
+            for (int k = 0; k < 6; k++)        // waterfall isles below the first dive
+            {
+                Vector3 c = Vector3.Lerp(aEnd, bStart, (k + 0.5f) / 6f) + aSide * ((k % 2 == 0 ? 1 : -1) * (45f + k * 6f)) + Vector3.down * (35f + k * 4f);
+                Island(root, c, 16f + (k % 3) * 6f, true, k % 2 == 0);
+                if (k % 2 == 1) Scenery.Waterfall(root, c + Vector3.up * 2f, 10f, 40f);
+            }
             pk.Gate(B.PosAt(B.Length - 8f), Vector3.Slerp(lf, flat, 0.5f), 6.5f);
             for (int g = 1; g <= 8; g++)
             {
@@ -190,7 +207,14 @@ namespace Nabz
             hz.Add(0, L * 0.74f, Hazards.Kind.Pillar, -1);
             cr.Spawn(Creatures.Kind.Titan, 0, L * 0.8f, -1);
             hz.Add(0, L * 0.9f, Hazards.Kind.Barrier);
-            pd.Spawn((A.PosAt(A.Length) + B.PosAt(2f)) * 0.5f + Vector3.up * 8.1f, Pods.Kind.Speed);   // at the top of the gap jump
+            {   // pods along the first sky dive, between the gates
+                A.Eval(A.Length, out var ae, out var aF, out _);
+                Vector3 fl = new Vector3(aF.x, 0f, aF.z).normalized, sd = Vector3.Cross(Vector3.up, fl);
+                Vector3 bs = B.PosAt(0f);
+                foreach (var (t, k) in new[] { (0.31f, Pods.Kind.Speed), (0.56f, Pods.Kind.Laser), (0.81f, Pods.Kind.Skin) })
+                    pd.Spawn(Vector3.Lerp(ae, bs, t) + Vector3.up * (Mathf.Sin(Mathf.PI * t) * 30f + 4f) + sd * Mathf.Sin(t * Mathf.PI * 2f) * 34f, k);
+            }
+            cr.Spawn(Creatures.Kind.Raptor, 0, L * 0.93f, -1);             // escorts and shoots during the first dive
             // ride B: the Triple Sky Loop, a pod inside every loop, an obstacle between loops 1 and 2
             for (int i = 0; i < B.LoopInfo.Count; i++)          // upside down at the top of each loop
                 pd.OnTrack(B, B.LoopInfo[i].S0 + Mathf.PI * B.LoopInfo[i].R, 0f, 2f, i == 0 ? Pods.Kind.Energy : i == 1 ? Pods.Kind.Laser : Pods.Kind.Speed);

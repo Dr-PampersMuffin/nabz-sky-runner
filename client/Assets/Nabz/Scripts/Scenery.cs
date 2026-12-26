@@ -410,6 +410,17 @@ namespace Nabz
             var pr = m.rain.GetComponent<ParticleSystemRenderer>();
             pr.renderMode = ParticleSystemRenderMode.Stretch; pr.lengthScale = 6f;
             pr.sharedMaterial = Gfx.Fade(Color.white);
+            if (sand)
+            {   // ribbons of blowing sand streaming past you all the time in the desert
+                var rb = new GameObject("SandRibbons"); rb.transform.SetParent(r.transform, false); rb.transform.localPosition = new Vector3(-14f, 0.4f, 10f);
+                var ps = rb.AddComponent<ParticleSystem>();
+                var pm = ps.main; pm.startLifetime = 2.2f; pm.startSpeed = 16f; pm.startSize = new ParticleSystem.MinMaxCurve(0.6f, 2.2f);
+                pm.startColor = new Color(1f, 0.82f, 0.55f, 0.35f); pm.simulationSpace = ParticleSystemSimulationSpace.World; pm.maxParticles = 220;
+                var pe = ps.emission; pe.rateOverTime = 45f;
+                var psh = ps.shape; psh.shapeType = ParticleSystemShapeType.Box; psh.scale = new Vector3(1f, 2f, 40f);
+                rb.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+                var pr2 = ps.GetComponent<ParticleSystemRenderer>(); pr2.renderMode = ParticleSystemRenderMode.Stretch; pr2.lengthScale = 4f; pr2.sharedMaterial = Scenery.SoftPuff();
+            }
             m.bolt = new GameObject("Lightning").AddComponent<LineRenderer>();
             m.bolt.positionCount = 8; m.bolt.widthMultiplier = 0.9f;
             m.bolt.sharedMaterial = Gfx.Glow(new Color(0.85f, 0.9f, 1f));

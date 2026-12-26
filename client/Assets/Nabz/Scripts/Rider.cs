@@ -16,6 +16,8 @@ namespace Nabz
         public Comfort ComfortLevel = Comfort.Breeze;
         public TrackPath Path;
         public TrackPath[] Tracks;
+        /// True while riding a fork's side route (the canyon shortcut); TrackIndex still names the main track.
+        public bool OnBranch; float branchRejoin;
         public int TrackIndex;
         public float S, Speed, Lat, JumpH;
         public Vector3 Velocity;          // flight
@@ -110,6 +112,7 @@ namespace Nabz
 
         public void PlaceOnTrack(int index, float s, float speed)
         {
+            OnBranch = false;
             TrackIndex = index; Path = Tracks[index]; S = s; Speed = speed; JumpH = 0f; jumpV = 0f; Lat = 0f;
             State = Mode.Track; crestIx = 0;
             while (crestIx < Path.Crests.Count && Path.Crests[crestIx] < S) crestIx++;
@@ -197,6 +200,19 @@ namespace Nabz
             // drop rumble: steep descent shakes the controllers
             if (f.y < -0.55f) NabzInput.Rumble(Mathf.InverseLerp(-0.55f, -0.95f, f.y) * 0.5f, dt * 1.5f);
 
+            // forks: steer LEFT at the split to take the side route
+            if (!OnBranch && Path.Branch != null && S - Speed * dt < Path.BranchS0 && S >= Path.BranchS0 && Lat < -0.6f)
+            {
+                branchRejoin = Path.BranchRejoin; Path = Path.Branch; S = 0f; OnBranch = true; crestIx = 0;
+                Hud.Toast("CANYON SHORTCUT!", 1.2f); NabzInput.Rumble(0.4f, 0.1f);
+            }
+            if (OnBranch && S >= Path.Length)
+            {
+                float sp = Speed, lt = Lat;
+                PlaceOnTrack(TrackIndex, branchRejoin, sp);
+                Lat = lt; OnBranch = false;
+                return;
+            }
             if (S >= Path.Length && Path.Loops) S -= Path.Length;
             if (S >= Path.Length)
             {

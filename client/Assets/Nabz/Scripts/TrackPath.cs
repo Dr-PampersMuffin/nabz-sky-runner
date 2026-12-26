@@ -17,6 +17,25 @@ namespace Nabz
         public bool GapJump;
         /// A closed ring (the boss arena): running off the end puts you back at the start.
         public bool Loops;
+        /// A fork: at BranchS0, steering to the LEFT takes the Branch path; it rejoins this track at BranchRejoin.
+        public TrackPath Branch; public float BranchS0, BranchRejoin;
+
+        /// A smooth Bezier track from one point/heading to another, dipping (or rising) by 'dip' in the middle.
+        public static TrackPath Curve(Vector3 p0, Vector3 f0, Vector3 p1, Vector3 f1, float dip)
+        {
+            var t = new TrackPath();
+            float L = Vector3.Distance(p0, p1);
+            Vector3 c0 = p0 + f0.normalized * L * 0.35f - Vector3.up * dip, c1 = p1 - f1.normalized * L * 0.35f - Vector3.up * dip;
+            int n = Mathf.Max(20, Mathf.CeilToInt(L * 1.3f));
+            for (int i = 0; i <= n; i++)
+            {
+                float k = i / (float)n, m = 1f - k;
+                t.Pos.Add(m * m * m * p0 + 3f * m * m * k * c0 + 3f * m * k * k * c1 + k * k * k * p1);
+                t.Up.Add(Vector3.up);
+            }
+            t.Finish();
+            return t;
+        }
         /// Every vertical loop: centre, the loop plane's side axis, radius, start distance (for landmarks and placements).
         public readonly List<(Vector3 C, Vector3 Side, float R, float S0)> LoopInfo = new List<(Vector3, Vector3, float, float)>();
 

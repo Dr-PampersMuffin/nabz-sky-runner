@@ -92,6 +92,7 @@ public static class BuildScript
             EnsureUrp();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var root = new GameObject("World").transform;
+            Nabz.TrackMesh.Style = 0;
             Nabz.World1.Sky(root);
             var pk = Nabz.Pickups.Create(null);
             var dr = Nabz.Drones.Create(null);
@@ -141,6 +142,7 @@ public static class BuildScript
             }
             // ---- World 2: Sunken Desert
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            Nabz.TrackMesh.Style = 1;
             var root2 = new GameObject("World2").transform;
             Nabz.World2.Sky(root2);
             var pk2 = Nabz.Pickups.Create(null);
@@ -172,6 +174,26 @@ public static class BuildScript
                 var li2 = t2[0].LoopInfo[0];
                 cam2.transform.SetPositionAndRotation(li2.C + li2.Side * 95f + Vector3.up * 12f, Quaternion.LookRotation(-li2.Side));
                 Save(cam2, rt, "w2_14_triple_sun_loop"); n++;
+            }
+            var br = t2[0].Branch;
+            if (br != null)
+            {
+                t2[0].Eval(t2[0].BranchS0 - 30f, out var fp, out var ff, out var fu);
+                cam2.transform.SetPositionAndRotation(fp + fu * 1.6f, Quaternion.LookRotation(ff, fu));
+                Save(cam2, rt, "w2_15_canyon_split"); n++;
+                br.Eval(br.Length * 0.45f, out var cp, out var cf, out var cu);
+                cam2.transform.SetPositionAndRotation(cp + cu * 1.6f, Quaternion.LookRotation(cf, cu));
+                Save(cam2, rt, "w2_16_crystal_canyon"); n++;
+            }
+            {
+                var B2 = t2[1];
+                B2.Eval(Nabz.World2.ExpressFrom + 60f, out var ep, out var ef, out var eu);
+                cam2.transform.SetPositionAndRotation(ep + eu * 1.6f, Quaternion.LookRotation(ef + Vector3.Cross(eu, ef) * 0.6f, eu));
+                Save(cam2, rt, "w2_17_express_viaduct"); n++;
+                var tm = GameObject.Find("TempleOfMotion");
+                if (tm != null) { cam2.transform.SetPositionAndRotation(tm.transform.position + new Vector3(0f, 25f, 0f) + (t2[0].LoopInfo[0].C - tm.transform.position).normalized * 0f + new Vector3(0f, 0f, 0f) - t2[0].LoopInfo[0].Side * 60f, Quaternion.LookRotation(t2[0].LoopInfo[0].Side)); Save(cam2, rt, "w2_18_temple_of_motion"); n++; }
+                var ct = GameObject.Find("CrownTemple");
+                if (ct != null) { cam2.transform.SetPositionAndRotation(ct.transform.position + new Vector3(0f, 40f, -170f), Quaternion.LookRotation(new Vector3(0f, -0.1f, 1f))); Save(cam2, rt, "w2_19_crown_temple"); n++; }
             }
             Debug.Log($"[Capture] {n} shots, renderers {UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Length}");
             EditorApplication.Exit(0);

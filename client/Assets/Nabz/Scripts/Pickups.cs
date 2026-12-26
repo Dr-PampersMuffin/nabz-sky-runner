@@ -56,6 +56,18 @@ namespace Nabz
             }
         }
 
+        /// A short spiral of shards leading through a gate in the air (for sky dives).
+        public void PearlArc(Vector3 gatePos, Vector3 dir)
+        {
+            dir = dir.normalized;
+            Vector3 r = Vector3.Cross(Vector3.up, dir).normalized, u = Vector3.Cross(dir, r);
+            for (int k = 0; k < 10; k++)
+            {
+                float a = k * 0.63f;
+                Pearl(gatePos - dir * (12f - k * 2.4f) + r * Mathf.Cos(a) * 2.2f + u * Mathf.Sin(a) * 2.2f);
+            }
+        }
+
         public CrownGate Gate(Vector3 pos, Vector3 facing, float radius)
         {
             var g = CrownGate.Create(pos, facing, radius, transform);

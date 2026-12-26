@@ -13,6 +13,7 @@ namespace Nabz
         public static Vector3 ArenaCentre;
         public static float StormFrom, StormTo, SunsetFrom;   // along ride B
         public static readonly float[] Gaps = { 380f, 70f };
+        public static float ExpressFrom, ExpressTo;   // along ride B
 
         /// Obstacles, reptiles and supply pods along Mirage Run: much more dangerous than World 1.
         public static void Encounters(Rider r, Hazards hz, Creatures cr, Pods pd)
@@ -60,10 +61,162 @@ namespace Nabz
             cr.Spawn(Creatures.Kind.Basilisk, 1, LB * 0.48f, 1);
             pd.OnTrack(Bp, LB * 0.5f, 0f, 3.2f, Pods.Kind.Shield);
             hz.Add(1, LB * 0.56f, Hazards.Kind.Blade);
-            cr.Spawn(Creatures.Kind.Stalker, 1, LB * 0.75f, 1);
-            hz.Add(1, LB * 0.8f, Hazards.Kind.Gap);
-            pd.OnTrack(Bp, LB * 0.86f, -2.2f, 2.4f, Pods.Kind.Laser);
-            hz.Add(1, LB * 0.9f, Hazards.Kind.Overhead);
+            cr.Spawn(Creatures.Kind.Stalker, 1, ExpressFrom - 60f, 1);
+            hz.Add(1, ExpressFrom - 25f, Hazards.Kind.Gap);
+            pd.OnTrack(Bp, ExpressFrom + 60f, -2.2f, 2.4f, Pods.Kind.Laser);
+            hz.Add(1, ExpressFrom + 90f, Hazards.Kind.Pillar, -1);
+            hz.Add(1, ExpressFrom + 160f, Hazards.Kind.Barrier);
+            hz.Add(1, ExpressTo + 25f, Hazards.Kind.Overhead);
+            Express.Create(r, 1, ExpressFrom, ExpressTo);
+            pd.OnTrack(B, ExpressFrom + 120f, 2.2f, 3.2f, Pods.Kind.Ancient);     // risky: right lane next to the train, jump
+        }
+
+        /// The glowing crystal canyon of the shortcut: red cliffs either side, teal crystals, a ribbon of light.
+        static void CanyonShortcut(Transform root, TrackPath c)
+        {
+            var g = new GameObject("CrystalCanyon").transform; g.SetParent(root, false);
+            var rock = Gfx.Textured("Tex/sandstone", new Color(0.85f, 0.5f, 0.38f), 2f);
+            var cry = Gfx.Solid(new Color(0.3f, 1f, 0.9f), 0.95f, 0f, new Color(0.2f, 1f, 0.85f) * 1.8f);
+            var rnd = new System.Random(5);
+            for (float s = 0f; s < c.Length; s += 10f)
+            {
+                c.Eval(s, out var p, out var f, out _);
+                Vector3 fl = new Vector3(f.x, 0f, f.z).normalized, r = Vector3.Cross(Vector3.up, fl);
+                foreach (int sd in new[] { -1, 1 })
+                {
+                    float h = 30f + (float)rnd.NextDouble() * 25f;
+                    var w = Gfx.Prim(PrimitiveType.Cube, rock, g, Vector3.zero, new Vector3(9f, h, 11f));
+                    w.transform.SetPositionAndRotation(p + r * sd * 10f + Vector3.up * (h * 0.5f - 12f), Quaternion.LookRotation(fl) * Quaternion.Euler(0f, (float)rnd.NextDouble() * 12f - 6f, sd * 4f));
+                    if (rnd.NextDouble() > 0.35)
+                    {
+                        var k = new GameObject("CanyonCrystal");
+                        k.transform.SetParent(g, false);
+                        k.AddComponent<MeshFilter>().sharedMesh = Gfx.ShardMesh();
+                        k.AddComponent<MeshRenderer>().sharedMaterial = cry;
+                        k.transform.position = p + r * sd * 5.6f + Vector3.up * (0.5f + (float)rnd.NextDouble() * 4f);
+                        k.transform.rotation = Quaternion.Euler(0f, 0f, sd * -25f);
+                        k.transform.localScale = new Vector3(0.9f, 2.4f + (float)rnd.NextDouble() * 2.5f, 0.9f);
+                    }
+                }
+            }
+        }
+
+        /// A great carved stone arch holding a glowing gold ring with teal gems: the Oasis Gate.
+        static void OasisGate(Transform root, TrackPath A, float s)
+        {
+            A.Eval(s, out var p, out var f, out _);
+            Vector3 fl = new Vector3(f.x, 0f, f.z).normalized;
+            var g = new GameObject("OasisGate").transform; g.SetParent(root, false);
+            g.SetPositionAndRotation(p, Quaternion.LookRotation(fl));
+            var st = Gfx.Textured("Tex/temple", new Color(1f, 0.94f, 0.82f), 1f);
+            var gold = Gfx.Solid(Gfx.Gold, 0.85f, 1f, Gfx.Gold * 0.35f);
+            var gem = Gfx.Solid(new Color(0.3f, 1f, 0.9f), 0.95f, 0f, new Color(0.2f, 1f, 0.85f) * 2f);
+            for (int sd = -1; sd <= 1; sd += 2)
+            {
+                Gfx.Prim(PrimitiveType.Cube, st, g, new Vector3(sd * 11f, 4f, 0f), new Vector3(5f, 26f, 5f));
+                Gfx.Prim(PrimitiveType.Cube, gold, g, new Vector3(sd * 11f, 16.8f, 0f), new Vector3(5.6f, 0.6f, 5.6f));
+                Gfx.Prim(PrimitiveType.Sphere, gem, g, new Vector3(sd * 11f, 10f, -2.6f), Vector3.one * 1.4f);
+            }
+            Gfx.Prim(PrimitiveType.Cube, st, g, new Vector3(0f, 19.5f, 0f), new Vector3(28f, 5f, 5.4f));
+            var diamond = new GameObject("GateGem"); diamond.transform.SetParent(g, false);
+            diamond.AddComponent<MeshFilter>().sharedMesh = Gfx.ShardMesh();
+            diamond.AddComponent<MeshRenderer>().sharedMaterial = gem;
+            diamond.transform.localPosition = new Vector3(0f, 23.5f, -1f); diamond.transform.localScale = new Vector3(2f, 3f, 2f);
+            var ring = Gfx.MeshObj("GoldRing", Gfx.Torus(8f, 0.7f, 56, 10), gold, g); ring.transform.localPosition = new Vector3(0f, 8.5f, 0f);
+            Gfx.MeshObj("RingGlow", Gfx.Torus(7.2f, 0.18f, 56, 6), Gfx.Glow(new Color(1f, 0.85f, 0.35f)), g).transform.localPosition = new Vector3(0f, 8.5f, -0.3f);
+        }
+
+        /// The Temple of Motion: a vast round hall around the Triple Sun Loop. Concentric gold-and-stone rings turn
+        /// slowly around the loops, giant gears spin on the columns, teal glyph banners hang, sun shafts pour in.
+        static void TempleOfMotion(Transform root, TrackPath A)
+        {
+            Vector3 c = Vector3.zero; foreach (var li in A.LoopInfo) c += li.C; c /= A.LoopInfo.Count;
+            Vector3 side = A.LoopInfo[0].Side;
+            var g = new GameObject("TempleOfMotion").transform; g.SetParent(root, false);
+            g.position = new Vector3(c.x, 0f, c.z);
+            var st = Gfx.Textured("Tex/temple", new Color(1f, 0.93f, 0.8f), 1f);
+            var gold = Gfx.Solid(Gfx.Gold, 0.85f, 1f, Gfx.Gold * 0.3f);
+            var teal = Gfx.Glow(new Color(0.25f, 1f, 0.9f));
+            const float R = 120f;
+            for (int i = 0; i < 20; i++)
+            {
+                float a = i * 18f * Mathf.Deg2Rad;
+                Vector3 p = new Vector3(Mathf.Cos(a) * R, 0f, Mathf.Sin(a) * R);
+                Vector3 wp = g.position + p;
+                float ns = A.Nearest(wp);
+                Vector3 np = A.PosAt(ns);
+                if (new Vector2(np.x - wp.x, np.z - wp.z).magnitude < 12f) continue;     // never stand a column on the track
+                Gfx.Prim(PrimitiveType.Cube, st, g, p + Vector3.up * 24f, new Vector3(6f, 48f, 6f));
+                Gfx.Prim(PrimitiveType.Cube, gold, g, p + Vector3.up * 48.5f, new Vector3(7f, 1f, 7f));
+                Gfx.Prim(PrimitiveType.Cube, teal, g, p + Vector3.up * 30f - p.normalized * 3.05f, new Vector3(2.5f, 9f, 0.1f)).transform.rotation = Quaternion.LookRotation(-p.normalized);
+                if (i % 4 == 0)
+                {
+                    var gear = Gfx.MeshObj("Gear", Gfx.Torus(5f, 1.2f, 12, 4), gold, g);
+                    gear.transform.position = g.position + p * 0.94f + Vector3.up * 38f;
+                    gear.transform.rotation = Quaternion.LookRotation(p.normalized);
+                    gear.AddComponent<Twirl>().speed = i % 8 == 0 ? 25f : -25f;
+                }
+            }
+            // broken dome rim and lintels
+            var rim = Gfx.MeshObj("DomeRim", Gfx.Torus(R, 3f, 64, 8), st, g); rim.transform.localPosition = Vector3.up * 49f; rim.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            // rotating rings around the loops (the "motion")
+            for (int k = 0; k < 3; k++)
+            {
+                var ring = new GameObject("MotionRing" + k).transform;
+                ring.SetParent(g, false);
+                ring.position = c;
+                ring.rotation = Quaternion.LookRotation(side) * Quaternion.Euler(0f, k * 25f, 0f);
+                Gfx.MeshObj("Ring", Gfx.Torus(85f + k * 10f, 1.6f, 96, 8), k == 1 ? gold : st, ring);
+                Gfx.MeshObj("Glyphs", Gfx.Torus(85f + k * 10f, 0.35f, 96, 4), teal, ring).transform.localPosition = new Vector3(0f, 0f, -1.7f);
+                ring.gameObject.AddComponent<Twirl>().speed = (k % 2 == 0 ? 6f : -8f);
+            }
+            // sun shafts through the dome
+            for (int k = 0; k < 6; k++)
+            {
+                var shaft = Gfx.Prim(PrimitiveType.Quad, Gfx.Fade(new Color(1f, 0.9f, 0.6f, 0.12f)), g, Vector3.zero, new Vector3(9f, 70f, 1f));
+                shaft.transform.position = c + new Vector3(Mathf.Cos(k) * 25f, 10f, Mathf.Sin(k) * 25f);
+                shaft.transform.rotation = Quaternion.Euler(20f, k * 60f, 15f);
+            }
+        }
+
+        /// The stone viaduct and the brass sand train that races beside you on the Buried Express straight.
+        static void Viaduct(Transform root, TrackPath B, float s0, float s1)
+        {
+            var g = new GameObject("ExpressViaduct").transform; g.SetParent(root, false);
+            var st = Gfx.Textured("Tex/temple", new Color(1f, 0.93f, 0.8f), 1f);
+            for (float s = s0; s < s1; s += 12f)
+            {
+                B.Eval(s, out var p, out var f, out var u);
+                Vector3 fl = new Vector3(f.x, 0f, f.z).normalized, r = Vector3.Cross(Vector3.up, fl);
+                Vector3 q = p + r * TrainOffset;
+                Gfx.Prim(PrimitiveType.Cube, st, g, Vector3.zero, new Vector3(8f, 1.2f, 12.2f)).transform.SetPositionAndRotation(q - Vector3.up * 0.6f, Quaternion.LookRotation(fl));
+                if (q.y > 3f) Gfx.Prim(PrimitiveType.Cube, st, g, Vector3.zero, new Vector3(3f, q.y, 3f)).transform.SetPositionAndRotation(new Vector3(q.x, q.y * 0.5f - 1f, q.z), Quaternion.LookRotation(fl));
+            }
+        }
+        public const float TrainOffset = 15f;
+
+        static void CrownTemple(Transform root, Vector3 at)
+        {
+            var g = new GameObject("CrownTemple").transform; g.SetParent(root, false);
+            g.position = at;
+            var st = Gfx.Textured("Tex/temple", new Color(1f, 0.94f, 0.82f), 1.5f);
+            var gold = Gfx.Solid(Gfx.Gold, 0.9f, 1f, Gfx.Gold * 0.4f);
+            for (int k = 0; k < 5; k++)          // stepped temple
+                Gfx.Prim(PrimitiveType.Cube, st, g, new Vector3(0f, 6f + k * 12f, 0f), new Vector3(110f - k * 20f, 12f, 90f - k * 16f));
+            Gfx.Prim(PrimitiveType.Cylinder, st, g, new Vector3(0f, 68f, 0f), new Vector3(22f, 4f, 22f));
+            var spike = Gfx.Lathe(new[] { new Vector2(1f, 0f), new Vector2(0.55f, 0.6f), new Vector2(0f, 1f) }, 6);
+            Gfx.MeshObj("CrownBand", Gfx.Torus(10f, 1.5f, 40, 8), gold, g).transform.localPosition = new Vector3(0f, 76f, 0f);
+            g.Find("CrownBand").localRotation = Quaternion.Euler(90f, 0f, 0f);
+            for (int i = 0; i < 5; i++)
+            {
+                float a = i * 72f * Mathf.Deg2Rad;
+                var sp = Gfx.MeshObj("CrownSpike", spike, gold, g);
+                sp.transform.localPosition = new Vector3(Mathf.Cos(a) * 10f, 76f, Mathf.Sin(a) * 10f);
+                sp.transform.localScale = new Vector3(3f, i == 0 ? 16f : 10f, 3f);
+            }
+            Gfx.Prim(PrimitiveType.Sphere, Gfx.Glow(new Color(1f, 0.9f, 0.5f)), g, new Vector3(0f, 80f, 0f), Vector3.one * 6f);
+            for (int sd = -1; sd <= 1; sd += 2)      // waterfalls down the terraces into the oasis
+                Scenery.Waterfall(g, new Vector3(sd * 30f, 40f, 46f) + at, 6f, 38f);
         }
 
         static void TempleExit(Transform root, TrackPath A, float s)
@@ -132,6 +285,7 @@ namespace Nabz
              .Hill(36f, 8f)
              .Drop(70f, 70f, 10f, 4f)                    // 14 out of the storm: mega-drop to the sea
              .Run(80f, 0f)                               // 15 skim the sea at sunset
+             .Run(230f, 2f)                              // 15b THE BURIED EXPRESS: race the brass sand train
              .Turn(90f, 40f, 50f, 6f)
              .Boost(20f, 14f)
              .Run(34f, 16f);                             // 16 through the Desert Crown
@@ -149,6 +303,23 @@ namespace Nabz
             ArenaCentre = arenaStart + Vector3.Cross(Vector3.up, bfl) * ArenaRadius;
 
             for (int li = 0; li < A.LoopInfo.Count; li++) Scenery.LoopFrame(root, A.LoopInfo[li], li, true);   // landmark ring per loop
+            // ---------- CANYON SPLIT: steer LEFT at the fork for the glowing crystal canyon shortcut ----------
+            const float sFork = 135f;
+            float sRejoin = 25f + 25f + 80f + 40f * Mathf.Deg2Rad * 220f - 4f;
+            A.Eval(sFork, out var fp0, out var ff0, out _);
+            A.Eval(sRejoin, out var fp1, out var ff1, out _);
+            Vector3 fl0 = new Vector3(ff0.x, 0f, ff0.z).normalized;
+            var canyon = TrackPath.Curve(fp0 + Vector3.Cross(Vector3.up, fl0) * -1.5f, ff0, fp1, ff1, 16f);
+            A.Branch = canyon; A.BranchS0 = sFork; A.BranchRejoin = sRejoin;
+            TrackMesh.Build(canyon, root, "CanyonShortcut");
+            CanyonShortcut(root, canyon);
+            pk.PearlRun(canyon, 8f, canyon.Length - 8f, 2, 2.4f);
+            pk.StarCore(canyon.PosAt(canyon.Length * 0.5f) + Vector3.up * 2.4f);
+            var forkSign = Stage.Text(root, fp0 + Vector3.up * 6f - fl0 * 30f, 0.12f, new Color(0.35f, 1f, 0.9f));
+            forkSign.text = "<<  CANYON SHORTCUT          DUNE RIDGE  >>";
+            forkSign.transform.rotation = Quaternion.LookRotation(fl0);
+            OasisGate(root, A, sFork - 22f);
+
             TrackMesh.Build(A, root, "Mirage_A");
             TrackMesh.Build(B, root, "Mirage_B");
             TrackMesh.Build(C, root, "Arena2");
@@ -189,6 +360,16 @@ namespace Nabz
             Oasis(root, A.PosAt(sTunnel + 60f + 30f + 55f + 40f));
             SunkenCity(root, (launch + landStart) * 0.5f, 220f, 34);
             SunkenCity(root, A.PosAt(A.Length * 0.75f) + side * 60f, 90f, 10);
+            if (A.LoopInfo.Count > 0) TempleOfMotion(root, A);
+            // the express straight near the end of ride B
+            ExpressFrom = B.Length - (34f + 20f + 40f * Mathf.Deg2Rad * 90f) - 230f;
+            ExpressTo = ExpressFrom + 230f;
+            Viaduct(root, B, ExpressFrom - 20f, ExpressTo + 30f);
+            for (float ds = ExpressFrom + 20f; ds < ExpressTo; ds += 45f)        // security drones over the train
+            {
+                B.Eval(ds, out var dp, out var df, out var du);
+                dr.Spawn(dp + Vector3.Cross(du, df).normalized * 8f + du * 9f);
+            }
             float sCanyon = 36f + 50f;
             Scenery.CliffWall(root, B, sCanyon, sCanyon + 34f * Mathf.Deg2Rad * 110f, -1f);
             StormFrom = B.Length * 0.42f; StormTo = B.Length * 0.62f; SunsetFrom = B.Length * 0.62f;
@@ -196,6 +377,7 @@ namespace Nabz
 
             B.Eval(B.Length, out var cEnd, out var cf, out _);
             crownPos = cEnd;
+            CrownTemple(root, ArenaCentre + Vector3.Cross(Vector3.up, bfl) * (ArenaRadius + 90f) + Vector3.up * 0f);
             World1.SkyCrown(root, cEnd, cf);
             DuneIsland(root, ArenaCentre + Vector3.down * 12f, 42f);
             DuneIsland(root, landStart + new Vector3(0f, -4f, 14f), 36f);
@@ -213,7 +395,7 @@ namespace Nabz
                 sky = new Material(sh);
                 sky.SetTexture("_MainTex", pano);
                 sky.SetFloat("_Mapping", 1f); sky.SetFloat("_ImageType", 0f);
-                sky.SetFloat("_Exposure", 1.1f); sky.SetFloat("_Rotation", 180f);
+                sky.SetFloat("_Exposure", 1.1f); sky.SetFloat("_Rotation", 90f);      // the sunset sits ahead of the start line
                 sky.SetColor("_Tint", new Color(0.52f, 0.5f, 0.48f));
             }
             else
@@ -235,9 +417,9 @@ namespace Nabz
             RenderSettings.fogColor = new Color(0.98f, 0.82f, 0.62f);
             RenderSettings.fogStartDistance = 300f; RenderSettings.fogEndDistance = 2000f;
             var sun = new GameObject("Sun").AddComponent<Light>();
-            sun.type = LightType.Directional; sun.intensity = 1.4f; sun.color = new Color(1f, 0.88f, 0.7f);
+            sun.type = LightType.Directional; sun.intensity = 1.4f; sun.color = new Color(1f, 0.78f, 0.55f);
             sun.shadows = LightShadows.None;
-            sun.transform.rotation = Quaternion.Euler(28f, 165f, 0f);
+            sun.transform.rotation = Quaternion.Euler(18f, 160f, 0f);       // low golden sun, ahead and a little to the side
             RenderSettings.sun = sun;
             var sea = Gfx.Prim(PrimitiveType.Plane, Gfx.Solid(Sea, 0.95f), root, Vector3.zero, new Vector3(600f, 1f, 600f));
             sea.name = "InlandSea";

@@ -130,7 +130,13 @@ namespace Nabz
                 float d = Vector3.Distance(rider.transform.position, land.PosAt(0f));
                 return Mathf.Clamp01((before + lens[rider.TrackIndex] + Mathf.Clamp(span - d, 0f, span)) / total);
             }
-            return Mathf.Clamp01((before + rider.S) / total);
+            float sNow = rider.S;
+            if (rider.OnBranch)
+            {
+                var main = rider.Tracks[rider.TrackIndex];
+                sNow = main.BranchS0 + rider.S / Mathf.Max(1f, rider.Path.Length) * (main.BranchRejoin - main.BranchS0);
+            }
+            return Mathf.Clamp01((before + sNow) / total);
         }
 
         void LateUpdate()

@@ -78,6 +78,8 @@ namespace Nabz
             if (pendingData != null) World = Mathf.Clamp(pendingData.world, 0, 1);
             if (World == 1 && !Boss.BeatenKind(Boss.Kind.Thornback)) World = 0;     // World 2 opens after Thornback
 
+            PlayerPrefs.SetInt("nabz_last_world", World); PlayerPrefs.Save();
+            TrackMesh.Style = World == 1 ? 1 : 0;      // World 2: sandstone-and-gold temple track
             var world = new GameObject("World").transform;
             if (World == 1) World2.Sky(world); else World1.Sky(world);
             rider = Rider.Create();
