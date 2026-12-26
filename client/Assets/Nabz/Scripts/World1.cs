@@ -135,9 +135,9 @@ namespace Nabz
             }
             for (int k = 0; k < 6; k++)        // waterfall isles below the first dive
             {
-                Vector3 c = Vector3.Lerp(aEnd, bStart, (k + 0.5f) / 6f) + aSide * ((k % 2 == 0 ? 1 : -1) * (45f + k * 6f)) + Vector3.down * (35f + k * 4f);
-                Island(root, c, 16f + (k % 3) * 6f, true, k % 2 == 0);
-                if (k % 2 == 1) Scenery.Waterfall(root, c + Vector3.up * 2f, 10f, 40f);
+                Vector3 ic = Vector3.Lerp(aEnd, bStart, (k + 0.5f) / 6f) + aSide * ((k % 2 == 0 ? 1 : -1) * (45f + k * 6f)) + Vector3.down * (35f + k * 4f);
+                Island(root, ic, 16f + (k % 3) * 6f, true, k % 2 == 0);
+                if (k % 2 == 1) Scenery.Waterfall(root, ic + Vector3.up * 2f, 10f, 40f);
             }
             pk.Gate(B.PosAt(B.Length - 8f), Vector3.Slerp(lf, flat, 0.5f), 6.5f);
             for (int g = 1; g <= 8; g++)
