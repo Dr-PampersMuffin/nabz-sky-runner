@@ -224,9 +224,9 @@ public static class BuildScript
             cam3.transform.SetPositionAndRotation(ap3 + au3 * 2f, Quaternion.LookRotation(Nabz.World3.ArenaCentre + Vector3.up * 18f - ap3));
             Save(cam3, rt, "w3_12_aurora_warden"); n++;
             {
-                t3[0].Eval(t3[0].Length, out var lp, out var lf, out _);
-                var fl = new Vector3(lf.x, 0f, lf.z).normalized;
-                cam3.transform.SetPositionAndRotation(lp + fl * 60f + Vector3.up * 12f, Quaternion.LookRotation(fl + Vector3.down * 0.1f));
+                t3[0].Eval(t3[0].Length, out var dlp, out var dlf, out _);
+                var fl = new Vector3(dlf.x, 0f, dlf.z).normalized;
+                cam3.transform.SetPositionAndRotation(dlp + fl * 60f + Vector3.up * 12f, Quaternion.LookRotation(fl + Vector3.down * 0.1f));
                 Save(cam3, rt, "w3_13_aurora_dive"); n++;
                 var halo = GameObject.Find("TheHalo");
                 if (halo != null) { cam3.transform.SetPositionAndRotation(halo.transform.position - halo.transform.forward * 110f + Vector3.up * 6f, Quaternion.LookRotation(halo.transform.forward)); Save(cam3, rt, "w3_14_the_halo"); n++; }
