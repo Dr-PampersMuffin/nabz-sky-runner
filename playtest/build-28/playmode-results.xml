@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="3" result="Failed(Child)" total="3" passed="2" failed="1" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-26 14:24:37Z" end-time="2026-12-26 14:43:56Z" duration="1158.8186765">
+  <test-suite type="TestSuite" id="1009" name="Nabz Sky Runner" fullname="Nabz Sky Runner" runstate="Runnable" testcasecount="3" result="Failed" site="Child" start-time="2026-12-26 14:24:37Z" end-time="2026-12-26 14:43:56Z" duration="1158.818677" total="3" passed="2" failed="1" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1005" name="Nabz.PlayTests.dll" fullname="/github/workspace/client/Library/ScriptAssemblies/Nabz.PlayTests.dll" runstate="Runnable" testcasecount="3" result="Failed" site="Child" start-time="2026-12-26 14:24:37Z" end-time="2026-12-26 14:43:56Z" duration="1158.805714" total="3" passed="2" failed="1" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="137" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestFixture" id="1001" name="AutopilotPlaytest" fullname="AutopilotPlaytest" classname="AutopilotPlaytest" runstate="Runnable" testcasecount="3" result="Failed" site="Child" start-time="2026-12-26 14:24:37Z" end-time="2026-12-26 14:43:56Z" duration="1158.802181" total="3" passed="2" failed="1" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-case id="1002" name="World1_SkyIsles" fullname="AutopilotPlaytest.World1_SkyIsles" methodname="World1_SkyIsles" classname="AutopilotPlaytest" runstate="Runnable" seed="1059300045" result="Passed" start-time="2026-12-26 14:24:37Z" end-time="2026-12-26 14:26:52Z" duration="134.373691" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="Timeout" value="1500000" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[
+IgnoreFailingMessages:true
+[NABZ] Ride started
+[Playtest]
+=== WORLD 1  FIRST LIGHT  (Thornback) ===
+game time 132s  frames 160867  min fps (editor, no GPU) 8
+furthest track 3  boss phase reached 4  boss defeated True  finished True
+jumps 8  slide frames 504  lane changes 18  shots 58
+hits taken 0  dodges 16  pods opened 4  reptiles beaten 12  drones 9  gates 8  shards 972
+errors/exceptions 0  warnings 0
+restarts 0  overall furthest track 3  overall boss phase 4
+
+]]></output>
+        </test-case>
+        <test-case id="1003" name="World2_SunkenDesert" fullname="AutopilotPlaytest.World2_SunkenDesert" methodname="World2_SunkenDesert" classname="AutopilotPlaytest" runstate="Runnable" seed="1594264746" result="Passed" start-time="2026-12-26 14:26:52Z" end-time="2026-12-26 14:28:41Z" duration="109.711467" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="Timeout" value="1500000" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[
+IgnoreFailingMessages:true
+[NABZ] Ride started
+[Playtest]
+=== WORLD 2  MIRAGE RUN  (Sand Colossus) ===
+game time 108s  frames 150836  min fps (editor, no GPU) 13
+furthest track 2  boss phase reached 4  boss defeated True  finished True
+jumps 10  slide frames 917  lane changes 27  shots 61
+hits taken 3  dodges 14  pods opened 4  reptiles beaten 12  drones 16  gates 4  shards 792
+errors/exceptions 0  warnings 0
+restarts 0  overall furthest track 2  overall boss phase 4
+
+]]></output>
+        </test-case>
+        <test-case id="1004" name="World3_AuroraSpires" fullname="AutopilotPlaytest.World3_AuroraSpires" methodname="World3_AuroraSpires" classname="AutopilotPlaytest" runstate="Runnable" seed="927155480" result="Failed" start-time="2026-12-26 14:28:41Z" end-time="2026-12-26 14:43:56Z" duration="914.699927" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="Timeout" value="1500000" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[  never reached the boss arena:
+=== WORLD 3  STARFALL  (Aurora Warden) ===
+game time 900s  frames 26880  min fps (editor, no GPU) 19
+furthest track 0  boss phase reached 0  boss defeated False  finished False
+jumps 3  slide frames 433  lane changes 6  shots 11
+hits taken 0  dodges 4  pods opened 1  reptiles beaten 3  drones 3  gates 1  shards 199
+errors/exceptions 0  warnings 0
+restarts 11  overall furthest track 1  overall boss phase 0
+
+  Expected: greater than or equal to 3
+  But was:  1
+]]></message>
+            <stack-trace><![CDATA[at AutopilotPlaytest+<Ride>d__4.MoveNext () [0x004ff] in /github/workspace/client/Assets/Nabz/Tests/AutopilotPlaytest.cs:74
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0004e] in ./Library/PackageCache/com.unity.test-framework@d74e8e2cf45a/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:44
+]]></stack-trace>
+          </failure>
+          <output><![CDATA[
+IgnoreFailingMessages:true
+[NABZ] Ride started
+[NABZ] Ride started
+[NABZ] Ride started
+[NABZ] Ride started
+[NABZ] Ride started
+[NABZ] Ride started
+[NABZ] Ride started
+[NABZ] Ride started
+[NABZ] Ride started
+[NABZ] Ride started
+[NABZ] Ride started
+[NABZ] Ride started
+[Playtest]
+=== WORLD 3  STARFALL  (Aurora Warden) ===
+game time 900s  frames 26880  min fps (editor, no GPU) 19
+furthest track 0  boss phase reached 0  boss defeated False  finished False
+jumps 3  slide frames 433  lane changes 6  shots 11
+hits taken 0  dodges 4  pods opened 1  reptiles beaten 3  drones 3  gates 1  shards 199
+errors/exceptions 0  warnings 0
+restarts 11  overall furthest track 1  overall boss phase 0
+
+Saving results to: /root/.config/unity3d/Embur/Nabz Sky Runner/TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
