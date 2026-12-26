@@ -317,5 +317,7 @@ if __name__ == "__main__":
     song("music_w2_ride", 146, 57, "hijaz", [0, 6, 5, 0], 64, "desert", 31)
     song("music_boss_w1", 160, 57, "minor", [0, 5, 3, 4], 48, "boss", 41)
     song("music_boss_w2", 164, 52, "hijaz", [0, 1, 6, 0], 48, "bossdesert", 51)
+    song("music_w3_ride", 154, 62, "lydian", [0, 5, 3, 4], 64, "sky", 71)
+    song("music_boss_w3", 166, 54, "dorian", [0, 6, 3, 4], 48, "boss", 81)
     song("music_victory", 120, 60, "major", [0, 3, 4, 0], 8, "menu", 61, 0.8)
     sfx()

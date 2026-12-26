@@ -41,11 +41,11 @@ namespace Nabz
         {
             var h = new GameObject("Hazards").AddComponent<Hazards>();
             h.rider = r; DesertLook = desert; I = h;
-            h.stone = Gfx.Textured(desert ? "Tex/sandstone" : "Tex/mossrock", desert ? new Color(0.95f, 0.75f, 0.55f) : new Color(0.7f, 0.72f, 0.7f), 2f);
-            h.stone2 = Gfx.Solid(desert ? new Color(0.75f, 0.5f, 0.3f) : new Color(0.4f, 0.45f, 0.42f), 0.2f);
+            h.stone = Creatures.Ice ? Gfx.Textured("Tex/ice", new Color(0.75f, 0.9f, 1f), 2f) : Gfx.Textured(desert ? "Tex/sandstone" : "Tex/mossrock", desert ? new Color(0.95f, 0.75f, 0.55f) : new Color(0.7f, 0.72f, 0.7f), 2f);
+            h.stone2 = Gfx.Solid(Creatures.Ice ? new Color(0.45f, 0.55f, 0.75f) : desert ? new Color(0.75f, 0.5f, 0.3f) : new Color(0.4f, 0.45f, 0.42f), 0.2f);
             h.warnY = Gfx.Glow(new Color(1f, 0.82f, 0.15f));
             h.warnB = Gfx.Glow(new Color(0.3f, 0.75f, 1f));
-            h.glowHot = Gfx.Glow(desert ? new Color(1f, 0.45f, 0.15f) : new Color(0.4f, 1f, 0.9f));
+            h.glowHot = Gfx.Glow(Creatures.Ice ? new Color(0.75f, 0.4f, 1f) : desert ? new Color(1f, 0.45f, 0.15f) : new Color(0.4f, 1f, 0.9f));
             return h;
         }
 

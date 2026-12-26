@@ -12,6 +12,7 @@ public class AutopilotPlaytest
 {
     [UnityTest, Timeout(1500000)] public IEnumerator World1_SkyIsles() => Ride(0, "WORLD 1  FIRST LIGHT  (Thornback)");
     [UnityTest, Timeout(1500000)] public IEnumerator World2_SunkenDesert() => Ride(1, "WORLD 2  MIRAGE RUN  (Sand Colossus)");
+    [UnityTest, Timeout(1500000)] public IEnumerator World3_AuroraSpires() => Ride(2, "WORLD 3  STARFALL  (Aurora Warden)");
 
     /// The playtest checks game logic, not pixels: switch every camera off so the software GPU in CI is not the bottleneck.
     static void NoRender()
@@ -25,7 +26,8 @@ public class AutopilotPlaytest
     {
         LogAssert.ignoreFailingMessages = true;          // we count errors ourselves and report them all
         PlayerPrefs.DeleteAll();
-        if (world == 1) PlayerPrefs.SetInt("nabz_thornback_beaten", 1);
+        if (world >= 1) PlayerPrefs.SetInt("nabz_thornback_beaten", 1);
+        if (world >= 2) PlayerPrefs.SetInt("nabz_colossus_beaten", 1);
         Bootstrap.World = world; Bootstrap.GoToMenu = false; SaveSystem.PendingLoad = -1;
         // load the real game scene: everything from any previous ride is torn down, a fresh Bootstrap builds the world
         UnityEngine.SceneManagement.SceneManager.LoadScene(0);

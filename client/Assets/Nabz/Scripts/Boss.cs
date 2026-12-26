@@ -17,15 +17,15 @@ namespace Nabz
     public class Boss : MonoBehaviour
     {
         public static Boss I;
-        public enum Kind { Thornback, Colossus }
+        public enum Kind { Thornback, Colossus, Falcon }
         public Kind kind;
-        public string Title => kind == Kind.Thornback ? "THORNBACK" : "SAND COLOSSUS";
+        public string Title => kind == Kind.Thornback ? "THORNBACK" : kind == Kind.Falcon ? "AURORA WARDEN" : "SAND COLOSSUS";
         public int Phase { get; private set; }          // 0 waiting, 1..3, 4 defeated
         public bool Defeated => Phase >= 4;
         public System.Action OnDefeated;
 
         public static bool BeatenKind(Kind k) => PlayerPrefs.GetInt(Key(k), 0) == 1;
-        static string Key(Kind k) => k == Kind.Thornback ? "nabz_thornback_beaten" : "nabz_colossus_beaten";
+        static string Key(Kind k) => k == Kind.Thornback ? "nabz_thornback_beaten" : k == Kind.Falcon ? "nabz_warden_beaten" : "nabz_colossus_beaten";
         public bool Beaten { get => BeatenKind(kind); set { PlayerPrefs.SetInt(Key(kind), value ? 1 : 0); PlayerPrefs.Save(); } }
 
         Rider rider; TrackPath arena; int arenaIndex;
@@ -59,7 +59,7 @@ namespace Nabz
             Vector3 a0 = b.arena.PosAt(0f); a0.y = centre.y;
             b.arenaR = Vector3.Distance(a0, centre);
             b.transform.position = centre;
-            if (kind == Kind.Thornback) b.BuildThornback(); else b.BuildColossus();
+            if (kind == Kind.Thornback) b.BuildThornback(); else if (kind == Kind.Falcon) b.BuildFalcon(); else b.BuildColossus();
             b.BuildPortal();
             b.BuildBars();
             b.ResetBoss();
@@ -71,7 +71,7 @@ namespace Nabz
             var b = new GameObject("BossPreview").AddComponent<Boss>();
             b.enabled = false; b.kind = kind;
             b.transform.position = pos;
-            if (kind == Kind.Thornback) b.BuildThornback(); else b.BuildColossus();
+            if (kind == Kind.Thornback) b.BuildThornback(); else if (kind == Kind.Falcon) b.BuildFalcon(); else b.BuildColossus();
         }
 
         // ================================================================ bodies
@@ -158,6 +158,76 @@ namespace Nabz
             Targeting.AddOccluder(body, 7f);
         }
 
+        /// World 3 final boss: the AURORA WARDEN, a falcon-headed colossus of living glacier ice with wings of aurora
+        /// light, standing in the frozen arena. Same weak points as the Sand Colossus, but it attacks faster.
+        void BuildFalcon()
+        {
+            body = new GameObject("WardenBody").transform;
+            body.SetParent(transform, false);
+            var ice = Gfx.Solid(new Color(0.62f, 0.82f, 1f), 0.95f, 0.1f, new Color(0.15f, 0.35f, 0.7f) * 0.6f);
+            var ice2 = Gfx.Textured("Tex/ice", new Color(0.75f, 0.88f, 1f), 1.5f);
+            var silver = Gfx.Solid(new Color(0.88f, 0.92f, 1f), 0.95f, 1f, new Color(0.4f, 0.5f, 0.8f) * 0.3f);
+            eyeMat = new Material(Gfx.Solid(new Color(0.6f, 0.95f, 1f), 0.9f, 0f, new Color(0.5f, 0.9f, 1f) * 3f));
+            // frost mist swirling at its feet
+            var mist = new GameObject("FrostMist"); mist.transform.SetParent(body, false);
+            var ps = mist.AddComponent<ParticleSystem>();
+            var main = ps.main; main.startLifetime = 2.5f; main.startSpeed = new ParticleSystem.MinMaxCurve(2f, 6f); main.startSize = new ParticleSystem.MinMaxCurve(6f, 14f);
+            main.startColor = new Color(0.8f, 0.9f, 1f, 0.45f); main.maxParticles = 160; main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var em = ps.emission; em.rateOverTime = 36f;
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Circle; sh.radius = 11f;
+            mist.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+            ps.GetComponent<ParticleSystemRenderer>().sharedMaterial = Scenery.SoftPuff();
+            // legs, robed lower body, chest
+            for (int s = -1; s <= 1; s += 2) Gfx.Prim(PrimitiveType.Cube, ice2, body, new Vector3(s * 4f, 6f, 0f), new Vector3(5f, 12f, 6f));
+            Gfx.Prim(PrimitiveType.Cylinder, ice, body, new Vector3(0f, 10f, 0f), new Vector3(15f, 4f, 10f));
+            Gfx.Prim(PrimitiveType.Cube, silver, body, new Vector3(0f, 14.5f, 0f), new Vector3(16f, 1.2f, 10f));
+            Gfx.Prim(PrimitiveType.Cube, ice2, body, new Vector3(0f, 21f, 0f), new Vector3(18f, 13f, 10f));
+            Gfx.Prim(PrimitiveType.Cube, silver, body, new Vector3(0f, 28.5f, 0f), new Vector3(24f, 3f, 11f));
+            // the falcon head: crest, eyes, hooked beak
+            head = new GameObject("Head").transform; head.SetParent(body, false); head.localPosition = new Vector3(0f, 33f, 1f);
+            Gfx.Prim(PrimitiveType.Sphere, ice, head, new Vector3(0f, 2f, 0f), new Vector3(7f, 8f, 8f));
+            var beak = Gfx.Lathe(new[] { new Vector2(1f, 0f), new Vector2(0.6f, 0.5f), new Vector2(0f, 1f) }, 8);
+            var bk = Gfx.MeshObj("Beak", beak, silver, head);
+            bk.transform.localPosition = new Vector3(0f, 1.2f, 3.6f); bk.transform.localRotation = Quaternion.Euler(110f, 0f, 0f); bk.transform.localScale = new Vector3(2.2f, 4.5f, 2.2f);
+            Gfx.Prim(PrimitiveType.Sphere, eyeMat, head, new Vector3(-2f, 3f, 3f), Vector3.one * 1.2f);
+            Gfx.Prim(PrimitiveType.Sphere, eyeMat, head, new Vector3(2f, 3f, 3f), Vector3.one * 1.2f);
+            var spike = Gfx.Lathe(new[] { new Vector2(1f, 0f), new Vector2(0.5f, 0.6f), new Vector2(0f, 1f) }, 6);
+            for (int i = 0; i < 5; i++)                       // swept-back crest feathers of ice
+            {
+                var c = Gfx.MeshObj("Crest", spike, ice, head);
+                c.transform.localPosition = new Vector3((i - 2) * 1.3f, 5.5f, -1f);
+                c.transform.localRotation = Quaternion.Euler(-35f, 0f, (i - 2) * 12f);
+                c.transform.localScale = new Vector3(0.8f, 5f - Mathf.Abs(i - 2) * 0.9f, 0.8f);
+            }
+            // aurora wings: tall fans of light behind the shoulders, made of glowing feather blades
+            Color[] aur = { new Color(0.3f, 1f, 0.7f), new Color(0.4f, 0.8f, 1f), new Color(0.75f, 0.45f, 1f), new Color(1f, 0.45f, 0.85f) };
+            for (int s = -1; s <= 1; s += 2)
+            {
+                var wing = new GameObject("Wing").transform; wing.SetParent(body, false);
+                wing.localPosition = new Vector3(s * 10f, 28f, -4f); wing.localRotation = Quaternion.Euler(0f, s * -25f, 0f);
+                for (int f = 0; f < 9; f++)
+                {
+                    float a = (20f + f * 14f) * s;
+                    var fe = Gfx.Prim(PrimitiveType.Cube, Gfx.Glow(aur[f % 4] * 0.9f), wing, Vector3.zero, new Vector3(1.6f, 22f - f * 1.2f, 0.3f));
+                    fe.transform.localRotation = Quaternion.Euler(0f, 0f, -a);
+                    fe.transform.localPosition = Quaternion.Euler(0f, 0f, -a) * new Vector3(0f, 11f - f * 0.6f, 0f);
+                }
+                wing.gameObject.AddComponent<WingBeat>().side = s;
+                Gfx.Prim(PrimitiveType.Sphere, ice2, body, new Vector3(s * 13f, 28f, 0f), new Vector3(8f, 7f, 8f));
+                for (int k = 0; k < 4; k++)          // star-light veins down the torso
+                    Gfx.Prim(PrimitiveType.Cube, Gfx.Glow(new Color(0.55f, 0.9f, 1f)), body, new Vector3(s * (3f + k * 1.6f), 21f - k * 2f, 5.1f), new Vector3(0.4f, 8f, 0.2f));
+            }
+            AddPart("LEFT STAR", body, new Vector3(-13f, 33f, 0f), 3.5f, 1, 2.6f, new Color(0.75f, 0.5f, 1f));
+            AddPart("RIGHT STAR", body, new Vector3(13f, 33f, 0f), 3.5f, 1, 2.6f, new Color(0.75f, 0.5f, 1f));
+            chest = AddPart("STAR HEART", body, new Vector3(0f, 21f, 5.4f), 4.5f, 2, 3f, new Color(0.5f, 0.95f, 1f));
+            headCore = AddPart("CROWN JEWEL", head, new Vector3(0f, 6f, 2.2f), 3.5f, 3, 1.8f, new Color(1f, 0.5f, 0.9f));
+            armourSize = new Vector3(8f, 8f, 0.8f);
+            chestArmour = Gfx.Prim(PrimitiveType.Cube, silver, body, new Vector3(0f, 21f, 5.9f), armourSize).transform;
+            armL = Limb(body, new Vector3(-15f, 26f, 0f), new Color(0.7f, 0.85f, 1f), ice2);
+            armR = Limb(body, new Vector3(15f, 26f, 0f), new Color(0.7f, 0.85f, 1f), ice2);
+            Targeting.AddOccluder(body, 7f);
+        }
+
         Transform Limb(Transform parent, Vector3 at, Color col, Material m = null)
         {
             var mat = m ?? Gfx.Solid(col, 0.3f);
@@ -211,7 +281,7 @@ namespace Nabz
             Gfx.Prim(PrimitiveType.Quad, Gfx.Fade(new Color(0.55f, 0.35f, 1f, 0.55f)), portal, Vector3.zero, new Vector3(10f, 10f, 1f)).AddComponent<Twirl>().speed = 40f;
             Gfx.MeshObj("Swirl", Gfx.Torus(3.4f, 0.25f, 40, 6), Gfx.Glow(Gfx.Teal), portal).AddComponent<Twirl>().speed = -120f;
             // carved stone dais, gold diamond keystones and two braziers with violet flame
-            var stone = Gfx.Textured(kind == Kind.Colossus ? "Tex/temple" : "Tex/mossrock", new Color(1f, 0.95f, 0.85f), 1f);
+            var stone = Gfx.Textured(kind == Kind.Falcon ? "Tex/frostrock" : kind == Kind.Colossus ? "Tex/temple" : "Tex/mossrock", new Color(1f, 0.95f, 0.85f), 1f);
             var gold = Gfx.Solid(Gfx.Gold, 0.9f, 1f, Gfx.Gold * 0.3f);
             for (int k = 0; k < 3; k++)
             {
@@ -335,7 +405,7 @@ namespace Nabz
             Sfx.Play(Sfx.Clip("sfx_roar"), 1f, n == 3 ? 0.8f : 1f);
             NabzInput.Rumble(0.9f, 0.6f);
             shake = 1f;
-            if (Music.I) Music.I.Play(kind == Kind.Thornback ? "music_boss_w1" : "music_boss_w2");
+            if (Music.I) Music.I.Play(kind == Kind.Thornback ? "music_boss_w1" : kind == Kind.Falcon ? "music_boss_w3" : "music_boss_w2");
             if (n == 2 && Creatures.I != null)
             {
                 Creatures.I.Spawn(Creatures.Kind.Raptor, arenaIndex, Mathf.Repeat(rider.S + 10f, arena.Length - 12f), 1);
@@ -381,6 +451,7 @@ namespace Nabz
             if (kind == Kind.Colossus) Progression.SandBurst = true;
             if (Pods.I != null) { float s = Mathf.Min(rider.S + 60f, arena.Length - 5f); Pods.I.OnTrack(arena, s, 0f, 2.6f, Pods.Kind.Ancient); }
             Hud.Toast(kind == Kind.Thornback ? "THORNBACK FALLS!\nGrab the relic, then ride through the portal!"
+                    : kind == Kind.Falcon ? "THE AURORA WARDEN SHATTERS!\nThe STAR HEART is yours.  You conquered all three worlds!"
                                              : "THE SAND COLOSSUS CRUMBLES!\nThe SUN CORE is yours.  SAND BURST unlocked!\nRide through the portal!", 5f);
             OnDefeated?.Invoke();
         }
@@ -420,7 +491,7 @@ namespace Nabz
             }
             shake = Mathf.Max(0f, shake - dt);
             body.localPosition = new Vector3(Mathf.Sin(t * 37f) * shake * 0.5f, sinkY + Mathf.Sin(bob * 0.9f) * 0.8f, 0f);
-            eyeMat.SetColor("_EmissionColor", (kind == Kind.Thornback ? new Color(0.2f, 1f, 0.8f) : new Color(1f, 0.6f, 0.1f)) * (act == Act.Charging || act == Act.Barrage ? 6f : 2.5f));
+            eyeMat.SetColor("_EmissionColor", (kind == Kind.Thornback ? new Color(0.2f, 1f, 0.8f) : kind == Kind.Falcon ? new Color(0.55f, 0.9f, 1f) : new Color(1f, 0.6f, 0.1f)) * (act == Act.Charging || act == Act.Barrage ? 6f : 2.5f));
 
             float sw = act == Act.Sweep ? Mathf.Sin(Mathf.Clamp01(actT / 2.6f) * Mathf.PI) : 0f;
             if (armL) armL.localRotation = Quaternion.Euler(-20f - sw * 70f + Mathf.Sin(bob) * 6f, 0f, -10f - sw * 50f);
@@ -437,7 +508,7 @@ namespace Nabz
                     if (Phase == 1) BeginAct(r < 0.6f ? Act.Charging : Act.Rupture);
                     else if (Phase == 2) BeginAct(r < 0.45f ? Act.Barrage : r < 0.72f ? Act.Sinking : Act.Rupture);
                     else BeginAct(r < 0.38f ? Act.Sweep : r < 0.62f ? Act.Barrage : r < 0.82f ? Act.Sinking : Act.Rupture);
-                    nextAct = Phase == 1 ? 3.2f : Phase == 2 ? 2.4f : 1.7f;
+                    nextAct = (Phase == 1 ? 3.2f : Phase == 2 ? 2.4f : 1.7f) * (kind == Kind.Falcon ? 0.8f : 1f);   // the Warden attacks faster
                 }
             }
             Vector3 muzzle = armR ? armR.TransformPoint(new Vector3(0f, -18f, 4f)) : head.position;
@@ -484,7 +555,7 @@ namespace Nabz
                         if (live && !sweepLimb)
                         {
                             sweepLimb = true;
-                            Gfx.Prim(PrimitiveType.Cube, Gfx.Textured(kind == Kind.Colossus ? "Tex/sandstone" : "Tex/mossrock", Color.white, 1f), sweepBar, new Vector3(0f, 2.1f, 0f), new Vector3(TrackMesh.HalfWidth * 3f, 0.9f, 1.6f));
+                            Gfx.Prim(PrimitiveType.Cube, Gfx.Textured(kind == Kind.Falcon ? "Tex/ice" : kind == Kind.Colossus ? "Tex/sandstone" : "Tex/mossrock", Color.white, 1f), sweepBar, new Vector3(0f, 2.1f, 0f), new Vector3(TrackMesh.HalfWidth * 3f, 0.9f, 1.6f));
                             Sfx.PlayAt(Sfx.Clip("sfx_blade"), sweepBar.position, 1f);
                         }
                         float ds = Mathf.Abs(Mathf.Repeat(rider.S - sweepS + arena.Length * 0.5f, arena.Length) - arena.Length * 0.5f);
@@ -549,7 +620,7 @@ namespace Nabz
             row.SetPositionAndRotation(p, Quaternion.LookRotation(f, u));
             var thorns = new GameObject("Thorns").transform; thorns.SetParent(row, false);
             var horn = Gfx.Lathe(new[] { new Vector2(1f, 0f), new Vector2(0.5f, 0.6f), new Vector2(0f, 1f) }, 6);
-            var mat = Gfx.Solid(kind == Kind.Colossus ? new Color(0.85f, 0.6f, 0.35f) : new Color(0.9f, 0.3f, 0.25f), 0.6f, 0f, new Color(0.8f, 0.2f, 0.1f));
+            var mat = Gfx.Solid(kind == Kind.Falcon ? new Color(0.6f, 0.8f, 1f) : kind == Kind.Colossus ? new Color(0.85f, 0.6f, 0.35f) : new Color(0.9f, 0.3f, 0.25f), 0.6f, 0f, new Color(0.8f, 0.2f, 0.1f));
             for (int i = -2; i <= 2; i++)
             {
                 var th = Gfx.MeshObj("Thorn", horn, mat, thorns);
@@ -564,4 +635,12 @@ namespace Nabz
     }
 
     public class Twirl : MonoBehaviour { public float speed = 60f; void Update() => transform.Rotate(0f, 0f, speed * Time.deltaTime, Space.Self); }
+
+    /// Slow, majestic beat of the Aurora Warden's wings of light.
+    public class WingBeat : MonoBehaviour
+    {
+        public int side = 1; Quaternion rest;
+        void Start() => rest = transform.localRotation;
+        void Update() => transform.localRotation = rest * Quaternion.Euler(0f, side * Mathf.Sin(Time.time * 1.4f) * 14f, side * Mathf.Sin(Time.time * 1.4f + 0.6f) * 6f);
+    }
 }

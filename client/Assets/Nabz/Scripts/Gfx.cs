@@ -97,12 +97,21 @@ namespace Nabz
             return m;
         }
 
+        /// Additive vertex-colour material: aurora curtains, star trails, magic light.
+        public static Material Additive(Color tint)
+        {
+            var m = Fade(tint);
+            m.SetFloat("_Blend", 2f);
+            m.SetInt("_DstBlend", (int)BlendMode.One);
+            return m;
+        }
+
         /// Pearl track surface with gold chevrons pointing forward (v runs along the track).
         public static Material TrackSurface()
         {
             string key = "track" + TrackMesh.Style;
             if (cache.TryGetValue(key, out var m) && m != null) return m;
-            bool desert = TrackMesh.Style == 1;
+            bool desert = TrackMesh.Style == 1, ice = TrackMesh.Style == 2;
             const int W = 128, H = 128;
             var tex = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, anisoLevel = 4 };
             var emi = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat };
@@ -116,21 +125,23 @@ namespace Nabz
                 float chevron = v - (0.55f - Mathf.Abs(u) * 0.55f);
                 bool gold = Mathf.Abs(u) < 0.28f && chevron > 0f && chevron < 0.14f;
                 bool edge = Mathf.Abs(u) > 0.46f;
-                Color chev = desert ? new Color(0.25f, 1f, 0.88f) : Gold;
-                Color baseC = desert
+                Color chev = ice ? new Color(0.8f, 0.5f, 1f) : desert ? new Color(0.25f, 1f, 0.88f) : Gold;
+                Color baseC = ice
+                    ? Color.Lerp(new Color(0.62f, 0.8f, 0.95f), new Color(0.86f, 0.95f, 1f), Mathf.PerlinNoise(x * 0.05f, y * 0.05f)) * ((Mathf.Abs(Mathf.PerlinNoise(x * 0.11f + 7f, y * 0.11f) - 0.5f) < 0.02f) ? 0.8f : 1f)   // clear glacier ice with cracks
+                    : desert
                     ? Color.Lerp(new Color(0.78f, 0.62f, 0.45f), new Color(0.9f, 0.76f, 0.56f), Mathf.PerlinNoise(x * 0.06f, y * 0.06f)) * ((x % 64 == 0 || y % 64 == 0) ? 0.82f : 1f)   // sandstone slabs
                     : Color.Lerp(Pearl, new Color(0.92f, 0.9f, 0.85f), Mathf.PerlinNoise(x * 0.08f, y * 0.08f) * 0.5f);
-                Color edgeC = desert ? Gold : Teal;
+                Color edgeC = ice ? new Color(0.4f, 0.95f, 1f) : desert ? Gold : Teal;
                 Color c = edge ? edgeC : gold ? chev : baseC;
                 px[y * W + x] = c;
-                pe[y * W + x] = edge ? edgeC * (desert ? 0.35f : 1.2f) : gold ? chev * (desert ? 0.9f : 0.45f) : Color.black;
+                pe[y * W + x] = edge ? edgeC * (desert ? 0.35f : 1.2f) : gold ? chev * (desert || ice ? 0.9f : 0.45f) : ice ? baseC * 0.12f : Color.black;
             }
             tex.SetPixels32(px); tex.Apply(true);
             emi.SetPixels32(pe); emi.Apply(true);
             m = new Material(Lit);
             m.SetTexture("_BaseMap", tex);
             m.SetColor("_BaseColor", Color.white);
-            m.SetFloat("_Smoothness", desert ? 0.45f : 0.75f);
+            m.SetFloat("_Smoothness", desert ? 0.45f : ice ? 0.92f : 0.75f);
             m.EnableKeyword("_EMISSION");
             m.SetTexture("_EmissionMap", emi);
             m.SetColor("_EmissionColor", Color.white * 1.4f);

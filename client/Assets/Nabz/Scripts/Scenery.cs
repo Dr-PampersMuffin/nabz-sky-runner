@@ -391,6 +391,7 @@ namespace Nabz
         Color sunDay, tintDay; float nextBolt = 2f, flash; LineRenderer bolt;
         static readonly Color SunsetSun = new Color(1f, 0.62f, 0.35f), SunsetTint = new Color(0.66f, 0.45f, 0.38f);
 
+        public static bool Snow;
         public static WorldMood Create(Rider r, int stormTrack, float stormFrom, float stormTo, float sunsetFrom, bool sand = false)
         {
             var m = new GameObject("WorldMood").AddComponent<WorldMood>();
@@ -420,6 +421,17 @@ namespace Nabz
                 var psh = ps.shape; psh.shapeType = ParticleSystemShapeType.Box; psh.scale = new Vector3(1f, 2f, 40f);
                 rb.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
                 var pr2 = ps.GetComponent<ParticleSystemRenderer>(); pr2.renderMode = ParticleSystemRenderMode.Stretch; pr2.lengthScale = 4f; pr2.sharedMaterial = Scenery.SoftPuff();
+            }
+            if (Snow)
+            {   // soft glittering snow drifting past you all through the Aurora Spires
+                var sn = new GameObject("Snowfall"); sn.transform.SetParent(r.transform, false); sn.transform.localPosition = new Vector3(0f, 14f, 18f);
+                var ps = sn.AddComponent<ParticleSystem>();
+                var pm = ps.main; pm.startLifetime = 4f; pm.startSpeed = 3f; pm.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.22f);
+                pm.startColor = new Color(0.9f, 0.95f, 1f, 0.8f); pm.simulationSpace = ParticleSystemSimulationSpace.World; pm.maxParticles = 500;
+                var pe = ps.emission; pe.rateOverTime = 110f;
+                var psh = ps.shape; psh.shapeType = ParticleSystemShapeType.Box; psh.scale = new Vector3(50f, 1f, 50f);
+                sn.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                ps.GetComponent<ParticleSystemRenderer>().sharedMaterial = Scenery.SoftPuff();
             }
             m.bolt = new GameObject("Lightning").AddComponent<LineRenderer>();
             m.bolt.positionCount = 8; m.bolt.widthMultiplier = 0.9f;

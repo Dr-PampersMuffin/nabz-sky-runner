@@ -167,10 +167,14 @@ namespace Nabz
             return c;
         }
 
-        Color Skin(Kind k) => desert
+        /// World 3: frost reptiles of the Aurora Spires.
+        public static bool Ice;
+        Color Skin(Kind k) => Ice
+            ? (k == Kind.Fang ? new Color(0.62f, 0.72f, 0.86f) : k == Kind.Raptor ? new Color(0.55f, 0.5f, 0.9f) : k == Kind.Titan ? new Color(0.72f, 0.8f, 0.9f) : k == Kind.Basilisk ? new Color(0.5f, 0.42f, 0.75f) : new Color(0.8f, 0.88f, 0.96f))
+            : desert
             ? (k == Kind.Fang ? new Color(0.7f, 0.5f, 0.32f) : k == Kind.Raptor ? new Color(0.85f, 0.45f, 0.25f) : k == Kind.Titan ? new Color(0.6f, 0.48f, 0.36f) : k == Kind.Basilisk ? new Color(0.45f, 0.4f, 0.5f) : new Color(0.9f, 0.68f, 0.42f))
             : (k == Kind.Fang ? new Color(0.3f, 0.45f, 0.3f) : k == Kind.Raptor ? new Color(0.35f, 0.55f, 0.75f) : k == Kind.Titan ? new Color(0.42f, 0.5f, 0.4f) : k == Kind.Basilisk ? new Color(0.5f, 0.45f, 0.65f) : new Color(0.4f, 0.6f, 0.35f));
-        Color Accent(Kind k) => desert ? new Color(1f, 0.62f, 0.2f) : new Color(0.3f, 0.95f, 0.85f);
+        Color Accent(Kind k) => Ice ? new Color(0.55f, 0.95f, 1f) : desert ? new Color(1f, 0.62f, 0.2f) : new Color(0.3f, 0.95f, 0.85f);
         /// For the AutoPilot: the nearest ground threat ahead (kind, side, distance) and whether a beam is aimed.
         public bool NextThreat(out Kind k, out int side, out float dist)
         {
@@ -184,7 +188,9 @@ namespace Nabz
             return dist < 999f;
         }
 
-        public static string Title(Kind k, bool desert) => desert
+        public static string Title(Kind k, bool desert) => Ice
+            ? new[] { "FROST STALKER", "ICEFANG", "AURORA DRAKE", "GLACIER TITAN", "SHARDBACK", "STARFROST BASILISK" }[(int)k]
+            : desert
             ? new[] { "DUNE STALKER", "SANDFANG", "SKY RAPTOR", "TITANBACK", "RAZORBACK", "CRYSTAL BASILISK" }[(int)k]
             : new[] { "MOSS STALKER", "THORNJAW", "GALE DRAKE", "GROVE TITAN", "BRAMBLESCALE", "PRISM BASILISK" }[(int)k];
 
@@ -227,7 +233,7 @@ namespace Nabz
                 case Kind.Titan:
                     c.B = ReptileBody.Build(c.T, "Body", 9f, 10, sk, be, ac, 2, false, true, false);
                     // ruins on its back
-                    var st = Gfx.Textured(desert ? "Tex/temple" : "Tex/mossrock", Color.white, 1f);
+                    var st = Gfx.Textured(Ice ? "Tex/frostrock" : desert ? "Tex/temple" : "Tex/mossrock", Color.white, 1f);
                     for (int i = 2; i < 6; i++)
                     {
                         Gfx.Prim(PrimitiveType.Cube, st, c.B.Segs[i], new Vector3(0f, 5f, 0f), new Vector3(4f, 3f + i % 2 * 2f, 4f));
@@ -252,7 +258,7 @@ namespace Nabz
                     break;
                 case Kind.Basilisk:
                     c.B = ReptileBody.Build(c.T, "Body", 2.2f, 8, sk, be, ac, 2, false, false, true);
-                    var rockM = Gfx.Textured(desert ? "Tex/sandstone" : "Tex/mossrock", Color.white, 1f);
+                    var rockM = Gfx.Textured(Ice ? "Tex/frostrock" : desert ? "Tex/sandstone" : "Tex/mossrock", Color.white, 1f);
                     var rock = Gfx.Prim(PrimitiveType.Cube, rockM, transform, Vector3.zero, new Vector3(9f, 16f, 9f));
                     rock.transform.position = p + r * side * 16f + f * 40f - u * 5f;
                     c.T.position = rock.transform.position + Vector3.up * 9.2f;

@@ -195,6 +195,56 @@ public static class BuildScript
                 var ct = GameObject.Find("CrownTemple");
                 if (ct != null) { cam2.transform.SetPositionAndRotation(ct.transform.position + new Vector3(0f, 40f, -170f), Quaternion.LookRotation(new Vector3(0f, -0.1f, 1f))); Save(cam2, rt, "w2_19_crown_temple"); n++; }
             }
+            // ---- World 3: Aurora Spires
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            Nabz.TrackMesh.Style = 2;
+            var root3 = new GameObject("World3").transform;
+            Nabz.World3.Sky(root3);
+            var pk3 = Nabz.Pickups.Create(null);
+            var dr3 = Nabz.Drones.Create(null);
+            var t3 = Nabz.World3.Build(root3, pk3, dr3, out _);
+            var cam3 = new GameObject("CaptureCam3").AddComponent<Camera>();
+            cam3.nearClipPlane = 0.05f; cam3.farClipPlane = 4000f; cam3.fieldOfView = 90f;
+            cam3.clearFlags = CameraClearFlags.Skybox;
+            rt = new RenderTexture(960, 540, 24);
+            cam3.targetTexture = rt;
+            var shots3 = new (string, int, float)[] { ("w3_01_frost_spire", 0, 0.03f), ("w3_02_glacier_luge", 0, 0.12f), ("w3_03_corkscrew", 0, 0.3f),
+                ("w3_04_ice_cave", 0, 0.45f), ("w3_05_aurora_loop", 0, 0.6f), ("w3_06_launch", 0, 0.98f),
+                ("w3_07_frozen_falls", 1, 0.15f), ("w3_08_star_loops", 1, 0.4f), ("w3_09_launch_halo", 1, 0.98f),
+                ("w3_10_frozen_lake", 2, 0.35f), ("w3_11_citadel_gate", 2, 0.95f) };
+            foreach (var (name, t, k) in shots3)
+            {
+                var T = t3[t];
+                T.Eval(T.Length * k, out var p, out var f, out var u);
+                cam3.transform.SetPositionAndRotation(p + u * 1.6f, Quaternion.LookRotation(f, u));
+                Save(cam3, rt, name); n++;
+            }
+            Nabz.Boss.Preview(Nabz.World3.ArenaCentre, Nabz.Boss.Kind.Falcon);
+            t3[3].Eval(20f, out var ap3, out _, out var au3);
+            cam3.transform.SetPositionAndRotation(ap3 + au3 * 2f, Quaternion.LookRotation(Nabz.World3.ArenaCentre + Vector3.up * 18f - ap3));
+            Save(cam3, rt, "w3_12_aurora_warden"); n++;
+            {
+                t3[0].Eval(t3[0].Length, out var lp, out var lf, out _);
+                var fl = new Vector3(lf.x, 0f, lf.z).normalized;
+                cam3.transform.SetPositionAndRotation(lp + fl * 60f + Vector3.up * 12f, Quaternion.LookRotation(fl + Vector3.down * 0.1f));
+                Save(cam3, rt, "w3_13_aurora_dive"); n++;
+                var halo = GameObject.Find("TheHalo");
+                if (halo != null) { cam3.transform.SetPositionAndRotation(halo.transform.position - halo.transform.forward * 110f + Vector3.up * 6f, Quaternion.LookRotation(halo.transform.forward)); Save(cam3, rt, "w3_14_the_halo"); n++; }
+                var br3 = t3[0].Branch;
+                if (br3 != null)
+                {
+                    t3[0].Eval(t3[0].BranchS0 - 30f, out var fp, out var ff, out var fu);
+                    cam3.transform.SetPositionAndRotation(fp + fu * 1.6f, Quaternion.LookRotation(ff, fu));
+                    Save(cam3, rt, "w3_15_cavern_fork"); n++;
+                    br3.Eval(br3.Length * 0.45f, out var cp, out var cf, out var cu);
+                    cam3.transform.SetPositionAndRotation(cp + cu * 1.6f, Quaternion.LookRotation(cf, cu));
+                    Save(cam3, rt, "w3_16_crystal_cavern"); n++;
+                }
+                var cit = GameObject.Find("IceCitadel");
+                if (cit != null) { cam3.transform.SetPositionAndRotation(cit.transform.position - cit.transform.forward * 230f + Vector3.up * 50f, Quaternion.LookRotation(cit.transform.forward + Vector3.up * 0.05f)); Save(cam3, rt, "w3_17_ice_citadel"); n++; }
+                cam3.transform.SetPositionAndRotation(new Vector3(-260f, 260f, -200f), Quaternion.LookRotation(new Vector3(260f, -200f, 600f)));
+                Save(cam3, rt, "w3_18_overview"); n++;
+            }
             Debug.Log($"[Capture] {n} shots, renderers {UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Length}");
             EditorApplication.Exit(0);
         }
