@@ -28,3 +28,4 @@ client/obj/
 build/
 *.keystore
 ci-shots/
+__pycache__/
