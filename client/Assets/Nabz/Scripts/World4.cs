@@ -266,15 +266,16 @@ namespace Nabz
             RenderSettings.sun = sun;
             var sea = Gfx.Prim(PrimitiveType.Plane, Gfx.Solid(new Color(0.9f, 0.86f, 0.88f), 0.2f), root, Vector3.zero, new Vector3(700f, 1f, 700f));
             sea.name = "CloudSea";
-            var puff = Gfx.Solid(Cloud, 0.1f, 0f, new Color(0.1f, 0.09f, 0.11f));
             var rnd = new System.Random(5);
-            for (int i = 0; i < 70; i++)
+            var sea2 = new List<(Vector3, float, Color)>();
+            for (int i = 0; i < 110; i++)
             {
-                float ang = (float)rnd.NextDouble() * Mathf.PI * 2f, d = 150f + (float)rnd.NextDouble() * 1400f;
-                var p = new Vector3(Mathf.Cos(ang) * d, -4f, Mathf.Sin(ang) * d + 600f);
-                float w = 60f + (float)rnd.NextDouble() * 140f;
-                Gfx.Prim(PrimitiveType.Sphere, puff, root, p, new Vector3(w, 18f + (float)rnd.NextDouble() * 40f, w * 0.7f));
+                float ang = (float)rnd.NextDouble() * Mathf.PI * 2f, d = 120f + (float)rnd.NextDouble() * 1500f;
+                var p = new Vector3(Mathf.Cos(ang) * d, 8f + (float)rnd.NextDouble() * 20f, Mathf.Sin(ang) * d + 600f);
+                float k = 0.9f + (float)rnd.NextDouble() * 0.1f;
+                sea2.Add((p, 110f + (float)rnd.NextDouble() * 180f, new Color(1f * k, 0.9f * k, 0.86f * k, 1f)));     // sunlit gold-rose puffs
             }
+            Clouds.Bank(root, "puffs", sea2, "CloudSeaPuffs");
         }
 
         // ------------------------------------------------------------------ landmarks
@@ -282,11 +283,21 @@ namespace Nabz
         static void Palace(Transform root, Vector3 at, float scale, bool big)
         {
             var g = new GameObject("CloudPalace").transform; g.SetParent(root, false); g.position = at; g.localScale = Vector3.one * scale;
+            if (!big && Models.Place(g, "cloud_palace", 130f, new Vector3(0f, -8f, 0f), (at.x * 7f) % 360f, false, 0.5f) != null)
+            {   // the sculpted palace on a soft cloud base
+                var bc = new List<(Vector3, float, Color)>();
+                for (int k = 0; k < 9; k++) { float a = k * 40f * Mathf.Deg2Rad; bc.Add((at + new Vector3(Mathf.Cos(a) * 50f, -10f + (k % 3) * 5f, Mathf.Sin(a) * 42f) * scale, 75f * scale, new Color(1f, 0.93f, 0.9f, 1f))); }
+                Clouds.Bank(root, "puffs", bc, "PalaceCloud");
+                return;
+            }
             var marble = Gfx.Textured("Tex/marble", Marble, 2f);
             var gold = Gfx.Solid(Gfx.Gold, 0.9f, 1f, Gfx.Gold * 0.3f);
             var dome = Gfx.Lathe(new[] { new Vector2(1f, 0f), new Vector2(0.95f, 0.35f), new Vector2(0.7f, 0.75f), new Vector2(0.3f, 0.95f), new Vector2(0f, 1f) }, 12);
             var spire = Gfx.Lathe(new[] { new Vector2(1f, 0f), new Vector2(0.3f, 0.6f), new Vector2(0f, 1f) }, 8);
-            Gfx.Prim(PrimitiveType.Sphere, Gfx.Solid(Cloud, 0.1f, 0f, new Color(0.1f, 0.09f, 0.11f)), g, new Vector3(0f, 0f, 0f), new Vector3(130f, 40f, 110f));
+            var baseC = new List<(Vector3, float, Color)>();
+            for (int k = 0; k < 10; k++) { float a = k * 36f * Mathf.Deg2Rad; baseC.Add((at + new Vector3(Mathf.Cos(a) * 45f, -6f + (k % 3) * 5f, Mathf.Sin(a) * 38f) * scale, 70f * scale, new Color(1f, 0.93f, 0.9f, 1f))); }
+            baseC.Add((at + Vector3.down * 10f * scale, 110f * scale, Color.white));
+            Clouds.Bank(root, "puffs", baseC, "PalaceCloud");
             float[] tiers = big ? new[] { 60f, 44f, 30f } : new[] { 44f, 30f };
             float y = 14f;
             foreach (float w in tiers)
@@ -316,6 +327,7 @@ namespace Nabz
             var storm2 = Gfx.Solid(new Color(0.42f, 0.42f, 0.58f), 0.05f, 0f, new Color(0.05f, 0.04f, 0.08f));
             var stone = Gfx.Textured("Tex/marble", new Color(0.7f, 0.68f, 0.75f), 1f);
             var rnd = new System.Random(88);
+            var wall = new List<(Vector3, float, Color)>();
             int n = 46;
             for (int i = 0; i <= n; i++)
             {
@@ -324,11 +336,18 @@ namespace Nabz
                 Vector3 perp = Vector3.Cross(Vector3.up, new Vector3(d.x, 0f, d.z).normalized);
                 float hw = CanyonHalfWidth(t);
                 for (int sd = -1; sd <= 1; sd += 2)
+                {
+                    // a dark solid core far back, so you never see through the wall...
+                    if (i % 2 == 0) Gfx.Prim(PrimitiveType.Sphere, storm, g, c + perp * sd * (hw + 60f), new Vector3(70f, 110f, 90f));
+                    // ...and soft painted storm clouds in front of it, two layers deep
                     for (int h = -1; h <= 1; h++)
-                    {
-                        float sz = 34f + (float)rnd.NextDouble() * 18f;
-                        Gfx.Prim(PrimitiveType.Sphere, (i + h) % 2 == 0 ? storm : storm2, g, c + perp * sd * (hw + sz * 0.45f) + Vector3.up * h * 30f, new Vector3(sz, sz * 1.1f, sz * 1.3f));
-                    }
+                        for (int layer = 0; layer < 2; layer++)
+                        {
+                            float sz = 46f + (float)rnd.NextDouble() * 34f;
+                            float sh = 0.75f + (float)rnd.NextDouble() * 0.35f;
+                            wall.Add((c + perp * sd * (hw + 8f + layer * 18f + (float)rnd.NextDouble() * 6f) + Vector3.up * (h * 34f + (float)rnd.NextDouble() * 10f) + d * ((float)rnd.NextDouble() * 20f - 10f), sz, new Color(sh, sh, sh * 1.05f, 1f)));
+                        }
+                }
                 if (i % 8 == 4)       // a stone arch spanning the canyon
                 {
                     var arch = new GameObject("SkyArch").transform; arch.SetParent(g, false);
@@ -342,6 +361,7 @@ namespace Nabz
                     Gfx.Prim(PrimitiveType.Quad, Gfx.Additive(new Color(0.6f, 0.9f, 1f, 0.3f)), rock.transform, new Vector3(0f, -4f, 0f), new Vector3(0.3f, 6f, 1f));
                 }
             }
+            Clouds.Bank(g, "storm", wall, "StormClouds");
         }
 
         static void StormBridge(Transform root, TrackPath B, float s0, float s1)
@@ -416,10 +436,33 @@ namespace Nabz
     public class WingsuitCanyon : MonoBehaviour
     {
         public Rider rider; public SpeedFX fx;
-        float flash, nextBolt = 2f, toastT; Light bolt;
+        float flash, nextBolt = 2f, toastT; Light bolt; LineRenderer arc;
+
+        /// A jagged bolt of lightning between two points, drawn for a moment.
+        public static void Jag(LineRenderer lr, Vector3 a, Vector3 b, float spread)
+        {
+            int n = 14; lr.positionCount = n;
+            Vector3 d = b - a, side = Vector3.Cross(d, Vector3.up).normalized; if (side.sqrMagnitude < 0.1f) side = Vector3.right;
+            Vector3 up2 = Vector3.Cross(side, d).normalized;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (n - 1f), k = Mathf.Sin(Mathf.PI * t);
+                lr.SetPosition(i, a + d * t + (side * Random.Range(-1f, 1f) + up2 * Random.Range(-1f, 1f)) * spread * k);
+            }
+        }
+
+        public static LineRenderer NewArc(string name, float width)
+        {
+            var lr = new GameObject(name).AddComponent<LineRenderer>();
+            lr.widthMultiplier = width; lr.sharedMaterial = Gfx.Additive(Color.white);
+            lr.startColor = new Color(0.85f, 0.9f, 1f, 1f); lr.endColor = new Color(0.6f, 0.7f, 1f, 0.8f);
+            lr.enabled = false;
+            return lr;
+        }
 
         void Start()
         {
+            arc = NewArc("CanyonBolt", 1.6f);
             bolt = new GameObject("CanyonLightning").AddComponent<Light>();
             bolt.type = LightType.Point; bolt.range = 260f; bolt.intensity = 0f; bolt.color = new Color(0.8f, 0.85f, 1f);
         }
@@ -459,16 +502,19 @@ namespace Nabz
         {
             bool inCanyon = rider.TrackIndex == 0 && rider.State == Rider.Mode.Fly;
             Rider.Glide = inCanyon;
-            if (!inCanyon) { bolt.intensity = 0f; return; }
+            if (!inCanyon) { bolt.intensity = 0f; if (arc) arc.enabled = false; return; }
             nextBolt -= Time.deltaTime;
             if (nextBolt <= 0f)
             {
                 nextBolt = Random.Range(1.2f, 3f); flash = 1f;
                 bolt.transform.position = rider.transform.position + rider.Velocity.normalized * Random.Range(40f, 120f) + new Vector3(Random.Range(-60f, 60f), Random.Range(10f, 40f), 0f);
                 Sfx.Play(Sfx.Land, 0.8f, 0.3f);
+                Jag(arc, bolt.transform.position + Vector3.up * 90f, bolt.transform.position - Vector3.up * 30f, 14f);
+                arc.enabled = true;
             }
             flash = Mathf.Max(0f, flash - Time.deltaTime * 3f);
             bolt.intensity = flash * 6f;
+            arc.enabled = flash > 0.55f;
         }
     }
 
@@ -508,6 +554,15 @@ namespace Nabz
         {
             var g = new GameObject("SkyWhale"); g.transform.SetParent(root, false); g.transform.localScale = Vector3.one * scale;
             var w = g.AddComponent<SkyWhale>();
+            var mdl = Models.Place(g.transform, "sky_whale", 34f, new Vector3(0f, -5f, 0f), 0f);
+            if (mdl)
+            {   // the sculpted whale; it keeps the gentle swim from the empty tail and fin pivots
+                mdl.AddComponent<Sway>();
+                w.tail = new GameObject("Tail").transform; w.tail.SetParent(g.transform, false);
+                w.finL = new GameObject("FinL").transform; w.finL.SetParent(g.transform, false);
+                w.finR = new GameObject("FinR").transform; w.finR.SetParent(g.transform, false);
+                return w;
+            }
             var skin = Gfx.Solid(new Color(0.42f, 0.55f, 0.85f), 0.6f, 0f, new Color(0.08f, 0.1f, 0.2f));
             var belly = Gfx.Solid(new Color(0.92f, 0.9f, 0.95f), 0.5f);
             Gfx.Prim(PrimitiveType.Sphere, skin, g.transform, Vector3.zero, new Vector3(9f, 8f, 30f));

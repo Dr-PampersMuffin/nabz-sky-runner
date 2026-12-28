@@ -19,6 +19,7 @@ namespace Nabz
         int lastDodges, lastGates;
         float silence, surge, rippleT, hyperFrom, hyperTo = -1f; int hyperTrack = -1;
         readonly List<(int track, float s, Transform wall, bool done)> walls = new List<(int, float, Transform, bool)>();
+        readonly Dictionary<Transform, List<(Vector3, float, Color)>> wallClouds = new Dictionary<Transform, List<(Vector3, float, Color)>>();
         readonly List<(Transform T, float t, float life, float r0, float r1, Material m)> waves = new List<(Transform, float, float, float, float, Material)>();
 
         public static SpeedFX Create(Rider r)
@@ -36,14 +37,17 @@ namespace Nabz
             T.Eval(s, out var p, out var f, out var u);
             var w = new GameObject("CloudWall").transform; w.SetParent(root, false);
             w.SetPositionAndRotation(p, Quaternion.LookRotation(new Vector3(f.x, 0f, f.z).normalized, Vector3.up));
-            var puff = Gfx.Solid(new Color(0.92f, 0.9f, 0.94f), 0.1f, 0f, new Color(0.12f, 0.11f, 0.13f));
             var rnd = new System.Random((int)s);
-            for (int i = 0; i < 26; i++)
+            var cl = new List<(Vector3, float, Color)>();
+            for (int i = 0; i < 46; i++)
             {
-                float a = (float)rnd.NextDouble() * Mathf.PI * 2f, d = 8f + (float)rnd.NextDouble() * 70f;
-                float sz = 22f + (float)rnd.NextDouble() * 26f;
-                Gfx.Prim(PrimitiveType.Sphere, puff, w, new Vector3(Mathf.Cos(a) * d, Mathf.Sin(a) * d * 0.7f, (float)rnd.NextDouble() * 14f), new Vector3(sz, sz * 0.8f, sz * 0.7f));
+                float a = (float)rnd.NextDouble() * Mathf.PI * 2f, d = 4f + (float)rnd.NextDouble() * 80f;
+                float sz = 40f + (float)rnd.NextDouble() * 40f;
+                float sh = 0.85f + (float)rnd.NextDouble() * 0.15f;
+                cl.Add((w.TransformPoint(new Vector3(Mathf.Cos(a) * d, Mathf.Sin(a) * d * 0.7f, (float)rnd.NextDouble() * 30f)), sz, new Color(sh, sh * 0.96f, sh * 0.95f, 1f)));
             }
+            Clouds.Bank(w, "puffs", cl, "WallClouds");
+            wallClouds[w] = cl;
             Gfx.MeshObj("SunCore", Gfx.Torus(10f, 3f, 32, 8), Gfx.Glow(new Color(1f, 0.85f, 0.5f)), w).transform.localPosition = new Vector3(0f, 2f, -2f);
             walls.Add((track, s, w, false));
         }
@@ -115,7 +119,11 @@ namespace Nabz
             {
                 var w = walls[i];
                 if (w.done || rider.TrackIndex != w.track || !track) continue;
-                if (rider.S >= w.s - 4f) { walls[i] = (w.track, w.s, w.wall, true); Boom(); if (w.wall) w.wall.gameObject.AddComponent<Burst>(); }
+                if (rider.S >= w.s - 4f)
+                {
+                    walls[i] = (w.track, w.s, w.wall, true); Boom();
+                    if (w.wall) { Clouds.Blast(w.wall.GetComponentInChildren<ParticleSystem>(), w.wall.position, w.wall.forward * 30f); var core = w.wall.Find("SunCore"); if (core) core.gameObject.SetActive(false); }
+                }
             }
             if (Gauge >= 1f && (track || fly)) Boom();
             // ---- hyperspeed stretch
@@ -130,7 +138,7 @@ namespace Nabz
             // ---- silence beat before the boom
             if (silence > 0f) { silence -= dt; if (silence <= 0f) Bang(); }
             // ---- speed lines, vignette, gauge display
-            var em = lines.emission; em.rateOverTime = Mathf.Clamp((v - 28f) * 9f, 0f, 380f);
+            var em = lines.emission; em.rateOverTime = Mathf.Clamp((v - 28f) * 9f, 0f, 380f) * (1f - 0.35f * FpsMeter.Level);
             var lm = lines.main; lm.startSpeed = -Mathf.Max(60f, v * 2.2f);
             float vig = rider.ComfortLevel == Comfort.Storm ? 0f : Mathf.InverseLerp(48f, 75f, v) * 0.85f;
             vigMat.SetColor("_BaseColor", new Color(0f, 0f, 0f, Mathf.MoveTowards(vigMat.GetColor("_BaseColor").a, vig, dt * 1.5f)));
@@ -179,7 +187,18 @@ namespace Nabz
             waves.Add((g.transform, Time.time, life, r0, r1, m));
         }
 
-        public void ResetFX() { Gauge = 0f; for (int i = 0; i < walls.Count; i++) { var w = walls[i]; walls[i] = (w.track, w.s, w.wall, false); if (w.wall) { var b = w.wall.GetComponent<Burst>(); if (b) b.Restore(); } } }
+        public void ResetFX()
+        {
+            Gauge = 0f;
+            for (int i = 0; i < walls.Count; i++)
+            {
+                var w = walls[i]; walls[i] = (w.track, w.s, w.wall, false);
+                if (!w.wall) continue;
+                var old = w.wall.GetComponentInChildren<ParticleSystem>(); if (old) Destroy(old.gameObject);
+                Clouds.Bank(w.wall, "puffs", wallClouds[w.wall], "WallClouds");
+                var core = w.wall.Find("SunCore"); if (core) core.gameObject.SetActive(true);
+            }
+        }
     }
 
     /// A cloud wall blowing apart as you punch through it at Mach 1.

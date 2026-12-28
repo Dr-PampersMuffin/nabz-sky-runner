@@ -95,6 +95,7 @@ namespace Nabz.FrontEnd
                 new Item { title = "GLOVES", sub = () => Nabz.Progression.SkinNames[Nabz.Progression.Skin] + "  (" + Nabz.Progression.SkinsOwned + "/" + Nabz.Progression.SkinNames.Length + ")",
                            act = () => { Nabz.Progression.Skin = (Nabz.Progression.Skin + 1) % Nabz.Progression.SkinsOwned; NabzAudio.I.Play("chime", 0.4f); } },
                 new Item { title = "UPGRADES", sub = () => "Gloves " + Nabz.Progression.WeaponLevel + "  Wings " + Nabz.Progression.WingLevel + "  Boost " + Nabz.Progression.BootLevel + "  Hearts +" + Nabz.Progression.BonusHearts + (Nabz.Progression.SandBurst ? "   SAND BURST" : ""), act = () => { NabzAudio.I.Play("chime", 0.3f); } },
+                new Item { title = "FPS  METER", sub = () => (PlayerPrefs.GetInt("nabz_fps", 1) == 1 ? "ON" : "OFF") + "\nauto quality keeps it smooth", act = () => { PlayerPrefs.SetInt("nabz_fps", 1 - PlayerPrefs.GetInt("nabz_fps", 1)); PlayerPrefs.Save(); } },
                 new Item { title = "SYSTEM  CHECK", sub = NabzDiagnostics.Summary, act = () => { NabzAudio.I.Play("chime", 0.4f); }, accent = new Color(0.7f, 0.5f, 1f) },
                 new Item { title = "BACK", sub = () => "", act = GoBack },
             }, 0);

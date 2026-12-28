@@ -163,6 +163,7 @@ namespace Nabz
             }
             boss.transform.SetParent(world, true);
             // encounters along the rides: obstacles, reptiles, supply pods (both worlds)
+            FpsMeter.Create(rider);
             var hz = Hazards.Create(rider, World == 1);
             var cr = Creatures.Create(rider, World == 1);
             if (World == 3) World4.Encounters(rider, hz, cr, Pods.I, Gear.Create(rider), SpeedFX.Create(rider), world);

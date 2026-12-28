@@ -234,7 +234,12 @@ namespace Nabz
                 case Kind.Raptor:
                     c.B = ReptileBody.Build(c.T, "Body", Sky ? 2.6f : 1.3f, 7, sk, be, ac, 1, true, false);      // the Cloud Kingdom's dragons are twice the size
                     c.T.position = p + u * 30f + r * side * 30f; c.Hp = 3f; c.Timer = 3f;
-                    c.Tg = Targeting.Register(c.B.Segs[0], 2f, 2, Title(k, desert), dmg => Damage(c, dmg));
+                    c.Tg = Targeting.Register(c.B.Segs[0], Sky ? 3.2f : 2f, 2, Title(k, desert), dmg => Damage(c, dmg));
+                    if (Sky)
+                    {   // the sculpted sky dragon, wings spread, banking as it flies
+                        var mdl = Models.Place(c.T, "sky_dragon", 18f, new Vector3(0f, -3f, -2f), 0f);
+                        if (mdl) { Models.HideShapes(c.T, mdl.transform); mdl.AddComponent<Sway>(); }
+                    }
                     break;
                 case Kind.Titan:
                     c.B = ReptileBody.Build(c.T, "Body", 9f, 10, sk, be, ac, 2, false, true, false);

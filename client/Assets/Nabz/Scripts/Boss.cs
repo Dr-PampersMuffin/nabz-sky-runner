@@ -36,6 +36,7 @@ namespace Nabz
 
         class Part { public string Name; public Transform T; public float Hp, MaxHp; public Target Tg; public int Phase; public float GuardT; public int RecentHits; public float RecentT; }
         readonly List<Part> parts = new List<Part>();
+        LineRenderer stormArc; float stormT, stormOn;
         Part chest, headCore;
 
         enum Act { Idle, Charging, Barrage, Rupture, Sweep, Sinking, Under, Emerging, Recover }
@@ -156,6 +157,7 @@ namespace Nabz
             armL = Limb(body, new Vector3(-15f, 26f, 0f), new Color(0.85f, 0.7f, 0.5f), stone2);
             armR = Limb(body, new Vector3(15f, 26f, 0f), new Color(0.85f, 0.7f, 0.5f), stone2);
             Targeting.AddOccluder(body, 7f);
+            UseModel("sand_colossus", 42f, Vector3.zero, 0f, true);
         }
 
         /// World 3 final boss: the AURORA WARDEN, a falcon-headed colossus of living glacier ice with wings of aurora
@@ -226,6 +228,7 @@ namespace Nabz
             armL = Limb(body, new Vector3(-15f, 26f, 0f), new Color(0.7f, 0.85f, 1f), ice2);
             armR = Limb(body, new Vector3(15f, 26f, 0f), new Color(0.7f, 0.85f, 1f), ice2);
             Targeting.AddOccluder(body, 7f);
+            UseModel("aurora_warden", 42f, Vector3.zero, 0f, true);
         }
 
         /// World 4 boss: the TEMPEST LEVIATHAN, a sky serpent of thunderclouds and storm-blue armour plates with
@@ -280,6 +283,19 @@ namespace Nabz
             armR = new GameObject("FinR").transform; armR.SetParent(body, false); armR.localPosition = new Vector3(8f, 15f, -4f);
             Gfx.Prim(PrimitiveType.Cube, plate, armR, new Vector3(6f, 0f, 0f), new Vector3(12f, 0.6f, 6f));
             Targeting.AddOccluder(head, 5f);
+            UseModel("leviathan", 64f, new Vector3(0f, 4f, -10f), 0f, false);
+        }
+
+        /// Swap the shape-built body for the sculpted model when it is in the build (weak points and armour stay).
+        void UseModel(string name, float size, Vector3 at, float yaw, bool byHeight)
+        {
+            var mdl = Models.Place(body, name, size, at, yaw, byHeight);
+            if (mdl == null) return;
+            var keep = new List<Transform> { mdl.transform };
+            foreach (var p in parts) keep.Add(p.T);
+            if (chestArmour) keep.Add(chestArmour);
+            Models.HideShapes(body, keep.ToArray());
+            if (kind == Kind.Leviathan) mdl.AddComponent<Sway>();
         }
 
         Transform Limb(Transform parent, Vector3 at, Color col, Material m = null)
@@ -529,6 +545,14 @@ namespace Nabz
             Vector3 toR = rider.transform.position - centre; toR.y = 0f;
             float reach = arenaR * (Phase == 1 ? 0.3f : Phase == 2 ? 0.45f : 0.55f);
             Vector3 goal = centre + (toR.sqrMagnitude > 1f ? toR.normalized : Vector3.forward) * reach;
+            if (kind == Kind.Leviathan && Phase > 0 && Phase < 4)
+            {   // storm bolts crackle off the Leviathan through the whole chase
+                if (stormArc == null) stormArc = WingsuitCanyon.NewArc("LeviathanBolt", 1.1f);
+                stormT -= dt;
+                if (stormT <= 0f) { stormT = Random.Range(0.4f, 1.3f); WingsuitCanyon.Jag(stormArc, body.position + Vector3.up * 16f, body.position + Random.onUnitSphere * 45f + Vector3.up * 25f, 6f); stormArc.enabled = true; stormOn = 0.12f; }
+                stormOn -= dt; stormArc.enabled = stormOn > 0f;
+            }
+            else if (stormArc) stormArc.enabled = false;
             if (kind == Kind.Leviathan && Phase > 0 && Phase < 4 && act != Act.Under && act != Act.Sinking)
             {   // THE CHASE: it flees ahead of you round the storm circuit, turning to fire back
                 float lead = Phase == 1 ? 60f : Phase == 2 ? 50f : 42f;
@@ -713,5 +737,13 @@ namespace Nabz
             for (int i = 0; i < segs.Count; i++)
                 segs[i].localPosition = home[i] + new Vector3(Mathf.Sin(t * 2f - i * 0.5f) * (1f + i * 0.5f), Mathf.Sin(t * 1.5f - i * 0.4f) * (0.5f + i * 0.3f), 0f);
         }
+    }
+
+    /// A slow swimming sway for a sculpted serpent.
+    public class Sway : MonoBehaviour
+    {
+        Quaternion r0;
+        void Start() => r0 = transform.localRotation;
+        void Update() => transform.localRotation = r0 * Quaternion.Euler(Mathf.Sin(Time.time * 0.9f) * 4f, Mathf.Sin(Time.time * 0.7f) * 9f, Mathf.Sin(Time.time * 1.1f) * 5f);
     }
 }
