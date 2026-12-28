@@ -283,7 +283,7 @@ namespace Nabz
         static void Palace(Transform root, Vector3 at, float scale, bool big)
         {
             var g = new GameObject("CloudPalace").transform; g.SetParent(root, false); g.position = at; g.localScale = Vector3.one * scale;
-            if (!big && Models.Place(g, "cloud_palace", 130f, new Vector3(0f, -8f, 0f), (at.x * 7f) % 360f, false, 0.5f) != null)
+            if (!big && Models.Place(g, "cloud_palace", 130f, new Vector3(0f, -8f, 0f), (at.x * 7f) % 360f, false, 0.5f, new Color(0.45f, 0.42f, 0.4f)) != null)
             {   // the sculpted palace on a soft cloud base
                 var bc = new List<(Vector3, float, Color)>();
                 for (int k = 0; k < 9; k++) { float a = k * 40f * Mathf.Deg2Rad; bc.Add((at + new Vector3(Mathf.Cos(a) * 50f, -10f + (k % 3) * 5f, Mathf.Sin(a) * 42f) * scale, 75f * scale, new Color(1f, 0.93f, 0.9f, 1f))); }
@@ -338,12 +338,12 @@ namespace Nabz
                 for (int sd = -1; sd <= 1; sd += 2)
                 {
                     // a dark solid core far back, so you never see through the wall...
-                    if (i % 2 == 0) Gfx.Prim(PrimitiveType.Sphere, storm, g, c + perp * sd * (hw + 72f), new Vector3(60f, 100f, 80f));
+                    // a deep third layer of storm cloud far back, so you never see through the wall
                     // ...and soft painted storm clouds in front of it, two layers deep
                     for (int h = -1; h <= 1; h++)
-                        for (int layer = 0; layer < 2; layer++)
+                        for (int layer = 0; layer < 3; layer++)
                         {
-                            float sz = 46f + (float)rnd.NextDouble() * 34f;
+                            float sz = (46f + (float)rnd.NextDouble() * 34f) * (layer == 2 ? 1.6f : 1f);
                             float sh = 0.75f + (float)rnd.NextDouble() * 0.35f;
                             wall.Add((c + perp * sd * (hw + 8f + layer * 18f + (float)rnd.NextDouble() * 6f) + Vector3.up * (h * 34f + (float)rnd.NextDouble() * 10f) + d * ((float)rnd.NextDouble() * 20f - 10f), sz, new Color(sh, sh, sh * 1.05f, 1f)));
                         }
