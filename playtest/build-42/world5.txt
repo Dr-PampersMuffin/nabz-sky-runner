@@ -1,0 +1,8 @@
+=== WORLD 5  DEEP BLUE  (Eternal Leviathan) ===
+game time 110s  frames 104723  min fps (editor, no GPU) 8
+furthest track 3  boss phase reached 4  boss defeated True  finished True
+jumps 6  slide frames 159  lane changes 16  shots 72
+hits taken 1  dodges 8  pods opened 4  reptiles beaten 12  drones 9  gates 17  shards 1199
+errors/exceptions 0  warnings 0
+restarts 0  overall furthest track 3  overall boss phase 4
+booms 8  gear collected 2  wings level 0
