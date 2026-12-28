@@ -1,0 +1,8 @@
+=== WORLD 4  SKYBREAKER  (Tempest Leviathan) ===
+game time 130s  frames 118336  min fps (editor, no GPU) 13
+furthest track 2  boss phase reached 4  boss defeated True  finished True
+jumps 8  slide frames 306  lane changes 18  shots 65
+hits taken 2  dodges 12  pods opened 5  reptiles beaten 13  drones 20  gates 18  shards 1197
+errors/exceptions 0  warnings 0
+restarts 0  overall furthest track 2  overall boss phase 4
+sonic booms 9  gear collected 3  wings level 0
