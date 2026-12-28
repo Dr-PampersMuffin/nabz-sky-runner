@@ -45,7 +45,7 @@ jobs:
           echo "Tripo credits before: $(python3 tools/art/tripo.py balance)" | tee -a models-log.txt
           # faces: hero and boss detailed, props light (Quest 3 budget)
           for a in $list; do
-            case $a in nabz|thornback|floating_island|leviathan|aurora_warden|sand_colossus) f=30000;; sky_dragon|sky_whale|cloud_palace) f=12000;; sandstone_tower|jungle_tree|palm_tree) f=12000;; zuzu|scout_drone|crown_gate) f=8000;; *) f=2500;; esac
+            case $a in nabz|thornback|floating_island|leviathan|aurora_warden|sand_colossus|eternal_leviathan) f=30000;; sky_dragon|sky_whale|cloud_palace|crystal_ray|deep_kraken|coral_palace) f=12000;; sandstone_tower|jungle_tree|palm_tree) f=12000;; zuzu|scout_drone|crown_gate) f=8000;; *) f=2500;; esac
             [ -f "art/model_refs/$a.png" ] || { echo "$a: no reference"; continue; }
             ls art/models/$a/*.glb >/dev/null 2>&1 && { echo "$a: model exists"; continue; }
             [ "$(python3 tools/art/tripo.py balance | tr -dc 0-9)" -ge 40 ] || { echo "$a: skipped, not enough Tripo credits"; continue; }

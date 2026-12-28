@@ -83,6 +83,21 @@ A = {
                       "The falcon-headed sandstone colossus from this arena image: a giant ancient guardian statue of carved"
                       " sandstone with gold bands and turquoise inlays, falcon-shaped head, glowing sun core in its chest,"
                       " standing upright facing forward, arms at its sides."),
+    # ---- World 5: Abyssal Kingdom
+    "eternal_leviathan": ("w5/57_w5_leviathan_ocean.jpg",
+                          "The Eternal Leviathan exactly as in this image: a colossal ancient sea serpent with abyssal blue armour"
+                          " plates, glowing cyan energy channels, crystal growths along its spine, huge fins, several glowing eyes,"
+                          " long articulated body in a gentle S-curve, head raised, jaws closed. Side three-quarter view."),
+    "crystal_ray": ("w5/55_w5_astral_ocean.jpg",
+                    "One crystal ray like the manta rays gliding in this image: a large graceful manta ray with translucent"
+                    " crystal-blue wings, glowing teal and violet patterns, long thin tail, wings spread wide. Top three-quarter view."),
+    "deep_kraken": ("w5/52_w5_drowned_city.jpg",
+                    "An original deep-sea kraken guardian for this drowned kingdom: a giant octopus-like creature with dark"
+                    " indigo skin, glowing cyan rune markings, ancient gold armour bands on its head, eight long curling"
+                    " tentacles spread out, large glowing eyes. Front three-quarter view."),
+    "coral_palace": ("w5/52_w5_drowned_city.jpg",
+                     "One drowned palace from this image: a tall underwater palace of pale stone with gold domes and slender"
+                     " spires, covered in glowing pink, teal and orange coral and sea plants, on a rocky reef base. Three-quarter view."),
 }
 
 
