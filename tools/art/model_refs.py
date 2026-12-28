@@ -58,6 +58,31 @@ A = {
     "jungle_tree": ("05_rail_rush.jpg",
                     "One big rounded jungle tree as on the floating islands: thick twisting trunk, dense bright-green"
                     " canopy, a few hanging vines, on a small grass tuft."),
+    # ---- Worlds 2 to 4 (the reference image is a path under art/concept/)
+    "sky_dragon": ("w4/45_w4_cloud_kingdom.jpg",
+                   "An original sky dragon creature for the Cloud Kingdom world, in the same painterly style and golden"
+                   " palette: slim serpentine body with coral-red and gold scales, cream belly, two huge feathered wings spread"
+                   " wide in a gliding pose, long tail, small horns, friendly-fierce face, mouth closed. Side three-quarter view,"
+                   " flying pose, wings fully spread."),
+    "sky_whale": ("w4/45_w4_cloud_kingdom.jpg",
+                  "One sky whale exactly like the ones drifting in this kingdom: a gentle giant whale that swims through the"
+                  " sky, soft blue-grey back, cream belly with grooves, long pectoral fins, small glowing teal spots along"
+                  " its back, wide tail fluke, calm eye. Side three-quarter view, swimming pose."),
+    "leviathan": ("w4/46_w4_boss_chase.jpg",
+                  "The storm leviathan boss exactly as in this image: a giant sky serpent made of storm-blue armour plates"
+                  " and thundercloud, glowing electric-blue cores along its body, gold horns, glowing eyes, body in a"
+                  " gentle S-curve, head raised and looking forward, jaws closed. Side three-quarter view."),
+    "cloud_palace": ("w4/45_w4_cloud_kingdom.jpg",
+                     "One floating sky palace from this image: white marble palace with tiers, gold domes and slender gold"
+                     " spires, arched windows, standing on a small fluffy cloud island base. Three-quarter view."),
+    "aurora_warden": ("w3/34_w3_boss.jpg",
+                      "The falcon-headed colossus boss exactly as in this image: a giant guardian of living blue glacier ice"
+                      " with a falcon head, silver armour bands, glowing cyan star-heart in the chest, tall wings of aurora"
+                      " light folded behind the shoulders, standing upright facing forward, arms at its sides."),
+    "sand_colossus": ("w2_ref/W2_05_ColossusArena.png",
+                      "The falcon-headed sandstone colossus from this arena image: a giant ancient guardian statue of carved"
+                      " sandstone with gold bands and turquoise inlays, falcon-shaped head, glowing sun core in its chest,"
+                      " standing upright facing forward, arms at its sides."),
 }
 
 
@@ -66,12 +91,13 @@ def run(name):
     out = os.path.join(OUT, name + ".png")
     if os.path.exists(out):
         return name, "exists"
-    with open(os.path.join(APPROVED, src), "rb") as fh:
+    path = os.path.join(ROOT, "art/concept", src) if "/" in src else os.path.join(APPROVED, src)
+    with open(path, "rb") as fh:
         r = requests.post("https://api.openai.com/v1/images/edits",
                           headers={"Authorization": "Bearer " + K}, timeout=900,
                           data={"model": "gpt-image-2", "prompt": prompt + CLEAN, "size": "1024x1024",
                                 "quality": "high", "n": "1"},
-                          files=[("image[]", (src, fh, "image/jpeg"))])
+                          files=[("image[]", (os.path.basename(src), fh, "image/png" if src.endswith(".png") else "image/jpeg"))])
     if r.status_code != 200:
         return name, f"{r.status_code} {r.text[:300]}"
     with open(out, "wb") as f:
