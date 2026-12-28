@@ -1,0 +1,23 @@
+[
+ {
+  "step": "model",
+  "task_id": "18f337cd-4f6c-454b-8cbb-db608c3ab7a2",
+  "status": "success",
+  "credits": 40,
+  "seconds": 175,
+  "body": {
+   "type": "image_to_model",
+   "model_version": "v3.1-20260211",
+   "texture": true,
+   "pbr": true,
+   "texture_quality": "detailed",
+   "face_limit": 30000
+  },
+  "files": {
+   "pbr_model": "art/models/eternal_leviathan/model_pbr.glb",
+   "rendered_image": "art/models/eternal_leviathan/preview.webp"
+  },
+  "output_meta": {},
+  "time": "2026-12-28T16:37:20+0000"
+ }
+]

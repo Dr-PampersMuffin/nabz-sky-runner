@@ -1,0 +1,23 @@
+[
+ {
+  "step": "model",
+  "task_id": "6dfcb8b0-be32-4bf9-a282-d97a2e514497",
+  "status": "success",
+  "credits": 40,
+  "seconds": 90,
+  "body": {
+   "type": "image_to_model",
+   "model_version": "v3.1-20260211",
+   "texture": true,
+   "pbr": true,
+   "texture_quality": "detailed",
+   "face_limit": 12000
+  },
+  "files": {
+   "pbr_model": "art/models/crystal_ray/model_pbr.glb",
+   "rendered_image": "art/models/crystal_ray/preview.webp"
+  },
+  "output_meta": {},
+  "time": "2026-12-28T16:38:56+0000"
+ }
+]

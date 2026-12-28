@@ -1,20 +1,14 @@
-sky_dragon ok
-leviathan ok
-sky_whale ok
-aurora_warden ok
-sand_colossus ok
-cloud_palace ok
-Tripo credits before: balance: 535
-[sky_dragon] model: task 04ac3a2d-06a9-4416-8191-0748dd3a792a
-[sky_dragon] model: success, 40 credits, files ['art/models/sky_dragon/model_pbr.glb', 'art/models/sky_dragon/preview.webp']
-[leviathan] model: task 6f760cd4-e4cb-4bef-bb2a-5b6e641b9e67
-[leviathan] model: success, 40 credits, files ['art/models/leviathan/model_pbr.glb', 'art/models/leviathan/preview.webp']
-[sky_whale] model: task b7dc5258-7a6b-4424-a5e5-21793553d1c7
-[sky_whale] model: success, 40 credits, files ['art/models/sky_whale/model_pbr.glb', 'art/models/sky_whale/preview.webp']
-[aurora_warden] model: task d720ccde-9738-4a63-9d8f-b01c10030622
-[aurora_warden] model: success, 40 credits, files ['art/models/aurora_warden/model_pbr.glb', 'art/models/aurora_warden/preview.webp']
-[sand_colossus] model: task 8bde7123-c918-4f7f-885d-d462434449a6
-[sand_colossus] model: success, 40 credits, files ['art/models/sand_colossus/model_pbr.glb', 'art/models/sand_colossus/preview.webp']
-[cloud_palace] model: task aa05814a-1023-484e-9a84-7516445f8813
-[cloud_palace] model: success, 40 credits, files ['art/models/cloud_palace/model_pbr.glb', 'art/models/cloud_palace/preview.webp']
-Tripo credits after: balance: 295
+eternal_leviathan ok
+crystal_ray ok
+deep_kraken ok
+coral_palace ok
+Tripo credits before: balance: 295
+[eternal_leviathan] model: task 18f337cd-4f6c-454b-8cbb-db608c3ab7a2
+[eternal_leviathan] model: success, 40 credits, files ['art/models/eternal_leviathan/model_pbr.glb', 'art/models/eternal_leviathan/preview.webp']
+[crystal_ray] model: task 6dfcb8b0-be32-4bf9-a282-d97a2e514497
+[crystal_ray] model: success, 40 credits, files ['art/models/crystal_ray/model_pbr.glb', 'art/models/crystal_ray/preview.webp']
+[deep_kraken] model: task 393a7bc2-dc7c-4092-8534-bf107426c01b
+[deep_kraken] model: success, 40 credits, files ['art/models/deep_kraken/model_pbr.glb', 'art/models/deep_kraken/preview.webp']
+[coral_palace] model: task ec81ba1f-d658-4e01-a7f6-30db7f2227d4
+[coral_palace] model: success, 40 credits, files ['art/models/coral_palace/model_pbr.glb', 'art/models/coral_palace/preview.webp']
+Tripo credits after: balance: 135

@@ -1,0 +1,23 @@
+[
+ {
+  "step": "model",
+  "task_id": "393a7bc2-dc7c-4092-8534-bf107426c01b",
+  "status": "success",
+  "credits": 40,
+  "seconds": 115,
+  "body": {
+   "type": "image_to_model",
+   "model_version": "v3.1-20260211",
+   "texture": true,
+   "pbr": true,
+   "texture_quality": "detailed",
+   "face_limit": 12000
+  },
+  "files": {
+   "pbr_model": "art/models/deep_kraken/model_pbr.glb",
+   "rendered_image": "art/models/deep_kraken/preview.webp"
+  },
+  "output_meta": {},
+  "time": "2026-12-28T16:40:56+0000"
+ }
+]

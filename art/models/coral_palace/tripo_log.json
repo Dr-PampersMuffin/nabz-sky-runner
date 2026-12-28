@@ -1,0 +1,23 @@
+[
+ {
+  "step": "model",
+  "task_id": "ec81ba1f-d658-4e01-a7f6-30db7f2227d4",
+  "status": "success",
+  "credits": 40,
+  "seconds": 114,
+  "body": {
+   "type": "image_to_model",
+   "model_version": "v3.1-20260211",
+   "texture": true,
+   "pbr": true,
+   "texture_quality": "detailed",
+   "face_limit": 12000
+  },
+  "files": {
+   "pbr_model": "art/models/coral_palace/model_pbr.glb",
+   "rendered_image": "art/models/coral_palace/preview.webp"
+  },
+  "output_meta": {},
+  "time": "2026-12-28T16:42:55+0000"
+ }
+]
