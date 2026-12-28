@@ -50,7 +50,7 @@ namespace Nabz
                 };
                 ps.Emit(e, 1);
             }
-            ps.Pause();
+            ps.Play(); ps.Pause();          // hold them still in the sky
             return ps;
         }
 

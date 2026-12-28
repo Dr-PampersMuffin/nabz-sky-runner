@@ -338,7 +338,7 @@ namespace Nabz
                 for (int sd = -1; sd <= 1; sd += 2)
                 {
                     // a dark solid core far back, so you never see through the wall...
-                    if (i % 2 == 0) Gfx.Prim(PrimitiveType.Sphere, storm, g, c + perp * sd * (hw + 60f), new Vector3(70f, 110f, 90f));
+                    if (i % 2 == 0) Gfx.Prim(PrimitiveType.Sphere, storm, g, c + perp * sd * (hw + 72f), new Vector3(60f, 100f, 80f));
                     // ...and soft painted storm clouds in front of it, two layers deep
                     for (int h = -1; h <= 1; h++)
                         for (int layer = 0; layer < 2; layer++)
@@ -361,7 +361,7 @@ namespace Nabz
                     Gfx.Prim(PrimitiveType.Quad, Gfx.Additive(new Color(0.6f, 0.9f, 1f, 0.3f)), rock.transform, new Vector3(0f, -4f, 0f), new Vector3(0.3f, 6f, 1f));
                 }
             }
-            Clouds.Bank(g, "storm", wall, "StormClouds");
+            Clouds.Bank(g, "storm", wall, "StormCloudBank");
         }
 
         static void StormBridge(Transform root, TrackPath B, float s0, float s1)
