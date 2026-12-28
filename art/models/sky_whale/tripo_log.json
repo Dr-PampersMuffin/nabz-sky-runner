@@ -1,0 +1,23 @@
+[
+ {
+  "step": "model",
+  "task_id": "b7dc5258-7a6b-4424-a5e5-21793553d1c7",
+  "status": "success",
+  "credits": 40,
+  "seconds": 116,
+  "body": {
+   "type": "image_to_model",
+   "model_version": "v3.1-20260211",
+   "texture": true,
+   "pbr": true,
+   "texture_quality": "detailed",
+   "face_limit": 12000
+  },
+  "files": {
+   "pbr_model": "art/models/sky_whale/model_pbr.glb",
+   "rendered_image": "art/models/sky_whale/preview.webp"
+  },
+  "output_meta": {},
+  "time": "2026-12-28T13:26:38+0000"
+ }
+]

@@ -1,14 +1,20 @@
-nabz ok 13082032 bytes
-zuzu ok 9682620 bytes
-scout_drone ok 12871408 bytes
-thornback ok 23709016 bytes
-nabz ok
-zuzu ok
-scout_drone ok
-thornback ok
-crown_gate ok
-sky_pearl ok
-star_core ok
-sky_key ok
-Tripo credits before: balance: 35
-Tripo credits after: balance: 35
+sky_dragon ok
+leviathan ok
+sky_whale ok
+aurora_warden ok
+sand_colossus ok
+cloud_palace ok
+Tripo credits before: balance: 535
+[sky_dragon] model: task 04ac3a2d-06a9-4416-8191-0748dd3a792a
+[sky_dragon] model: success, 40 credits, files ['art/models/sky_dragon/model_pbr.glb', 'art/models/sky_dragon/preview.webp']
+[leviathan] model: task 6f760cd4-e4cb-4bef-bb2a-5b6e641b9e67
+[leviathan] model: success, 40 credits, files ['art/models/leviathan/model_pbr.glb', 'art/models/leviathan/preview.webp']
+[sky_whale] model: task b7dc5258-7a6b-4424-a5e5-21793553d1c7
+[sky_whale] model: success, 40 credits, files ['art/models/sky_whale/model_pbr.glb', 'art/models/sky_whale/preview.webp']
+[aurora_warden] model: task d720ccde-9738-4a63-9d8f-b01c10030622
+[aurora_warden] model: success, 40 credits, files ['art/models/aurora_warden/model_pbr.glb', 'art/models/aurora_warden/preview.webp']
+[sand_colossus] model: task 8bde7123-c918-4f7f-885d-d462434449a6
+[sand_colossus] model: success, 40 credits, files ['art/models/sand_colossus/model_pbr.glb', 'art/models/sand_colossus/preview.webp']
+[cloud_palace] model: task aa05814a-1023-484e-9a84-7516445f8813
+[cloud_palace] model: success, 40 credits, files ['art/models/cloud_palace/model_pbr.glb', 'art/models/cloud_palace/preview.webp']
+Tripo credits after: balance: 295

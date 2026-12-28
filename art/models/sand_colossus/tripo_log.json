@@ -1,0 +1,23 @@
+[
+ {
+  "step": "model",
+  "task_id": "8bde7123-c918-4f7f-885d-d462434449a6",
+  "status": "success",
+  "credits": 40,
+  "seconds": 188,
+  "body": {
+   "type": "image_to_model",
+   "model_version": "v3.1-20260211",
+   "texture": true,
+   "pbr": true,
+   "texture_quality": "detailed",
+   "face_limit": 30000
+  },
+  "files": {
+   "pbr_model": "art/models/sand_colossus/model_pbr.glb",
+   "rendered_image": "art/models/sand_colossus/preview.webp"
+  },
+  "output_meta": {},
+  "time": "2026-12-28T13:31:59+0000"
+ }
+]

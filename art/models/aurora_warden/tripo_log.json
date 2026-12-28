@@ -1,0 +1,23 @@
+[
+ {
+  "step": "model",
+  "task_id": "d720ccde-9738-4a63-9d8f-b01c10030622",
+  "status": "success",
+  "credits": 40,
+  "seconds": 122,
+  "body": {
+   "type": "image_to_model",
+   "model_version": "v3.1-20260211",
+   "texture": true,
+   "pbr": true,
+   "texture_quality": "detailed",
+   "face_limit": 30000
+  },
+  "files": {
+   "pbr_model": "art/models/aurora_warden/model_pbr.glb",
+   "rendered_image": "art/models/aurora_warden/preview.webp"
+  },
+  "output_meta": {},
+  "time": "2026-12-28T13:28:46+0000"
+ }
+]

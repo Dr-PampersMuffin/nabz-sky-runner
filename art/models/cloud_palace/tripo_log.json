@@ -1,0 +1,23 @@
+[
+ {
+  "step": "model",
+  "task_id": "aa05814a-1023-484e-9a84-7516445f8813",
+  "status": "success",
+  "credits": 40,
+  "seconds": 114,
+  "body": {
+   "type": "image_to_model",
+   "model_version": "v3.1-20260211",
+   "texture": true,
+   "pbr": true,
+   "texture_quality": "detailed",
+   "face_limit": 12000
+  },
+  "files": {
+   "pbr_model": "art/models/cloud_palace/model_pbr.glb",
+   "rendered_image": "art/models/cloud_palace/preview.webp"
+  },
+  "output_meta": {},
+  "time": "2026-12-28T13:33:57+0000"
+ }
+]
