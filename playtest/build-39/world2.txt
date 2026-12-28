@@ -1,0 +1,7 @@
+=== WORLD 2  MIRAGE RUN  (Sand Colossus) ===
+game time 111s  frames 116899  min fps (editor, no GPU) 11
+furthest track 2  boss phase reached 4  boss defeated True  finished True
+jumps 12  slide frames 654  lane changes 27  shots 61
+hits taken 5  dodges 14  pods opened 4  reptiles beaten 12  drones 16  gates 10  shards 822
+errors/exceptions 0  warnings 0
+restarts 0  overall furthest track 2  overall boss phase 4

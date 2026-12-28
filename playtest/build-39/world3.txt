@@ -1,0 +1,7 @@
+=== WORLD 3  STARFALL  (Aurora Warden) ===
+game time 157s  frames 148563  min fps (editor, no GPU) 11
+furthest track 3  boss phase reached 4  boss defeated True  finished True
+jumps 10  slide frames 574  lane changes 23  shots 65
+hits taken 0  dodges 15  pods opened 4  reptiles beaten 13  drones 13  gates 20  shards 959
+errors/exceptions 0  warnings 0
+restarts 0  overall furthest track 3  overall boss phase 4
