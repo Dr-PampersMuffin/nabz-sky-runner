@@ -296,11 +296,7 @@ public static class BuildScript
 
     static void Save(Camera cam, RenderTexture rt, string name)
     {
-        // cloud sprite banks are particle systems: step them once so the edit-mode camera draws them
-        int clouds = 0;
-        foreach (var ps in UnityEngine.Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None))
-            if (ps.name.Contains("Cloud")) { ps.Simulate(0.0001f, false, false, false); clouds += ps.particleCount; }
-        if (clouds > 0) Debug.Log($"[Capture] {name}: {clouds} cloud sprites");
+        Nabz.Clouds.FaceAll(cam.transform.position);       // cloud sprites face the screenshot camera
         cam.Render();
         RenderTexture.active = rt;
         var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);

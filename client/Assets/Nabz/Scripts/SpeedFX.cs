@@ -122,7 +122,7 @@ namespace Nabz
                 if (rider.S >= w.s - 4f)
                 {
                     walls[i] = (w.track, w.s, w.wall, true); Boom();
-                    if (w.wall) { Clouds.Blast(w.wall.GetComponentInChildren<ParticleSystem>(), w.wall.position, w.wall.forward * 30f); var core = w.wall.Find("SunCore"); if (core) core.gameObject.SetActive(false); }
+                    if (w.wall) { var cm = w.wall.GetComponentInChildren<CloudMesh>(); if (cm) cm.Blast(w.wall.position, w.wall.forward * 30f); var core = w.wall.Find("SunCore"); if (core) core.gameObject.SetActive(false); }
                 }
             }
             if (Gauge >= 1f && (track || fly)) Boom();
@@ -194,8 +194,7 @@ namespace Nabz
             {
                 var w = walls[i]; walls[i] = (w.track, w.s, w.wall, false);
                 if (!w.wall) continue;
-                var old = w.wall.GetComponentInChildren<ParticleSystem>(); if (old) Destroy(old.gameObject);
-                Clouds.Bank(w.wall, "puffs", wallClouds[w.wall], "WallClouds");
+                var cm = w.wall.GetComponentInChildren<CloudMesh>(); if (cm) cm.Restore();
                 var core = w.wall.Find("SunCore"); if (core) core.gameObject.SetActive(true);
             }
         }
