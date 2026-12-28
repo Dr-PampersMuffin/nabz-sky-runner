@@ -5,8 +5,8 @@ namespace Nabz
 {
     /// Frame-rate meter and automatic quality guard for the Quest. Shows the real frame rate on the headset (small,
     /// lower right; Settings > FPS METER turns it off). If the frame rate stays below 90% of the display rate for
-    /// 3 seconds, it lowers the render resolution a step (100% > 90% > 80%) and thins the speed effects, so the ride
-    /// stays smooth; when there is plenty of headroom again it steps back up.
+    /// 3 seconds, it thins the heaviest effects a step (fewer cloud sprites, fewer speed lines), and steps back up
+    /// when there is headroom again. It never changes the eye resolution at runtime: on Quest that blacks out frames.
     public class FpsMeter : MonoBehaviour
     {
         public static int Level;          // 0 full quality, 1 and 2 reduced
@@ -26,10 +26,7 @@ namespace Nabz
             return m;
         }
 
-        static void Apply(int lv)
-        {
-            try { XRSettings.eyeTextureResolutionScale = Scales[lv]; } catch { }
-        }
+        static void Apply(int lv) { }      // effects read Level themselves; the eye resolution is never changed at runtime
 
         void Update()
         {
@@ -45,7 +42,7 @@ namespace Nabz
                 if (fastT >= 20f && Level > 0) { Level--; Apply(Level); fastT = 0f; }
             }
             if (text != null)
-                text.text = $"{Mathf.RoundToInt(shown)} fps / {Mathf.RoundToInt(target)}" + (Level > 0 ? $"   res {Mathf.RoundToInt(Scales[Level] * 100)}%" : "");
+                text.text = $"{Mathf.RoundToInt(shown)} fps / {Mathf.RoundToInt(target)}" + (Level > 0 ? $"   lite fx {Level}" : "");
         }
     }
 }

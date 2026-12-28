@@ -43,9 +43,9 @@ namespace Nabz
             w.SetPositionAndRotation(p, Quaternion.LookRotation(new Vector3(f.x, 0f, f.z).normalized, Vector3.up));
             var rnd = new System.Random((int)s);
             var cl = new List<(Vector3, float, Color)>();
-            for (int i = 0; i < 46; i++)
+            for (int i = 0; i < 24; i++)
             {
-                float a = (float)rnd.NextDouble() * Mathf.PI * 2f, d = 4f + (float)rnd.NextDouble() * 80f;
+                float a = (float)rnd.NextDouble() * Mathf.PI * 2f, d = 4f + (float)rnd.NextDouble() * 70f;
                 float sz = 40f + (float)rnd.NextDouble() * 40f;
                 float sh = 0.85f + (float)rnd.NextDouble() * 0.15f;
                 cl.Add((w.TransformPoint(new Vector3(Mathf.Cos(a) * d, Mathf.Sin(a) * d * 0.7f, (float)rnd.NextDouble() * 30f)), sz, new Color(sh * WallTint.r, sh * 0.96f * WallTint.g, sh * 0.95f * WallTint.b, 1f)));
@@ -144,7 +144,7 @@ namespace Nabz
             // ---- speed lines, vignette, gauge display
             var em = lines.emission; em.rateOverTime = Mathf.Clamp((v - 28f) * 9f, 0f, 380f) * (1f - 0.35f * FpsMeter.Level);
             var lm = lines.main; lm.startSpeed = -Mathf.Max(60f, v * 2.2f);
-            float vig = rider.ComfortLevel == Comfort.Storm ? 0f : Mathf.InverseLerp(48f, 75f, v) * 0.85f;
+            float vig = rider.ComfortLevel == Comfort.Storm ? 0f : Mathf.InverseLerp(58f, 85f, v) * 0.6f;
             vigMat.SetColor("_BaseColor", new Color(0f, 0f, 0f, Mathf.MoveTowards(vigMat.GetColor("_BaseColor").a, vig, dt * 1.5f)));
             barFill.localScale = new Vector3(Mathf.Max(0.001f, 0.34f * Gauge), 0.025f, 0.004f);
             barFill.localPosition = new Vector3(-0.17f + 0.17f * Gauge, 0f, -0.006f);

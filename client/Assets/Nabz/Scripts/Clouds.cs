@@ -73,6 +73,7 @@ namespace Nabz
         {
             if (mesh == null) return;
             int n = pos.Length;
+            int skip = FpsMeter.Level == 0 ? 0 : (int)(n * (FpsMeter.Level == 1 ? 0.4f : 0.65f));    // lite fx: drop the farthest clouds
             for (int i = 0; i < n; i++) { order[i] = i; dist[i] = -(pos[i] - eye).sqrMagnitude; }
             System.Array.Sort(dist, order);                      // farthest first, so nearer clouds blend over them
             float fade = blastT >= 0f ? Mathf.Clamp01(1f - blastT / 2.4f) : 1f;
@@ -87,7 +88,7 @@ namespace Nabz
                 v[b] = pos[i] - rx - uy; v[b + 1] = pos[i] + rx - uy; v[b + 2] = pos[i] + rx + uy; v[b + 3] = pos[i] - rx + uy;
                 float u0 = (tile[i] % 2) * 0.5f, v0 = (tile[i] / 2) * 0.5f;
                 uv[b] = new Vector2(u0, v0); uv[b + 1] = new Vector2(u0 + 0.5f, v0); uv[b + 2] = new Vector2(u0 + 0.5f, v0 + 0.5f); uv[b + 3] = new Vector2(u0, v0 + 0.5f);
-                Color t = tint[i]; t.a *= fade;
+                Color t = tint[i]; t.a *= fade; if (k < skip) t.a = 0f;
                 col[b] = col[b + 1] = col[b + 2] = col[b + 3] = t;
                 int q = k * 6;
                 tris[q] = b; tris[q + 1] = b + 2; tris[q + 2] = b + 1; tris[q + 3] = b; tris[q + 4] = b + 3; tris[q + 5] = b + 2;

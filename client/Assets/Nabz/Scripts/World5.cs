@@ -471,7 +471,7 @@ namespace Nabz
             var m = Gfx.Additive(new Color(0.5f, 0.9f, 1f, 0.12f)); m.SetFloat("_Cull", 0f);
             var rnd = new System.Random(8);
             foreach (var T in new[] { A, B })
-                for (float s = 30f; s < T.Length; s += 60f)
+                for (float s = 30f; s < T.Length; s += 110f)
                 {
                     T.Eval(s, out var p, out _, out _);
                     var q = Gfx.Prim(PrimitiveType.Quad, m, g, new Vector3(p.x + (float)rnd.NextDouble() * 60f - 30f, 160f, p.z + (float)rnd.NextDouble() * 60f - 30f), new Vector3(14f + (float)rnd.NextDouble() * 10f, 300f, 1f));

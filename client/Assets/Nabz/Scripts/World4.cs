@@ -268,12 +268,12 @@ namespace Nabz
             sea.name = "CloudSea";
             var rnd = new System.Random(5);
             var sea2 = new List<(Vector3, float, Color)>();
-            for (int i = 0; i < 110; i++)
+            for (int i = 0; i < 45; i++)
             {
                 float ang = (float)rnd.NextDouble() * Mathf.PI * 2f, d = 120f + (float)rnd.NextDouble() * 1500f;
-                var p = new Vector3(Mathf.Cos(ang) * d, 8f + (float)rnd.NextDouble() * 20f, Mathf.Sin(ang) * d + 600f);
+                var p = new Vector3(Mathf.Cos(ang) * d, -6f + (float)rnd.NextDouble() * 10f, Mathf.Sin(ang) * d + 600f);
                 float k = 0.9f + (float)rnd.NextDouble() * 0.1f;
-                sea2.Add((p, 110f + (float)rnd.NextDouble() * 180f, new Color(1f * k, 0.9f * k, 0.86f * k, 1f)));     // sunlit gold-rose puffs
+                sea2.Add((p, 90f + (float)rnd.NextDouble() * 90f, new Color(1f * k, 0.9f * k, 0.86f * k, 1f)));     // sunlit gold-rose puffs
             }
             Clouds.Bank(root, "puffs", sea2, "CloudSeaPuffs");
         }
@@ -286,7 +286,7 @@ namespace Nabz
             if (!big && Models.Place(g, "cloud_palace", 130f, new Vector3(0f, -8f, 0f), (at.x * 7f) % 360f, false, 0.5f, new Color(0.45f, 0.42f, 0.4f)) != null)
             {   // the sculpted palace on a soft cloud base
                 var bc = new List<(Vector3, float, Color)>();
-                for (int k = 0; k < 9; k++) { float a = k * 40f * Mathf.Deg2Rad; bc.Add((at + new Vector3(Mathf.Cos(a) * 50f, -10f + (k % 3) * 5f, Mathf.Sin(a) * 42f) * scale, 75f * scale, new Color(1f, 0.93f, 0.9f, 1f))); }
+                for (int k = 0; k < 5; k++) { float a = k * 72f * Mathf.Deg2Rad; bc.Add((at + new Vector3(Mathf.Cos(a) * 50f, -10f + (k % 3) * 5f, Mathf.Sin(a) * 42f) * scale, 75f * scale, new Color(1f, 0.93f, 0.9f, 1f))); }
                 Clouds.Bank(root, "puffs", bc, "PalaceCloud");
                 return;
             }
@@ -295,7 +295,7 @@ namespace Nabz
             var dome = Gfx.Lathe(new[] { new Vector2(1f, 0f), new Vector2(0.95f, 0.35f), new Vector2(0.7f, 0.75f), new Vector2(0.3f, 0.95f), new Vector2(0f, 1f) }, 12);
             var spire = Gfx.Lathe(new[] { new Vector2(1f, 0f), new Vector2(0.3f, 0.6f), new Vector2(0f, 1f) }, 8);
             var baseC = new List<(Vector3, float, Color)>();
-            for (int k = 0; k < 10; k++) { float a = k * 36f * Mathf.Deg2Rad; baseC.Add((at + new Vector3(Mathf.Cos(a) * 45f, -6f + (k % 3) * 5f, Mathf.Sin(a) * 38f) * scale, 70f * scale, new Color(1f, 0.93f, 0.9f, 1f))); }
+            for (int k = 0; k < 5; k++) { float a = k * 72f * Mathf.Deg2Rad; baseC.Add((at + new Vector3(Mathf.Cos(a) * 45f, -6f + (k % 3) * 5f, Mathf.Sin(a) * 38f) * scale, 70f * scale, new Color(1f, 0.93f, 0.9f, 1f))); }
             baseC.Add((at + Vector3.down * 10f * scale, 110f * scale, Color.white));
             Clouds.Bank(root, "puffs", baseC, "PalaceCloud");
             float[] tiers = big ? new[] { 60f, 44f, 30f } : new[] { 44f, 30f };
@@ -328,7 +328,7 @@ namespace Nabz
             var stone = Gfx.Textured("Tex/marble", new Color(0.7f, 0.68f, 0.75f), 1f);
             var rnd = new System.Random(88);
             var wall = new List<(Vector3, float, Color)>();
-            int n = 46;
+            int n = 30;
             for (int i = 0; i <= n; i++)
             {
                 float t = i / (float)n;
@@ -341,11 +341,11 @@ namespace Nabz
                     // a deep third layer of storm cloud far back, so you never see through the wall
                     // ...and soft painted storm clouds in front of it, two layers deep
                     for (int h = -1; h <= 1; h++)
-                        for (int layer = 0; layer < 3; layer++)
+                        for (int layer = 0; layer < 2; layer++)
                         {
-                            float sz = (46f + (float)rnd.NextDouble() * 34f) * (layer == 2 ? 1.6f : 1f);
+                            float sz = (48f + (float)rnd.NextDouble() * 30f) * (layer == 1 ? 1.4f : 1f);
                             float sh = 0.75f + (float)rnd.NextDouble() * 0.35f;
-                            wall.Add((c + perp * sd * (hw + 8f + layer * 18f + (float)rnd.NextDouble() * 6f) + Vector3.up * (h * 34f + (float)rnd.NextDouble() * 10f) + d * ((float)rnd.NextDouble() * 20f - 10f), sz, new Color(sh, sh, sh * 1.05f, 1f)));
+                            wall.Add((c + perp * sd * (hw + 10f + layer * 26f + (float)rnd.NextDouble() * 6f) + Vector3.up * (h * 34f + (float)rnd.NextDouble() * 10f) + d * ((float)rnd.NextDouble() * 20f - 10f), sz, new Color(sh, sh, sh * 1.05f, 1f)));
                         }
                 }
                 if (i % 8 == 4)       // a stone arch spanning the canyon
