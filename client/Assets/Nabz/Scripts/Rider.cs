@@ -310,6 +310,7 @@ namespace Nabz
                 Vector3 to = FlightTarget() - transform.position; to.y = 0f;
                 float ang = Vector3.SignedAngle(flat, to, Vector3.up);
                 if (Mathf.Abs(st.x) < 0.2f) turn += Mathf.Clamp(ang, -30f, 30f) * (ComfortLevel == Comfort.Breeze ? 0.8f : 0.35f);   // assist only when you're not steering
+                else if (Swim) turn += Mathf.Clamp(ang, -30f, 30f) * 0.5f;      // underwater the current always nudges you toward the next ring
             }
             flat = Quaternion.AngleAxis(turn * dt, Vector3.up) * flat;
             // glide: lift holds you up, stick back (down) dives and gains speed, stick forward climbs a little
@@ -319,7 +320,9 @@ namespace Nabz
             float vy = Velocity.y;
             if (Swim)
             {
-                vy = Mathf.MoveTowards(vy, -1.2f + climb * (10f + Progression.WingLevel) - dive * 12f, 12f * dt);   // underwater: you drift down gently
+                float follow = 0f;
+                if (FlightTarget != null && climb < 0.1f && dive < 0.1f) follow = Mathf.Clamp((FlightTarget().y - transform.position.y) * 0.6f, -8f, 8f);   // the current carries you up or down to the ring
+                vy = Mathf.MoveTowards(vy, -1.2f + follow + climb * (10f + Progression.WingLevel) - dive * 12f, 12f * dt);   // underwater: you drift down gently
                 surgeT -= dt;
                 if ((NabzInput.Jump || NabzInput.Bot.Jump) && surgeT <= 0f)
                 {
@@ -368,7 +371,7 @@ namespace Nabz
                 bool swamPast = Swim && Vector3.Dot(pos - l0, ldir) > 10f;
                 if (swamPast || pos.y < Mathf.Min(lp.y, l0.y) - 25f || pos.y < 3f)
                 {
-                    if (Stage.GatesPassed == gatesAtLaunch && FellOff != null)
+                    if (Stage.GatesPassed == gatesAtLaunch && FellOff != null && !Swim)      // a long swim is never sent back to the start
                     {
                         // no ring touched on the whole dive: back to the start of the stage
                         NabzInput.Rumble(1f, 0.4f);
