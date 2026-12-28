@@ -24,9 +24,9 @@ namespace Nabz
 
         static readonly Color Teal = new Color(0.25f, 0.95f, 0.9f), Coral = new Color(1f, 0.45f, 0.55f), Gold = new Color(1f, 0.8f, 0.35f), Violet = new Color(0.7f, 0.45f, 1f);
 
-        public static Vector3 Swim1At(float t) => Vector3.Lerp(Swim1From, Swim1To, t) + Vector3.up * (Mathf.Sin(Mathf.PI * t) * 12f) + Swim1Side * Mathf.Sin(t * Mathf.PI * 3f) * 30f;
+        public static Vector3 Swim1At(float t) => Vector3.Lerp(Swim1From, Swim1To, t) + Vector3.up * (Mathf.Sin(Mathf.PI * t) * 12f) + Swim1Side * Mathf.Sin(t * Mathf.PI * 2f) * 24f;
         /// The Abyssal Gate: a dive down a trench of falling light; at the bottom the water becomes stars.
-        public static Vector3 Swim2At(float t) => Vector3.Lerp(Swim2From, Swim2To, t) - Vector3.up * (Mathf.Sin(Mathf.PI * t) * 46f) + Swim2Side * Mathf.Sin(t * Mathf.PI * 2f) * 24f;
+        public static Vector3 Swim2At(float t) => Vector3.Lerp(Swim2From, Swim2To, t) - Vector3.up * (Mathf.Sin(Mathf.PI * t) * 46f) + Swim2Side * Mathf.Sin(t * Mathf.PI * 2f) * 20f;
 
         // ------------------------------------------------------------------ encounters
         public static void Encounters(Rider r, Hazards hz, Creatures cr, Pods pd, Gear gear, SpeedFX fx, Transform root)

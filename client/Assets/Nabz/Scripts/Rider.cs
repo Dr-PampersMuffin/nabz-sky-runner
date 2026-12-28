@@ -319,7 +319,7 @@ namespace Nabz
             float vy = Velocity.y;
             if (Swim)
             {
-                vy = Mathf.MoveTowards(vy, climb * (10f + Progression.WingLevel) - dive * 12f, 12f * dt);         // underwater: you float where you are
+                vy = Mathf.MoveTowards(vy, -1.2f + climb * (10f + Progression.WingLevel) - dive * 12f, 12f * dt);   // underwater: you drift down gently
                 surgeT -= dt;
                 if ((NabzInput.Jump || NabzInput.Bot.Jump) && surgeT <= 0f)
                 {
@@ -351,7 +351,8 @@ namespace Nabz
                 var land = Tracks[next];
                 float s = land.Nearest(pos);
                 land.Eval(s, out var lp, out _, out var lu);
-                if (s < 60f && (pos - lp).sqrMagnitude < 9f * 9f && Vector3.Dot(pos - lp, lu) < 2.5f)
+                float lr = Swim ? 14f : 9f;           // underwater the current guides you in: a wider landing
+                if (s < 60f && (pos - lp).sqrMagnitude < lr * lr && Vector3.Dot(pos - lp, lu) < (Swim ? 6f : 2.5f))
                 {
                     PlaceOnTrack(next, s, Mathf.Clamp(Velocity.magnitude, 18f, MaxSpeed));
                     NabzInput.Rumble(0.8f, 0.2f);
@@ -362,7 +363,10 @@ namespace Nabz
                 // missed: never fall forever, the wind carries you back to the landing track
                 // judged against the landing start, not the nearest point: a high stretch of the next ride passing
                 // near the dive must not count as "below the track" (that sent World 3 back to the start)
-                if (pos.y < Mathf.Min(lp.y, land.PosAt(0f).y) - 25f || pos.y < 3f)
+                // swimmers float, so they never fall below the track: swimming past the landing counts as the miss
+                Vector3 l0 = land.PosAt(0f), ldir = (land.PosAt(6f) - l0).normalized;
+                bool swamPast = Swim && Vector3.Dot(pos - l0, ldir) > 10f;
+                if (swamPast || pos.y < Mathf.Min(lp.y, l0.y) - 25f || pos.y < 3f)
                 {
                     if (Stage.GatesPassed == gatesAtLaunch && FellOff != null)
                     {
