@@ -534,6 +534,7 @@ namespace Nabz
     /// swims just ahead of you on the whale straight, and riding in its slipstream fills the Mach gauge.
     public class SkyWhale : MonoBehaviour
     {
+        public static bool Starry;      // World 5: star whales of the Astral Ocean
         Rider rider; int track; float s0, s1; bool pace;
         Vector3 centre; float radius, ph; Transform tail, finL, finR;
         float songT;
@@ -554,7 +555,8 @@ namespace Nabz
         {
             var g = new GameObject("SkyWhale"); g.transform.SetParent(root, false); g.transform.localScale = Vector3.one * scale;
             var w = g.AddComponent<SkyWhale>();
-            var mdl = Models.Place(g.transform, "sky_whale", 34f, new Vector3(0f, -5f, 0f), 0f);
+            var mdl = Models.Place(g.transform, "sky_whale", 34f, new Vector3(0f, -5f, 0f), 0f, false, 0.5f, Starry ? new Color(0.1f, 0.2f, 0.45f) : (Color?)null);
+            if (mdl && Starry) mdl.GetComponentInChildren<Renderer>().sharedMaterial.color = new Color(0.35f, 0.45f, 0.85f);
             if (mdl)
             {   // the sculpted whale; it keeps the gentle swim from the empty tail and fin pivots
                 mdl.AddComponent<Sway>();
@@ -606,7 +608,7 @@ namespace Nabz
                 SpeedFX.I?.Add(Time.deltaTime * 0.12f);
                 rider.Speed += 4f * Time.deltaTime;
                 songT -= Time.deltaTime;
-                if (songT <= 0f) { songT = 7f; Sfx.PlayAt(Sfx.Clip("sfx_whale"), transform.position, 1f); Hud.Toast("DRAFTING THE SKY WHALE!  +MACH", 1.4f); }
+                if (songT <= 0f) { songT = 7f; Sfx.PlayAt(Sfx.Clip("sfx_whale"), transform.position, 1f); Hud.Toast(Starry ? "RIDING WITH THE STAR WHALE!  +MACH" : "DRAFTING THE SKY WHALE!  +MACH", 1.4f); }
             }
         }
     }
@@ -616,6 +618,7 @@ namespace Nabz
     public class Medusa : MonoBehaviour
     {
         Rider rider; Target tg; bool dead; Vector3 home; float ph; Transform bell; readonly List<Transform> arms = new List<Transform>();
+        public static string Label = "SKY MEDUSA", Sting = "A sky medusa stung you!  Shoot them for gear";
         static readonly Gear.Kind[] Drops = { Gear.Kind.Wings, Gear.Kind.Boots, Gear.Kind.Gloves };
         static int dropIx;
 
@@ -635,7 +638,7 @@ namespace Nabz
                 Gfx.Prim(PrimitiveType.Cube, Gfx.Glow(c * 0.8f), arm, new Vector3(0f, -2.5f, 0f), new Vector3(0.12f, 5f, 0.12f));
                 m.arms.Add(arm);
             }
-            if (Application.isPlaying) m.tg = Targeting.Register(m.bell, 2.6f, 1, "SKY MEDUSA", d => m.Pop());
+            if (Application.isPlaying) m.tg = Targeting.Register(m.bell, 2.6f, 1, Label, d => m.Pop());
             return m;
         }
 
@@ -655,7 +658,7 @@ namespace Nabz
             transform.position = home + Vector3.up * Mathf.Sin(t * 0.8f) * 1.5f;
             bell.localScale = new Vector3(1f + Mathf.Sin(t * 2.2f) * 0.08f, 1f - Mathf.Sin(t * 2.2f) * 0.08f, 1f + Mathf.Sin(t * 2.2f) * 0.08f);
             for (int i = 0; i < arms.Count; i++) arms[i].localRotation = Quaternion.Euler(Mathf.Sin(t * 1.6f + i) * 15f, 0f, Mathf.Cos(t * 1.3f + i) * 15f);
-            if (!dead && rider != null && (rider.BodyCentre - transform.position).sqrMagnitude < 4f * 4f) { rider.Hurt("A sky medusa stung you!  Shoot them for gear"); Pop(); }
+            if (!dead && rider != null && (rider.BodyCentre - transform.position).sqrMagnitude < 4f * 4f) { rider.Hurt(Sting); Pop(); }
         }
     }
 }

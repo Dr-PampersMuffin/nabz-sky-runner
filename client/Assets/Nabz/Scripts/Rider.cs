@@ -21,6 +21,9 @@ namespace Nabz
         public float BranchFrom, BranchTo;          // main-track span of the branch being ridden (for progress)
         /// World 4 speed: extra top speed on the track, extra flight speed, and the long wingsuit glide.
         public static float SpeedBonus, FlightBonus; public static bool Glide;
+        /// World 5: swimming. Neutral buoyancy (no sinking), stick or hands steer in 3D, and A fires a CURRENT SURGE:
+        /// Current Control pushes the water behind you for a burst of speed (every 1.5 s).
+        public static bool Swim; float surgeT;
         public static System.Func<Vector3, float> FlightAccel;    // proximity boost in the wingsuit canyon
         public int TrackIndex;
         public float S, Speed, Lat, JumpH;
@@ -314,7 +317,19 @@ namespace Nabz
             float lift = NabzInput.LeftTrigger;
             float dive = Mathf.Clamp01(-st.y), climb = Mathf.Max(Mathf.Clamp01(st.y), lift);
             float vy = Velocity.y;
-            if (Glide)
+            if (Swim)
+            {
+                vy = Mathf.MoveTowards(vy, climb * (10f + Progression.WingLevel) - dive * 12f, 12f * dt);         // underwater: you float where you are
+                surgeT -= dt;
+                if ((NabzInput.Jump || NabzInput.Bot.Jump) && surgeT <= 0f)
+                {
+                    surgeT = 1.5f;
+                    hs += 12f;
+                    Hud.Toast("CURRENT SURGE!", 0.6f); Sfx.Play(Sfx.Whoosh, 1f, 0.7f); NabzInput.Rumble(0.6f, 0.15f);
+                    SpeedFX.I?.Add(0.05f);
+                }
+            }
+            else if (Glide)
                 vy = Mathf.MoveTowards(vy, -4.5f + climb * (9f + Progression.WingLevel) - dive * 20f, 14f * dt);   // wingsuit: a long, flat glide
             else vy += (-G * (0.42f + dive * 1.3f) + climb * 13f) * dt;
             vy = Mathf.Clamp(vy, -30f, 12f);
@@ -322,7 +337,7 @@ namespace Nabz
             liftWas = lift > 0.5f;
             hs += (dive * 6f - climb * 3f - 0.4f + NabzInput.Run * 3f) * dt;
             if (FlightAccel != null) hs += FlightAccel(transform.position) * dt;
-            hs = Mathf.Clamp(hs, Glide ? 30f : 14f, MaxSpeed + 10f + Progression.WingLevel * 3f + FlightBonus);
+            hs = Mathf.Clamp(hs, Glide ? 30f : Swim ? 20f : 14f, MaxSpeed + 10f + Progression.WingLevel * 3f + FlightBonus);
             if (flat.sqrMagnitude < 1e-4f) flat = transform.forward;
             Velocity = flat.normalized * hs + Vector3.up * vy;
             Sfx.Speed = Velocity.magnitude / 55f;

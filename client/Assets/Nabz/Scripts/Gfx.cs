@@ -112,7 +112,7 @@ namespace Nabz
             string key = "track" + TrackMesh.Style;
             if (cache.TryGetValue(key, out var m) && m != null) return m;
             bool desert = TrackMesh.Style == 1, ice = TrackMesh.Style == 2;
-            if (TrackMesh.Style == 3) { m = Jetstream(); cache[key] = m; return m; }
+            if (TrackMesh.Style >= 3) { m = Jetstream(TrackMesh.Style == 4); cache[key] = m; return m; }
             const int W = 128, H = 128;
             var tex = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, anisoLevel = 4 };
             var emi = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat };
@@ -152,7 +152,7 @@ namespace Nabz
 
         /// World 4 jetstream deck: a ribbon of living wind, cream-white with flowing gold and cyan streaks.
         /// The Flow component scrolls it so the wind always rushes toward you.
-        static Material Jetstream()
+        static Material Jetstream(bool water = false)
         {
             const int W = 128, H = 256;
             var tex = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat, anisoLevel = 4 };
@@ -166,8 +166,9 @@ namespace Nabz
             {
                 float u = (x + 0.5f) / W, v = (y + 0.5f) / H;
                 float across = Mathf.Abs(u - 0.5f) * 2f;
-                Color c = Color.Lerp(new Color(0.86f, 0.82f, 0.76f), new Color(0.95f, 0.78f, 0.5f), across * across);
-                Color e = new Color(0.12f, 0.1f, 0.08f) * (1f - across * 0.6f);
+                Color c = water ? Color.Lerp(new Color(0.1f, 0.45f, 0.6f), new Color(0.15f, 0.75f, 0.8f), across * across)
+                                : Color.Lerp(new Color(0.86f, 0.82f, 0.76f), new Color(0.95f, 0.78f, 0.5f), across * across);
+                Color e = water ? new Color(0.02f, 0.12f, 0.16f) * (1f - across * 0.5f) : new Color(0.12f, 0.1f, 0.08f) * (1f - across * 0.6f);
                 for (int i = 0; i < 24; i++)
                 {
                     float du = Mathf.Abs(u - lane[i]) * W;
@@ -175,11 +176,11 @@ namespace Nabz
                     if (du < 1.2f && dv < len[i])
                     {
                         float k = (1f - dv / len[i]) * (1f - du / 1.2f);
-                        Color sc = i % 3 == 0 ? new Color(0.4f, 0.95f, 1f) : new Color(1f, 0.8f, 0.3f);
+                        Color sc = water ? (i % 4 == 0 ? new Color(1f, 0.55f, 0.25f) : new Color(0.7f, 1f, 1f)) : i % 3 == 0 ? new Color(0.4f, 0.95f, 1f) : new Color(1f, 0.8f, 0.3f);   // water: white foam streaks and little orange fish
                         c = Color.Lerp(c, sc, k); e += sc * k * 1.1f;
                     }
                 }
-                if (across > 0.92f) { c = new Color(1f, 0.82f, 0.35f); e = c * 0.8f; }
+                if (across > 0.92f) { c = water ? new Color(0.5f, 1f, 0.95f) : new Color(1f, 0.82f, 0.35f); e = c * 0.8f; }
                 px[y * W + x] = c; pe[y * W + x] = e;
             }
             tex.SetPixels32(px); tex.Apply(true); emi.SetPixels32(pe); emi.Apply(true);

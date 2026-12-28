@@ -288,6 +288,55 @@ public static class BuildScript
                 cam4.transform.SetPositionAndRotation(new Vector3(-300f, 420f, -260f), Quaternion.LookRotation(new Vector3(300f, -300f, 900f)));
                 Save(cam4, rt, "w4_14_overview"); n++;
             }
+            // ---- World 5: Abyssal Kingdom
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            Nabz.TrackMesh.Style = 4;
+            var root5 = new GameObject("World5").transform;
+            Nabz.World5.Sky(root5);
+            var pk5 = Nabz.Pickups.Create(null);
+            var dr5 = Nabz.Drones.Create(null);
+            var t5 = Nabz.World5.Build(root5, pk5, dr5, out _);
+            var cam5 = new GameObject("CaptureCam5").AddComponent<Camera>();
+            cam5.nearClipPlane = 0.05f; cam5.farClipPlane = 4000f; cam5.fieldOfView = 90f;
+            cam5.clearFlags = CameraClearFlags.Skybox;
+            rt = new RenderTexture(960, 540, 24);
+            cam5.targetTexture = rt;
+            Nabz.World5.ApplyRealm(0);
+            var shots5 = new (string, int, float)[] { ("w5_01_coral_temple", 0, 0.02f), ("w5_02_drowned_city", 0, 0.15f), ("w5_03_tide_loops", 0, 0.45f),
+                ("w5_04_palace_climb", 0, 0.8f), ("w5_07_crystal_reef", 1, 0.3f), ("w5_08_kraken", 1, 0.55f), ("w5_09_pressure_gate", 1, 0.85f) };
+            foreach (var (name, t, k) in shots5)
+            {
+                var T = t5[t];
+                T.Eval(T.Length * k, out var p, out var f, out var u);
+                cam5.transform.SetPositionAndRotation(p + u * 1.6f, Quaternion.LookRotation(f, u));
+                Save(cam5, rt, name); n++;
+            }
+            {
+                Vector3 s0 = Nabz.World5.Swim1At(0.4f), s1 = Nabz.World5.Swim1At(0.41f);
+                cam5.transform.SetPositionAndRotation(s0, Quaternion.LookRotation(s1 - s0)); Save(cam5, rt, "w5_05_swim_city"); n++;
+                Vector3 g0 = Nabz.World5.Swim2At(0.3f), g1 = Nabz.World5.Swim2At(0.31f);
+                cam5.transform.SetPositionAndRotation(g0, Quaternion.LookRotation(g1 - g0)); Save(cam5, rt, "w5_10_abyssal_gate"); n++;
+                var kelp = t5[0].Forks.Count > 0 ? t5[0].Forks[0].P : null;
+                if (kelp != null) { kelp.Eval(kelp.Length * 0.5f, out var kp, out var kf, out var ku); cam5.transform.SetPositionAndRotation(kp + ku * 1.6f, Quaternion.LookRotation(kf, ku)); Save(cam5, rt, "w5_06_kelp_current"); n++; }
+            }
+            Nabz.World5.ApplyRealm(1);
+            var shots5b = new (string, int, float)[] { ("w5_11_astral_arrival", 2, 0.03f), ("w5_12_eternal_spiral", 2, 0.25f), ("w5_13_crystal_ring", 2, 0.42f), ("w5_14_star_whale_run", 2, 0.7f), ("w5_15_temple_leap", 2, 0.97f) };
+            foreach (var (name, t, k) in shots5b)
+            {
+                var T = t5[t];
+                T.Eval(T.Length * k, out var p, out var f, out var u);
+                cam5.transform.SetPositionAndRotation(p + u * 1.6f, Quaternion.LookRotation(f, u));
+                Save(cam5, rt, name); n++;
+            }
+            t5[3].Eval(80f, out var bp5, out _, out _);
+            Nabz.Boss.Preview(bp5, Nabz.Boss.Kind.Abyssal);
+            {
+                t5[3].Eval(20f, out var lp5, out _, out var lu5);
+                cam5.transform.SetPositionAndRotation(lp5 + lu5 * 2f, Quaternion.LookRotation(bp5 + Vector3.up * 16f - lp5));
+                Save(cam5, rt, "w5_16_eternal_leviathan"); n++;
+                cam5.transform.SetPositionAndRotation(Nabz.World5.ArenaCentre + new Vector3(-260f, 120f, -260f), Quaternion.LookRotation(new Vector3(260f, -100f, 260f)));
+                Save(cam5, rt, "w5_17_sunken_temple"); n++;
+            }
             Debug.Log($"[Capture] {n} shots, renderers {UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Length}");
             EditorApplication.Exit(0);
         }

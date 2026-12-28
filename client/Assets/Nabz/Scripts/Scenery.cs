@@ -391,7 +391,7 @@ namespace Nabz
         Color sunDay, tintDay; float nextBolt = 2f, flash; LineRenderer bolt;
         static readonly Color SunsetSun = new Color(1f, 0.62f, 0.35f), SunsetTint = new Color(0.66f, 0.45f, 0.38f);
 
-        public static bool Snow;
+        public static bool Snow, Bubbles;
         public static WorldMood Create(Rider r, int stormTrack, float stormFrom, float stormTo, float sunsetFrom, bool sand = false)
         {
             var m = new GameObject("WorldMood").AddComponent<WorldMood>();
@@ -421,6 +421,17 @@ namespace Nabz
                 var psh = ps.shape; psh.shapeType = ParticleSystemShapeType.Box; psh.scale = new Vector3(1f, 2f, 40f);
                 rb.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
                 var pr2 = ps.GetComponent<ParticleSystemRenderer>(); pr2.renderMode = ParticleSystemRenderMode.Stretch; pr2.lengthScale = 4f; pr2.sharedMaterial = Scenery.SoftPuff();
+            }
+            if (Bubbles)
+            {   // World 5: bubbles and drifting sea motes rising all around you
+                var bb = new GameObject("Bubbles"); bb.transform.SetParent(r.transform, false); bb.transform.localPosition = new Vector3(0f, -8f, 16f);
+                var bps = bb.AddComponent<ParticleSystem>();
+                var bm = bps.main; bm.startLifetime = 5f; bm.startSpeed = new ParticleSystem.MinMaxCurve(1f, 3f); bm.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.25f);
+                bm.startColor = new Color(0.75f, 0.95f, 1f, 0.7f); bm.simulationSpace = ParticleSystemSimulationSpace.World; bm.maxParticles = 400;
+                var be = bps.emission; be.rateOverTime = 70f;
+                var bsh = bps.shape; bsh.shapeType = ParticleSystemShapeType.Box; bsh.scale = new Vector3(40f, 40f, 1f);
+                bb.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+                bps.GetComponent<ParticleSystemRenderer>().sharedMaterial = Gfx.Additive(Color.white);
             }
             if (Snow)
             {   // soft glittering snow drifting past you all through the Aurora Spires

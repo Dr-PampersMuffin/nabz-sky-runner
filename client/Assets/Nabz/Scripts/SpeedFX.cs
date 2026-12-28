@@ -31,6 +31,10 @@ namespace Nabz
         }
 
         /// A towering wall of cloud across the track at s: ride into it and the sound barrier breaks.
+        /// World 5 renames the barrier: underwater it is a PRESSURE GATE and a PRESSURE WAVE.
+        public static string BarrierName = "SOUND BARRIER!", BoomName = "MACH 1!  SONIC BOOM!";
+        public static Color WallTint = Color.white;
+
         public void Wall(Transform root, int track, float s)
         {
             var T = rider.Tracks[track];
@@ -44,7 +48,7 @@ namespace Nabz
                 float a = (float)rnd.NextDouble() * Mathf.PI * 2f, d = 4f + (float)rnd.NextDouble() * 80f;
                 float sz = 40f + (float)rnd.NextDouble() * 40f;
                 float sh = 0.85f + (float)rnd.NextDouble() * 0.15f;
-                cl.Add((w.TransformPoint(new Vector3(Mathf.Cos(a) * d, Mathf.Sin(a) * d * 0.7f, (float)rnd.NextDouble() * 30f)), sz, new Color(sh, sh * 0.96f, sh * 0.95f, 1f)));
+                cl.Add((w.TransformPoint(new Vector3(Mathf.Cos(a) * d, Mathf.Sin(a) * d * 0.7f, (float)rnd.NextDouble() * 30f)), sz, new Color(sh * WallTint.r, sh * 0.96f * WallTint.g, sh * 0.95f * WallTint.b, 1f)));
             }
             Clouds.Bank(w, "puffs", cl, "WallClouds");
             wallClouds[w] = cl;
@@ -162,14 +166,14 @@ namespace Nabz
             silence = 0.35f;
             if (Music.I) Music.I.Duck(0f, 0.9f);
             cone.Emit(220);
-            Hud.Toast("SOUND BARRIER!", 1f);
+            Hud.Toast(BarrierName, 1f);
         }
 
         void Bang()
         {
             Sfx.Play(Sfx.Clip("sfx_boom"), 1f, 1f);
             NabzInput.Rumble(1f, 0.6f);
-            Hud.Toast("MACH 1!  SONIC BOOM!", 1.8f);
+            Hud.Toast(BoomName, 1.8f);
             surge = 4f; PowerUps.Speed = Mathf.Max(PowerUps.Speed, 4f);
             if (rider.State == Rider.Mode.Fly) rider.Velocity += rider.Velocity.normalized * 14f;
             else rider.Speed += 14f;
