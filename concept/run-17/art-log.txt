@@ -1,0 +1,6 @@
+58_w5_sky_deep ok
+59_w5_sky_astral ok
+60_tex_seasand ok
+61_tex_coralstone ok
+62_card_kelp ok
+63_card_coral ok
