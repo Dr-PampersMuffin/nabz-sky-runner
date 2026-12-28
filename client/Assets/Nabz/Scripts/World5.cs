@@ -468,7 +468,7 @@ namespace Nabz
         static void LightShafts(Transform root, TrackPath A, TrackPath B)
         {
             var g = new GameObject("LightShafts").transform; g.SetParent(root, false);
-            var m = Gfx.Additive(new Color(0.5f, 0.9f, 1f, 0.12f)); m.SetFloat("_Cull", 0f);
+            var m = Gfx.Additive(new Color(0.5f, 0.9f, 1f, 0.06f)); m.SetFloat("_Cull", 0f);
             var rnd = new System.Random(8);
             foreach (var T in new[] { A, B })
                 for (float s = 30f; s < T.Length; s += 110f)
@@ -500,7 +500,7 @@ namespace Nabz
             }
             // floating islands with waterfalls of stars, and a white-gold celestial palace
             var rnd = new System.Random(44);
-            var rock = Gfx.Textured("Tex/coralstone", new Color(0.55f, 0.55f, 0.75f), 2f);
+            var rock = Gfx.Solid(new Color(0.45f, 0.42f, 0.7f), 0.4f, 0f, new Color(0.18f, 0.14f, 0.35f));
             var under = Gfx.Lathe(new[] { new Vector2(0f, -1f), new Vector2(0.5f, -0.7f), new Vector2(0.9f, -0.2f), new Vector2(1f, 0f) }, 9);
             for (int k = 0; k < 10; k++)
             {
