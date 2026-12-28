@@ -298,7 +298,7 @@ public static class BuildScript
     {
         // cloud sprite banks are particle systems: step them once so the edit-mode camera draws them
         int clouds = 0;
-        foreach (var ps in Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None))
+        foreach (var ps in UnityEngine.Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None))
             if (ps.name.Contains("Cloud")) { ps.Simulate(0.0001f, false, false, false); clouds += ps.particleCount; }
         if (clouds > 0) Debug.Log($"[Capture] {name}: {clouds} cloud sprites");
         cam.Render();
