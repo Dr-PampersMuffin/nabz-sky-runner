@@ -1,14 +1,26 @@
-eternal_leviathan ok
-crystal_ray ok
-deep_kraken ok
-coral_palace ok
-Tripo credits before: balance: 295
-[eternal_leviathan] model: task 18f337cd-4f6c-454b-8cbb-db608c3ab7a2
-[eternal_leviathan] model: success, 40 credits, files ['art/models/eternal_leviathan/model_pbr.glb', 'art/models/eternal_leviathan/preview.webp']
-[crystal_ray] model: task 6dfcb8b0-be32-4bf9-a282-d97a2e514497
-[crystal_ray] model: success, 40 credits, files ['art/models/crystal_ray/model_pbr.glb', 'art/models/crystal_ray/preview.webp']
-[deep_kraken] model: task 393a7bc2-dc7c-4092-8534-bf107426c01b
-[deep_kraken] model: success, 40 credits, files ['art/models/deep_kraken/model_pbr.glb', 'art/models/deep_kraken/preview.webp']
-[coral_palace] model: task ec81ba1f-d658-4e01-a7f6-30db7f2227d4
-[coral_palace] model: success, 40 credits, files ['art/models/coral_palace/model_pbr.glb', 'art/models/coral_palace/preview.webp']
+era_colossus 429 {
+  "error": {
+    "message": "You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.",
+    "type": "insufficient_quota",
+    "param": null,
+    "code": "credit_balance_exhausted"
+  }
+}
+dream_castle 429 {
+  "error": {
+    "message": "You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.",
+    "type": "insufficient_quota",
+    "param": null,
+    "code": "credit_balance_exhausted"
+  }
+}
+moon_citadel 429 {
+  "error": {
+    "message": "You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.",
+    "type": "insufficient_quota",
+    "param": null,
+    "code": "credit_balance_exhausted"
+  }
+}
+Tripo credits before: balance: 135
 Tripo credits after: balance: 135
