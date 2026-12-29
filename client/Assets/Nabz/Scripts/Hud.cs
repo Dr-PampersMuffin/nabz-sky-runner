@@ -13,7 +13,16 @@ namespace Nabz
         ParticleSystem streaks;
         float toastT;
         Rider rider;
-        public static int Pearls;
+        /// Shards picked up this run. Every shard you gain also goes into your BANK (kept forever), which pays
+        /// for upgrades in the UPGRADE SHOP. Resets and loading a save change the run count, never the bank.
+        public static int Pearls
+        {
+            get => pearls;
+            set { if (value > pearls && !SettingQuietly) Progression.Bank += value - pearls; pearls = value; }
+        }
+        static int pearls;
+        public static bool SettingQuietly;
+        public static void SetRunShards(int n) { SettingQuietly = true; Pearls = n; SettingQuietly = false; }
         public static float LaserHeat = -1f;      // -1 = no laser
         static float flash;
         /// Red edge flash when you get hit.

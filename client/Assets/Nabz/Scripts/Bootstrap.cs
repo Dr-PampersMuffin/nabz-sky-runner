@@ -72,7 +72,7 @@ namespace Nabz
             NabzInput.Init();
             XRSetup.FloorOrigin();
 
-            Hud.Pearls = 0; Stage.ResetCounts();
+            Hud.SetRunShards(0); Stage.ResetCounts();
             int pending = SaveSystem.PendingLoad;
             if (pending >= 0) { var peek = SaveSystem.Read(pending); if (peek != null) World = Mathf.Clamp(peek.world, 0, 4); }
             if (pendingData != null) World = Mathf.Clamp(pendingData.world, 0, 4);
@@ -268,7 +268,7 @@ namespace Nabz
             if (Gear.I) Gear.I.ResetAll();
             if (SpeedFX.I) SpeedFX.I.ResetFX();
             if (mood) mood.ResetMood();
-                Hud.Pearls = 0;
+                Hud.SetRunShards(0);
                 Stage.ResetCounts();
                 stage.ShowBoard(true);
                 rider.PlaceOnTrack(0, 2f, 0f);
@@ -302,7 +302,7 @@ namespace Nabz
             if (d.world != World) { pendingData = d; World = d.world; UnityEngine.SceneManagement.SceneManager.LoadScene(0); return; }
             pickups.Restore(d.taken, d.gates);
             drones.Restore(d.drones);
-            Hud.Pearls = d.pearls;
+            Hud.SetRunShards(d.pearls);
             Stage.ShardsGot = d.shardsGot; Stage.GatesPassed = d.gatesPassed; Stage.DronesPopped = d.dronesPopped;
             clock = d.clock; timing = true;
             stage.ShowBoard(false);

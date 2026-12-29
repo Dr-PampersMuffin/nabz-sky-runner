@@ -35,6 +35,17 @@ namespace Nabz
         public static Color SkinColor => SkinColors[Skin];
         /// Gear found in the Cloud Kingdom: every 3 pieces raise a level (max 5). Wings: faster flight, longer glide.
         /// Boots: higher top speed on the track. Gloves: stronger shots (the weapon level).
+        /// The shard bank: every shard you ever pick up, minus what you spend in the UPGRADE SHOP.
+        public static int Bank { get => PlayerPrefs.GetInt("nabz_bank", 0); set => PlayerPrefs.SetInt("nabz_bank", Mathf.Max(0, value)); }
+
+        /// Buy something from the shop. Returns false (and spends nothing) if the bank is short.
+        public static bool Buy(int price)
+        {
+            if (Bank < price) return false;
+            Bank -= price; PlayerPrefs.Save();
+            return true;
+        }
+
         public static int WingLevel { get => PlayerPrefs.GetInt("nabz_wings", 0); set { PlayerPrefs.SetInt("nabz_wings", Mathf.Clamp(value, 0, 5)); PlayerPrefs.Save(); } }
         public static int BootLevel { get => PlayerPrefs.GetInt("nabz_boots", 0); set { PlayerPrefs.SetInt("nabz_boots", Mathf.Clamp(value, 0, 5)); PlayerPrefs.Save(); } }
         public static int Pieces(string gear) => PlayerPrefs.GetInt("nabz_pc_" + gear, 0);

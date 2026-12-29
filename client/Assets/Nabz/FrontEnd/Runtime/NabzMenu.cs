@@ -51,6 +51,7 @@ namespace Nabz.FrontEnd
                 new Item { title = "RESTART  LEVEL", sub = () => "World " + (PlayerPrefs.GetInt("nabz_last_world", 0) + 1) + " from the start",
                            act = () => { Nabz.SaveSystem.PendingLoad = -1; Nabz.Bootstrap.World = PlayerPrefs.GetInt("nabz_last_world", 0); fe.Play(); }, accent = new Color(0.72f, 0.55f, 1f) },
                 new Item { title = "LOAD  GAME", sub = () => "3 slots + auto", act = LoadPage, accent = new Color(1f, 0.78f, 0.25f) },
+                new Item { title = "UPGRADE  SHOP", sub = () => Nabz.Progression.Bank + " shards in the bank", act = ShopPage, accent = new Color(1f, 0.78f, 0.25f) },
                 new Item { title = "WORLDS", sub = () => (Open(4) ? "5" : Open(3) ? "4" : Open(2) ? "3" : Open(1) ? "2" : "1") + " of 8 open", act = WorldsPage },
                 new Item { title = "COMFORT", sub = () => NabzSettings.ComfortName(NabzSettings.Comfort), act = CycleComfort, accent = new Color(0.4f, 1f, 0.95f) },
                 new Item { title = "CONTROLS", sub = () => "Run, jump, fly", act = ControlsPage, accent = new Color(0.55f, 0.95f, 0.4f) },
@@ -82,6 +83,38 @@ namespace Nabz.FrontEnd
                 });
             }
             Show("WORLDS", list, 0);
+        }
+
+        /// Spend banked shards on upgrades. Prices rise with each level; everything bought works in every world.
+        void ShopPage()
+        {
+            var list = new List<Item>();
+            void Add(string name, string what, System.Func<int> level, int max, int basePrice, System.Action give)
+            {
+                list.Add(new Item
+                {
+                    title = name,
+                    sub = () => level() >= max ? what + "
+MAX" : what + "
+Lv " + level() + " > " + (level() + 1) + "   " + basePrice * (level() + 1) + " shards",
+                    act = () =>
+                    {
+                        if (level() >= max) { NabzAudio.I.Play("chime", 0.2f); return; }
+                        if (Nabz.Progression.Buy(basePrice * (level() + 1))) { give(); NabzAudio.I.Play("chime", 0.8f); }
+                        else NabzAudio.I.Play("chime", 0.15f);
+                    }
+                });
+            }
+            Add("WINGS", "Faster flight, longer glide", () => Nabz.Progression.WingLevel, 5, 300, () => Nabz.Progression.WingLevel++);
+            Add("BOOST", "Higher top speed", () => Nabz.Progression.BootLevel, 5, 300, () => Nabz.Progression.BootLevel++);
+            Add("GLOVES  POWER", "Stronger shots", () => Nabz.Progression.WeaponLevel, 5, 400, () => Nabz.Progression.WeaponLevel++);
+            Add("HEARTS", "Extra heart in boss fights", () => Nabz.Progression.BonusHearts, 2, 700, () => Nabz.Progression.BonusHearts++);
+            Add("GLOVE  SKIN", "Unlock the next glove style", () => Nabz.Progression.SkinsOwned - 1, Nabz.Progression.SkinNames.Length - 1, 250, () => Nabz.Progression.SkinsOwned++);
+            Add("SAND  BURST", "Blast sand and dust away", () => Nabz.Progression.SandBurst ? 1 : 0, 1, 800, () => Nabz.Progression.SandBurst = true);
+            list.Add(new Item { title = "BANK", sub = () => Nabz.Progression.Bank + " shards
+Collect more in any world", act = () => { } });
+            list.Add(new Item { title = "BACK", sub = () => "", act = GoBack });
+            Show("UPGRADE  SHOP", list, 0);
         }
 
         void SettingsPage()
