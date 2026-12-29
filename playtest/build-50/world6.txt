@@ -1,0 +1,8 @@
+=== WORLD 6  FORGE OF AGES  (Forge Leviathan) ===
+game time 123s  frames 162655  min fps (editor, no GPU) 14
+furthest track 2  boss phase reached 4  boss defeated True  finished True
+jumps 3  slide frames 224  lane changes 8  shots 47
+hits taken 1  dodges 5  pods opened 4  reptiles beaten 8  drones 10  gates 11  shards 874
+errors/exceptions 0  warnings 0
+restarts 0  overall furthest track 2  overall boss phase 4
+booms 6  gear collected 3  wings level 0

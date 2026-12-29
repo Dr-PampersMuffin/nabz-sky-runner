@@ -1,0 +1,7 @@
+=== WORLD 1  FIRST LIGHT  (Thornback) ===
+game time 165s  frames 198919  min fps (editor, no GPU) 13
+furthest track 3  boss phase reached 4  boss defeated True  finished True
+jumps 10  slide frames 516  lane changes 18  shots 44
+hits taken 2  dodges 16  pods opened 7  reptiles beaten 12  drones 9  gates 19  shards 1035
+errors/exceptions 0  warnings 0
+restarts 0  overall furthest track 3  overall boss phase 4

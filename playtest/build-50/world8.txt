@@ -1,0 +1,8 @@
+=== WORLD 8  ETERNITY  (The Eternal One) ===
+game time 118s  frames 123214  min fps (editor, no GPU) 12
+furthest track 3  boss phase reached 4  boss defeated True  finished True
+jumps 2  slide frames 167  lane changes 6  shots 62
+hits taken 0  dodges 5  pods opened 3  reptiles beaten 7  drones 17  gates 1  shards 1018
+errors/exceptions 0  warnings 0
+restarts 0  overall furthest track 3  overall boss phase 4
+booms 4  gear collected 2  wings level 0
