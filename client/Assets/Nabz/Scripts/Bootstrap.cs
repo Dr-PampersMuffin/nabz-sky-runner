@@ -266,11 +266,17 @@ namespace Nabz
             return g;
         }
 
+        // a ring the flyer has been chasing for too long (circling it) is given up, so steering moves on
+        CrownGate chasing; float chaseFrom; readonly HashSet<CrownGate> givenUp = new HashSet<CrownGate>();
         Vector3 NextGate()
         {
             foreach (var gt in pickups.Gates)
-                if (!gt.Passed && Vector3.Dot(gt.transform.position - rider.transform.position, rider.Velocity) > 0f)
+                if (!gt.Passed && !givenUp.Contains(gt) && Vector3.Dot(gt.transform.position - rider.transform.position, rider.Velocity) > 0f)
+                {
+                    if (gt != chasing) { chasing = gt; chaseFrom = Time.time; }
+                    if (Time.time - chaseFrom > 6f) { givenUp.Add(gt); chasing = null; continue; }
                     return gt.transform.position;
+                }
             var land = rider.Tracks[Mathf.Min(rider.TrackIndex + 1, rider.Tracks.Length - 1)];
             return land.PosAt(10f);
         }

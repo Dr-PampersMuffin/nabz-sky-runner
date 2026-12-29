@@ -65,7 +65,7 @@ public class AutopilotPlaytest
             if (Time.frameCount % 600 == 0)
             {
                 Directory.CreateDirectory("ci-playtest");
-                File.WriteAllText($"ci-playtest/world{world + 1}_progress.txt", $"t {Time.time - t0:0}s track {rider.TrackIndex} s {rider.S:0} state {rider.State} boss {(Boss.I != null ? Boss.I.Phase : -1)} errors {(ap != null ? ap.Errors : 0)}\n" + (ap != null ? ap.Log.ToString() : ""));
+                File.WriteAllText($"ci-playtest/world{world + 1}_progress.txt", $"t {Time.time - t0:0}s track {rider.TrackIndex} s {rider.S:0} state {rider.State} boss {(Boss.I != null ? Boss.I.Phase : -1)} errors {(ap != null ? ap.Errors : 0)} {(rider.State == Rider.Mode.Fly ? rider.FlightInfo : "")}\n" + (ap != null ? ap.Log.ToString() : ""));
             }
             yield return null;
         }

@@ -369,6 +369,7 @@ public static class BuildScript
             if (w == 5) { Nabz.World6.Sky(root); tr = Nabz.World6.Build(root, pk, dr, out _); arena = Nabz.World6.ArenaCentre; kind = Nabz.Boss.Kind.Forge; }
             else if (w == 6) { Nabz.World7.Sky(root); tr = Nabz.World7.Build(root, pk, dr, out _); arena = Nabz.World7.ArenaCentre; kind = Nabz.Boss.Kind.Prism; }
             else { Nabz.World8.Sky(root); tr = Nabz.World8.Build(root, pk, dr, out _); arena = Nabz.World8.ArenaCentre; kind = Nabz.Boss.Kind.Eternal; }
+            rt = new RenderTexture(960, 540, 24);      // a new scene destroys the old render texture
             var cam = new GameObject("CaptureCam" + (w + 1)).AddComponent<Camera>();
             cam.nearClipPlane = 0.05f; cam.farClipPlane = 5000f; cam.fieldOfView = 90f;
             cam.clearFlags = CameraClearFlags.Skybox; cam.targetTexture = rt;

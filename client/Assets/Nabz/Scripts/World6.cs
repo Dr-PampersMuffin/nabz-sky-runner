@@ -22,7 +22,7 @@ namespace Nabz
         public static readonly List<GameObject>[] Eras = { new List<GameObject>(), new List<GameObject>(), new List<GameObject>() };  // 0 Japan, 1 Egypt, 2 Greece
         public static Transform Titan;
 
-        public static Vector3 GlideAt(float t) => Vector3.Lerp(GlideFrom, GlideTo, t) + Vector3.up * (Mathf.Sin(Mathf.PI * t) * 26f) + GlideSide * Mathf.Sin(t * Mathf.PI * 2f) * 26f;
+        public static Vector3 GlideAt(float t) => Vector3.Lerp(GlideFrom, GlideTo, t) + Vector3.up * (Mathf.Sin(Mathf.PI * t) * 26f) + GlideSide * Mathf.Sin(t * Mathf.PI * 2f) * 14f;
 
         // ------------------------------------------------------------------ encounters
         public static void Encounters(Rider r, Hazards hz, Creatures cr, Pods pd, Gear gear, SpeedFX fx, Transform root)

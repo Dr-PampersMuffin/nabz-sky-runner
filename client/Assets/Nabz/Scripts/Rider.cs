@@ -247,7 +247,7 @@ namespace Nabz
                 if (Path.EndsInLaunch)
                 {
                     Velocity = f * Mathf.Max(Speed, 30f) + Vector3.up * 9f;
-                    gatesAtLaunch = Stage.GatesPassed; State = Mode.Fly;
+                    gatesAtLaunch = Stage.GatesPassed; State = Mode.Fly; flyT = 0f;
                     slowMo = 1.1f;                          // the launch apex hangs for a moment
                     Sfx.Play(Sfx.Whoosh, 1f, 0.6f);
                     NabzInput.Rumble(1f, 0.3f);
@@ -288,8 +288,19 @@ namespace Nabz
             }
         }
 
+        float flyT;
+        /// Where the flight is (for the autopilot report).
+        public string FlightInfo => $"pos {transform.position:F0} vel {Velocity:F0} flyT {flyT:0}";
+
         void FlyUpdate(float dt)
         {
+            flyT += dt;
+            if (flyT > 45f && TrackIndex + 1 < Tracks.Length)
+            {   // a flight that never comes down (circling above the landing): Zuzu carries you in
+                PlaceOnTrack(TrackIndex + 1, 0f, 22f);
+                Hud.Toast("Zuzu caught you!");
+                return;
+            }
             Vector2 stick = NabzInput.Steer;
             Vector2 st = stick;
             if (stick.sqrMagnitude < 0.04f && HandsRel(out var wl, out var wr))
@@ -359,7 +370,7 @@ namespace Nabz
                 var land = Tracks[next];
                 float s = land.Nearest(pos);
                 land.Eval(s, out var lp, out _, out var lu);
-                float lr = Swim ? 14f : 9f;           // underwater the current guides you in: a wider landing
+                float lr = Swim ? 14f : Glide ? 12f : 9f;           // underwater the current guides you in: a wider landing
                 if (s < 60f && (pos - lp).sqrMagnitude < lr * lr && Vector3.Dot(pos - lp, lu) < (Swim ? 6f : 2.5f))
                 {
                     PlaceOnTrack(next, s, Mathf.Clamp(Velocity.magnitude, 18f, MaxSpeed));
