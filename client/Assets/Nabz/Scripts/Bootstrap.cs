@@ -81,7 +81,7 @@ namespace Nabz
             PlayerPrefs.SetInt("nabz_last_world", World); PlayerPrefs.Save();
             TrackMesh.Style = World;      // 0 pearl, 1 sandstone-and-gold temple track, 2 glacier ice, 3 jetstream, 4 water, 5 obsidian forge, 6 crystal, 7 moon
             Creatures.Ice = World == 2; WorldMood.Snow = World == 2; Creatures.Sky = World == 3; Creatures.Ocean = World == 4; WorldMood.Bubbles = World == 4; SkyWhale.Starry = World == 4;
-            Creatures.Fire = World == 5; Creatures.Dream = World == 6; Creatures.Moon = World == 7;
+            Creatures.Inferno = World == 5; Creatures.Dream = World == 6; Creatures.Moon = World == 7;
             Rider.LowGravity = World == 7 ? 0.35f : 1f; Rider.GapStretch = World == 7 ? 2.2f : 1f;
             Heartbeat.LavaMat = null; World6.Titan = null;
             Rider.SpeedBonus = 0f; Rider.FlightBonus = 0f; Rider.Glide = false; Rider.Swim = false; Rider.FlightAccel = null; Creatures.OnKilled = null;

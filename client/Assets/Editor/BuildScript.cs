@@ -352,7 +352,7 @@ public static class BuildScript
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             Nabz.TrackMesh.Style = w;
-            Nabz.Creatures.Fire = w == 5; Nabz.Creatures.Dream = w == 6; Nabz.Creatures.Moon = w == 7;
+            Nabz.Creatures.Inferno = w == 5; Nabz.Creatures.Dream = w == 6; Nabz.Creatures.Moon = w == 7;
             var root = new GameObject("World" + (w + 1)).transform;
             var pk = Nabz.Pickups.Create(null);
             var dr = Nabz.Drones.Create(null);
