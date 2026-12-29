@@ -1,0 +1,23 @@
+[
+ {
+  "step": "model",
+  "task_id": "4bb1e15a-97fc-4434-bf8a-77513a890ec2",
+  "status": "success",
+  "credits": 40,
+  "seconds": 156,
+  "body": {
+   "type": "image_to_model",
+   "model_version": "v3.1-20260211",
+   "texture": true,
+   "pbr": true,
+   "texture_quality": "detailed",
+   "face_limit": 12000
+  },
+  "files": {
+   "pbr_model": "art/models/dream_castle/model_pbr.glb",
+   "rendered_image": "art/models/dream_castle/preview.webp"
+  },
+  "output_meta": {},
+  "time": "2026-12-29T16:32:12+0000"
+ }
+]

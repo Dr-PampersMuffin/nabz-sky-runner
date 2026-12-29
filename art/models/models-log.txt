@@ -1,26 +1,8 @@
-era_colossus 429 {
-  "error": {
-    "message": "You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.",
-    "type": "insufficient_quota",
-    "param": null,
-    "code": "credit_balance_exhausted"
-  }
-}
-dream_castle 429 {
-  "error": {
-    "message": "You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.",
-    "type": "insufficient_quota",
-    "param": null,
-    "code": "credit_balance_exhausted"
-  }
-}
-moon_citadel 429 {
-  "error": {
-    "message": "You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.",
-    "type": "insufficient_quota",
-    "param": null,
-    "code": "credit_balance_exhausted"
-  }
-}
+dream_castle exists
+moon_citadel exists
 Tripo credits before: balance: 135
-Tripo credits after: balance: 135
+[dream_castle] model: task 4bb1e15a-97fc-4434-bf8a-77513a890ec2
+[dream_castle] model: success, 40 credits, files ['art/models/dream_castle/model_pbr.glb', 'art/models/dream_castle/preview.webp']
+[moon_citadel] model: task a2efc0e9-8d34-4091-8da7-2ce41a73f593
+[moon_citadel] model: success, 40 credits, files ['art/models/moon_citadel/model_pbr.glb', 'art/models/moon_citadel/preview.webp']
+Tripo credits after: balance: 55
