@@ -86,33 +86,31 @@ namespace Nabz.FrontEnd
         }
 
         /// Spend banked shards on upgrades. Prices rise with each level; everything bought works in every world.
+        void ShopAdd(List<Item> list, string name, string what, Func<int> level, int max, int basePrice, Action give)
+        {
+            list.Add(new Item
+            {
+                title = name,
+                sub = () => level() >= max ? what + "\nMAX" : what + "\nLv " + level() + " > " + (level() + 1) + "   " + basePrice * (level() + 1) + " shards",
+                act = () =>
+                {
+                    if (level() >= max) { NabzAudio.I.Play("chime", 0.2f); return; }
+                    if (Nabz.Progression.Buy(basePrice * (level() + 1))) { give(); NabzAudio.I.Play("chime", 0.8f); }
+                    else NabzAudio.I.Play("chime", 0.15f);
+                }
+            });
+        }
+
         void ShopPage()
         {
             var list = new List<Item>();
-            void Add(string name, string what, System.Func<int> level, int max, int basePrice, System.Action give)
-            {
-                list.Add(new Item
-                {
-                    title = name,
-                    sub = () => level() >= max ? what + "
-MAX" : what + "
-Lv " + level() + " > " + (level() + 1) + "   " + basePrice * (level() + 1) + " shards",
-                    act = () =>
-                    {
-                        if (level() >= max) { NabzAudio.I.Play("chime", 0.2f); return; }
-                        if (Nabz.Progression.Buy(basePrice * (level() + 1))) { give(); NabzAudio.I.Play("chime", 0.8f); }
-                        else NabzAudio.I.Play("chime", 0.15f);
-                    }
-                });
-            }
-            Add("WINGS", "Faster flight, longer glide", () => Nabz.Progression.WingLevel, 5, 300, () => Nabz.Progression.WingLevel++);
-            Add("BOOST", "Higher top speed", () => Nabz.Progression.BootLevel, 5, 300, () => Nabz.Progression.BootLevel++);
-            Add("GLOVES  POWER", "Stronger shots", () => Nabz.Progression.WeaponLevel, 5, 400, () => Nabz.Progression.WeaponLevel++);
-            Add("HEARTS", "Extra heart in boss fights", () => Nabz.Progression.BonusHearts, 2, 700, () => Nabz.Progression.BonusHearts++);
-            Add("GLOVE  SKIN", "Unlock the next glove style", () => Nabz.Progression.SkinsOwned - 1, Nabz.Progression.SkinNames.Length - 1, 250, () => Nabz.Progression.SkinsOwned++);
-            Add("SAND  BURST", "Blast sand and dust away", () => Nabz.Progression.SandBurst ? 1 : 0, 1, 800, () => Nabz.Progression.SandBurst = true);
-            list.Add(new Item { title = "BANK", sub = () => Nabz.Progression.Bank + " shards
-Collect more in any world", act = () => { } });
+            ShopAdd(list, "WINGS", "Faster flight, longer glide", () => Nabz.Progression.WingLevel, 5, 300, () => Nabz.Progression.WingLevel++);
+            ShopAdd(list, "BOOST", "Higher top speed", () => Nabz.Progression.BootLevel, 5, 300, () => Nabz.Progression.BootLevel++);
+            ShopAdd(list, "GLOVES  POWER", "Stronger shots", () => Nabz.Progression.WeaponLevel, 5, 400, () => Nabz.Progression.WeaponLevel++);
+            ShopAdd(list, "HEARTS", "Extra heart in boss fights", () => Nabz.Progression.BonusHearts, 2, 700, () => Nabz.Progression.BonusHearts++);
+            ShopAdd(list, "GLOVE  SKIN", "Unlock the next glove style", () => Nabz.Progression.SkinsOwned - 1, Nabz.Progression.SkinNames.Length - 1, 250, () => Nabz.Progression.SkinsOwned++);
+            ShopAdd(list, "SAND  BURST", "Blast sand and dust away", () => Nabz.Progression.SandBurst ? 1 : 0, 1, 800, () => Nabz.Progression.SandBurst = true);
+            list.Add(new Item { title = "BANK", sub = () => Nabz.Progression.Bank + " shards\nCollect more in any world", act = () => { } });
             list.Add(new Item { title = "BACK", sub = () => "", act = GoBack });
             Show("UPGRADE  SHOP", list, 0);
         }
