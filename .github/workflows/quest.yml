@@ -123,6 +123,23 @@ jobs:
           customParameters: -versionCode ${{ github.run_number }} -appVersion 0.1.${{ github.run_number }} -keystorePath /github/workspace/client/nabz.keystore -keystorePass ${{ secrets.ANDROID_KEYSTORE_PASS }}
           allowDirtyBuild: true
 
+      - name: Report a failed build
+        if: steps.build1.outcome == 'failure'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          n=${{ github.run_number }}
+          sudo cat client/ci-build.txt ci-build.txt 2>/dev/null | head -200
+          mkdir -p out && (sudo cat client/ci-build.txt ci-build.txt 2>/dev/null; echo end) > out/build-$n.txt
+          git init -q rb && cd rb
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/$REPO.git"
+          git fetch -q origin ci-reports && git checkout -q -b ci-reports FETCH_HEAD
+          mkdir -p builds && cp ../out/build-$n.txt builds/
+          git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "build report $n"
+          for i in 1 2 3; do git push -q origin ci-reports && break; git pull -q --rebase origin ci-reports; done
+
       - name: Find APK
         id: apk
         run: |

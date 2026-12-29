@@ -52,13 +52,22 @@ public static class BuildScript
                 targetGroup = BuildTargetGroup.Android,
                 options = BuildOptions.None,
             };
+            var errs = new System.Text.StringBuilder();
+            Application.LogCallback grab = (msg, st, type) => { if (type == LogType.Error || type == LogType.Exception) errs.AppendLine(type + ": " + msg + "\n" + st); };
+            Application.logMessageReceived += grab;
             BuildReport report = BuildPipeline.BuildPlayer(opts);
+            Application.logMessageReceived -= grab;
+            foreach (var step in report.steps)
+                foreach (var m in step.messages)
+                    if (m.type == LogType.Error || m.type == LogType.Exception) errs.AppendLine("[" + step.name + "] " + m.content);
+            File.WriteAllText("ci-build.txt", $"result {report.summary.result}  size {report.summary.totalSize / (1024 * 1024)} MB  errors {report.summary.totalErrors}\n" + errs);
             Debug.Log($"[Build] result {report.summary.result}, {report.summary.totalSize / (1024 * 1024)} MB, {report.summary.totalErrors} errors -> {outPath}");
             EditorApplication.Exit(report.summary.result == BuildResult.Succeeded ? 0 : 1);
         }
         catch (Exception e)
         {
             Debug.LogError("[Build] failed: " + e);
+            try { File.AppendAllText("ci-build.txt", "EXCEPTION " + e + "\n"); } catch { }
             EditorApplication.Exit(1);
         }
     }
