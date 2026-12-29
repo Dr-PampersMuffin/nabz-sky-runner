@@ -1,0 +1,8 @@
+=== WORLD 7  DREAMFALL  (Prism Leviathan) ===
+game time 105s  frames 82017  min fps (editor, no GPU) 11
+furthest track 2  boss phase reached 4  boss defeated True  finished True
+jumps 6  slide frames 148  lane changes 6  shots 50
+hits taken 5  dodges 5  pods opened 3  reptiles beaten 8  drones 10  gates 10  shards 917
+errors/exceptions 0  warnings 0
+restarts 0  overall furthest track 2  overall boss phase 4
+booms 5  gear collected 1  wings level 0
