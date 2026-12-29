@@ -52,7 +52,7 @@ namespace Nabz.FrontEnd
                            act = () => { Nabz.SaveSystem.PendingLoad = -1; Nabz.Bootstrap.World = PlayerPrefs.GetInt("nabz_last_world", 0); fe.Play(); }, accent = new Color(0.72f, 0.55f, 1f) },
                 new Item { title = "LOAD  GAME", sub = () => "3 slots + auto", act = LoadPage, accent = new Color(1f, 0.78f, 0.25f) },
                 new Item { title = "UPGRADE  SHOP", sub = () => Nabz.Progression.Bank + " shards in the bank", act = ShopPage, accent = new Color(1f, 0.78f, 0.25f) },
-                new Item { title = "WORLDS", sub = () => (Open(4) ? "5" : Open(3) ? "4" : Open(2) ? "3" : Open(1) ? "2" : "1") + " of 8 open", act = WorldsPage },
+                new Item { title = "WORLDS", sub = () => "all 8 open", act = WorldsPage },
                 new Item { title = "COMFORT", sub = () => NabzSettings.ComfortName(NabzSettings.Comfort), act = CycleComfort, accent = new Color(0.4f, 1f, 0.95f) },
                 new Item { title = "CONTROLS", sub = () => "Run, jump, fly", act = ControlsPage, accent = new Color(0.55f, 0.95f, 0.4f) },
                 new Item { title = "SETTINGS", sub = () => "Style, music, turning", act = SettingsPage },
@@ -60,7 +60,7 @@ namespace Nabz.FrontEnd
             }, 0);
         }
 
-        static bool Open(int w) => w <= 4;      // every built world can be picked straight from WORLDS
+        static bool Open(int w) => w <= 7;      // every built world can be picked straight from WORLDS
 
         void WorldsPage()
         {
@@ -73,7 +73,7 @@ namespace Nabz.FrontEnd
                 list.Add(new Item
                 {
                     title = names[i], locked = !Open(w),
-                    sub = () => w == 0 ? "World 1\nReady" : w == 1 ? (Open(1) ? "World 2\nReady" : "Beat Thornback") : w == 2 ? (Open(2) ? "World 3\nReady" : "Beat the Sand Colossus") : w == 3 ? (Open(3) ? "World 4\nReady" : "Beat the Aurora Warden") : w == 4 ? (Open(4) ? "World 5\nReady" : "Beat the Tempest Leviathan") : "Coming soon",
+                    sub = () => w == 0 ? "World 1\nReady" : w == 1 ? (Open(1) ? "World 2\nReady" : "Beat Thornback") : w == 2 ? (Open(2) ? "World 3\nReady" : "Beat the Sand Colossus") : w == 3 ? (Open(3) ? "World 4\nReady" : "Beat the Aurora Warden") : "World " + (w + 1) + "\nReady",
                     act = () =>
                     {
                         bool open = Open(w);

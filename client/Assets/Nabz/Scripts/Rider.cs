@@ -24,6 +24,8 @@ namespace Nabz
         /// World 5: swimming. Neutral buoyancy (no sinking), stick or hands steer in 3D, and A fires a CURRENT SURGE:
         /// Current Control pushes the water behind you for a burst of speed (every 1.5 s).
         public static bool Swim; float surgeT;
+        /// World 8: moon gravity. Jumps float far higher, and the leaps between moons become long, slow arcs.
+        public static float LowGravity = 1f, GapStretch = 1f;
         public static System.Func<Vector3, float> FlightAccel;    // proximity boost in the wingsuit canyon
         public int TrackIndex;
         public float S, Speed, Lat, JumpH;
@@ -188,7 +190,7 @@ namespace Nabz
                 if (Speed > 16f) { jumpV = Mathf.Max(jumpV, 2.2f + Speed * 0.06f); airLift = 0.8f; NabzInput.Rumble(0.6f, 0.25f); Sfx.Play(Sfx.Whoosh, 0.9f, 0.8f); }
                 crestIx++;
             }
-            jumpV -= G * 1.6f * dt;
+            jumpV -= G * 1.6f * LowGravity * dt;
             JumpH = Mathf.Max(0f, JumpH + jumpV * dt);
             if (JumpH <= 0f) jumpV = 0f;
             airLift = Mathf.Max(0f, airLift - dt);
@@ -263,13 +265,16 @@ namespace Nabz
             Pose(body, f, u, dt);
         }
 
+        /// Throw the rider up off the track (World 8's flower launchers).
+        public void Launch(float v) { jumpV = Mathf.Max(jumpV, v); JumpH = Mathf.Max(JumpH, 0.02f); }
+
         Vector3 gapFrom, gapTo; float gapT, gapSpeed;
 
         void GapUpdate(float dt)
         {
-            gapT += dt / 2.2f;
+            gapT += dt / (2.2f * GapStretch);
             float t = Mathf.Clamp01(gapT);
-            Vector3 apex = (gapFrom + gapTo) * 0.5f + Vector3.up * 14f;
+            Vector3 apex = (gapFrom + gapTo) * 0.5f + Vector3.up * (14f * GapStretch * GapStretch);
             Vector3 p = Vector3.Lerp(Vector3.Lerp(gapFrom, apex, t), Vector3.Lerp(apex, gapTo, t), t);
             Vector3 d = (Vector3.Lerp(apex, gapTo, t) - Vector3.Lerp(gapFrom, apex, t)).normalized;
             Pose(p, d, Vector3.up, dt);

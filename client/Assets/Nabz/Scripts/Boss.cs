@@ -17,15 +17,17 @@ namespace Nabz
     public class Boss : MonoBehaviour
     {
         public static Boss I;
-        public enum Kind { Thornback, Colossus, Falcon, Leviathan, Abyssal }
+        public enum Kind { Thornback, Colossus, Falcon, Leviathan, Abyssal, Forge, Prism, Eternal }
+        /// The serpent guardians: they chase you round a circuit instead of standing in an arena.
+        bool IsSerpent => kind >= Kind.Leviathan;
         public Kind kind;
-        public string Title => kind == Kind.Thornback ? "THORNBACK" : kind == Kind.Falcon ? "AURORA WARDEN" : kind == Kind.Leviathan ? "TEMPEST LEVIATHAN" : kind == Kind.Abyssal ? "ETERNAL LEVIATHAN" : "SAND COLOSSUS";
+        public string Title => kind == Kind.Thornback ? "THORNBACK" : kind == Kind.Falcon ? "AURORA WARDEN" : kind == Kind.Leviathan ? "TEMPEST LEVIATHAN" : kind == Kind.Abyssal ? "ETERNAL LEVIATHAN" : kind == Kind.Forge ? "FORGE LEVIATHAN" : kind == Kind.Prism ? "PRISM LEVIATHAN" : kind == Kind.Eternal ? "THE ETERNAL ONE" : "SAND COLOSSUS";
         public int Phase { get; private set; }          // 0 waiting, 1..3, 4 defeated
         public bool Defeated => Phase >= 4;
         public System.Action OnDefeated;
 
         public static bool BeatenKind(Kind k) => PlayerPrefs.GetInt(Key(k), 0) == 1;
-        static string Key(Kind k) => k == Kind.Thornback ? "nabz_thornback_beaten" : k == Kind.Falcon ? "nabz_warden_beaten" : k == Kind.Leviathan ? "nabz_leviathan_beaten" : k == Kind.Abyssal ? "nabz_eternal_beaten" : "nabz_colossus_beaten";
+        static string Key(Kind k) => k == Kind.Thornback ? "nabz_thornback_beaten" : k == Kind.Falcon ? "nabz_warden_beaten" : k == Kind.Leviathan ? "nabz_leviathan_beaten" : k == Kind.Abyssal ? "nabz_eternal_beaten" : k == Kind.Forge ? "nabz_forge_beaten" : k == Kind.Prism ? "nabz_prism_beaten" : k == Kind.Eternal ? "nabz_final_beaten" : "nabz_colossus_beaten";
         public bool Beaten { get => BeatenKind(kind); set { PlayerPrefs.SetInt(Key(kind), value ? 1 : 0); PlayerPrefs.Save(); } }
 
         Rider rider; TrackPath arena; int arenaIndex;
@@ -60,7 +62,7 @@ namespace Nabz
             Vector3 a0 = b.arena.PosAt(0f); a0.y = centre.y;
             b.arenaR = Vector3.Distance(a0, centre);
             b.transform.position = centre;
-            if (kind == Kind.Thornback) b.BuildThornback(); else if (kind == Kind.Falcon) b.BuildFalcon(); else if (kind == Kind.Leviathan || kind == Kind.Abyssal) b.BuildLeviathan(); else b.BuildColossus();
+            if (kind == Kind.Thornback) b.BuildThornback(); else if (kind == Kind.Falcon) b.BuildFalcon(); else if (kind >= Kind.Leviathan) b.BuildLeviathan(); else b.BuildColossus();
             b.BuildPortal();
             b.BuildBars();
             b.ResetBoss();
@@ -72,7 +74,7 @@ namespace Nabz
             var b = new GameObject("BossPreview").AddComponent<Boss>();
             b.enabled = false; b.kind = kind;
             b.transform.position = pos;
-            if (kind == Kind.Thornback) b.BuildThornback(); else if (kind == Kind.Falcon) b.BuildFalcon(); else if (kind == Kind.Leviathan || kind == Kind.Abyssal) b.BuildLeviathan(); else b.BuildColossus();
+            if (kind == Kind.Thornback) b.BuildThornback(); else if (kind == Kind.Falcon) b.BuildFalcon(); else if (kind >= Kind.Leviathan) b.BuildLeviathan(); else b.BuildColossus();
         }
 
         // ================================================================ bodies
@@ -272,9 +274,9 @@ namespace Nabz
             {
                 var h = Gfx.MeshObj("Horn", horn, gold, head); h.transform.localPosition = new Vector3(s * 3.5f, 4f, -2f); h.transform.localRotation = Quaternion.Euler(-40f, 0f, s * -20f); h.transform.localScale = new Vector3(1f, 7f, 1f);
             }
-            AddPart(kind == Kind.Abyssal ? "LEFT ABYSS FIN" : "LEFT STORM CORE", segs[2], new Vector3(-6f, 0f, 0f), 3.5f, 1, 2.4f, new Color(0.45f, 0.85f, 1f));
-            AddPart(kind == Kind.Abyssal ? "RIGHT ABYSS FIN" : "RIGHT STORM CORE", segs[2], new Vector3(6f, 0f, 0f), 3.5f, 1, 2.4f, new Color(0.45f, 0.85f, 1f));
-            chest = AddPart(kind == Kind.Abyssal ? "CORRUPTED CORE" : "STORM HEART", body, new Vector3(0f, 12f, 2f), 4.5f, 2, 3f, new Color(1f, 0.85f, 0.4f));
+            AddPart(kind == Kind.Forge ? "SAMURAI HELM" : kind == Kind.Prism ? "LEFT MIRROR SCALE" : kind == Kind.Eternal ? "MOON RUNE" : kind == Kind.Abyssal ? "LEFT ABYSS FIN" : "LEFT STORM CORE", segs[2], new Vector3(-6f, 0f, 0f), 3.5f, 1, 2.4f, new Color(0.45f, 0.85f, 1f));
+            AddPart(kind == Kind.Forge ? "BRONZE SHIELD" : kind == Kind.Prism ? "RIGHT MIRROR SCALE" : kind == Kind.Eternal ? "GARDEN RUNE" : kind == Kind.Abyssal ? "RIGHT ABYSS FIN" : "RIGHT STORM CORE", segs[2], new Vector3(6f, 0f, 0f), 3.5f, 1, 2.4f, new Color(0.45f, 0.85f, 1f));
+            chest = AddPart(kind == Kind.Forge ? "PHARAOH MASK" : kind == Kind.Prism ? "SHATTERED HEART" : kind == Kind.Eternal ? "ETERNAL CORE" : kind == Kind.Abyssal ? "CORRUPTED CORE" : "STORM HEART", body, new Vector3(0f, 12f, 2f), 4.5f, 2, 3f, new Color(1f, 0.85f, 0.4f));
             headCore = AddPart("CROWN EYE", head, new Vector3(0f, 5f, 3f), 3.5f, 3, 1.8f, new Color(1f, 0.45f, 0.8f));
             armourSize = new Vector3(8f, 7f, 1f);
             chestArmour = Gfx.Prim(PrimitiveType.Cube, gold, body, new Vector3(0f, 12f, 3f), armourSize).transform;
@@ -283,7 +285,22 @@ namespace Nabz
             armR = new GameObject("FinR").transform; armR.SetParent(body, false); armR.localPosition = new Vector3(8f, 15f, -4f);
             Gfx.Prim(PrimitiveType.Cube, plate, armR, new Vector3(6f, 0f, 0f), new Vector3(12f, 0.6f, 6f));
             Targeting.AddOccluder(head, 5f);
-            UseModel(kind == Kind.Abyssal ? "eternal_leviathan" : "leviathan", kind == Kind.Abyssal ? 72f : 64f, new Vector3(0f, 4f, -10f), 0f, false);
+            UseModel(kind >= Kind.Abyssal ? "eternal_leviathan" : "leviathan", kind == Kind.Eternal ? 96f : kind >= Kind.Abyssal ? 72f : 64f, new Vector3(0f, 4f, -10f), 0f, false);
+            TintSerpent();
+        }
+
+        /// Each serpent form wears its realm: molten for the Forge, prism-bright for the Fractured Dimension,
+        /// moonlit gold for the Eternal One.
+        void TintSerpent()
+        {
+            Color glow = kind == Kind.Forge ? new Color(0.9f, 0.35f, 0.05f) : kind == Kind.Prism ? new Color(0.6f, 0.3f, 0.7f) : kind == Kind.Eternal ? new Color(0.6f, 0.5f, 0.25f) : Color.black;
+            if (glow == Color.black) return;
+            foreach (var r in body.GetComponentsInChildren<Renderer>())
+            {
+                if (!r.name.Contains("Mesh")) continue;
+                var m = r.material; m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", glow);
+                if (m.HasProperty("_EmissionMap") && m.GetTexture("_BaseMap") != null) m.SetTexture("_EmissionMap", m.GetTexture("_BaseMap"));
+            }
         }
 
         /// Swap the shape-built body for the sculpted model when it is in the build (weak points and armour stay).
@@ -295,7 +312,7 @@ namespace Nabz
             foreach (var p in parts) keep.Add(p.T);
             if (chestArmour) keep.Add(chestArmour);
             Models.HideShapes(body, keep.ToArray());
-            if (kind == Kind.Leviathan || kind == Kind.Abyssal) mdl.AddComponent<Sway>();
+            if (IsSerpent) mdl.AddComponent<Sway>();
         }
 
         Transform Limb(Transform parent, Vector3 at, Color col, Material m = null)
@@ -351,7 +368,7 @@ namespace Nabz
             Gfx.Prim(PrimitiveType.Quad, Gfx.Fade(new Color(0.55f, 0.35f, 1f, 0.55f)), portal, Vector3.zero, new Vector3(10f, 10f, 1f)).AddComponent<Twirl>().speed = 40f;
             Gfx.MeshObj("Swirl", Gfx.Torus(3.4f, 0.25f, 40, 6), Gfx.Glow(Gfx.Teal), portal).AddComponent<Twirl>().speed = -120f;
             // carved stone dais, gold diamond keystones and two braziers with violet flame
-            var stone = Gfx.Textured(kind == Kind.Abyssal ? "Tex/coralstone" : kind == Kind.Leviathan ? "Tex/marble" : kind == Kind.Falcon ? "Tex/frostrock" : kind == Kind.Colossus ? "Tex/temple" : "Tex/mossrock", new Color(1f, 0.95f, 0.85f), 1f);
+            var stone = Gfx.Textured(kind == Kind.Forge ? "Tex/obsidian" : kind == Kind.Prism ? "Tex/ice" : kind == Kind.Eternal ? "Tex/moonrock" : kind == Kind.Abyssal ? "Tex/coralstone" : kind == Kind.Leviathan ? "Tex/marble" : kind == Kind.Falcon ? "Tex/frostrock" : kind == Kind.Colossus ? "Tex/temple" : "Tex/mossrock", new Color(1f, 0.95f, 0.85f), 1f);
             var gold = Gfx.Solid(Gfx.Gold, 0.9f, 1f, Gfx.Gold * 0.3f);
             for (int k = 0; k < 3; k++)
             {
@@ -468,7 +485,7 @@ namespace Nabz
             Sfx.Play(Sfx.Clip("sfx_roar"), 1f, n == 3 ? 0.8f : 1f);
             NabzInput.Rumble(0.9f, 0.6f);
             shake = 1f;
-            if (Music.I) Music.I.Play(kind == Kind.Thornback ? "music_boss_w1" : kind == Kind.Falcon ? "music_boss_w3" : kind == Kind.Leviathan ? "music_boss_w4" : kind == Kind.Abyssal ? "music_boss_w5" : "music_boss_w2");
+            if (Music.I) Music.I.Play(kind == Kind.Thornback ? "music_boss_w1" : kind == Kind.Falcon ? "music_boss_w3" : kind == Kind.Leviathan ? "music_boss_w4" : kind == Kind.Abyssal ? "music_boss_w5" : kind == Kind.Forge ? "music_boss_w6" : kind == Kind.Prism ? "music_boss_w7" : kind == Kind.Eternal ? "music_boss_w8" : "music_boss_w2");
             if (n == 2 && Creatures.I != null)
             {
                 Creatures.I.Spawn(Creatures.Kind.Raptor, arenaIndex, Mathf.Repeat(rider.S + 10f, arena.Length - 12f), 1);
@@ -514,6 +531,9 @@ namespace Nabz
             if (kind == Kind.Colossus) Progression.SandBurst = true;
             if (Pods.I != null) { float s = Mathf.Min(rider.S + 60f, arena.Length - 5f); Pods.I.OnTrack(arena, s, 0f, 2.6f, Pods.Kind.Ancient); }
             Hud.Toast(kind == Kind.Thornback ? "THORNBACK FALLS!\nGrab the relic, then ride through the portal!"
+                    : kind == Kind.Forge ? "THE FORGE LEVIATHAN IS PURIFIED!\nThe broken ages heal.  The Forge Core is yours.  Ride through the portal!"
+                    : kind == Kind.Prism ? "THE PRISM LEVIATHAN IS PURIFIED!\nThe dream stops shattering.  The Prism Core is yours.  Ride through the portal!"
+                    : kind == Kind.Eternal ? "THE ETERNAL ONE IS PURIFIED!\nIt is a guardian once more.  THE ETERNAL MATRIX IS RESTORED!"
                     : kind == Kind.Abyssal ? "THE ETERNAL LEVIATHAN IS PURIFIED!\nIts first core shines again.  The Abyssal Core is yours.  Ride through the portal!"
                     : kind == Kind.Leviathan ? "THE TEMPEST LEVIATHAN FALLS FROM THE SKY!\nThe STORM HEART is yours.  Ride through the portal!"
                     : kind == Kind.Falcon ? "THE AURORA WARDEN SHATTERS!\nThe STAR HEART is yours.  You conquered all three worlds!"
@@ -533,7 +553,7 @@ namespace Nabz
             bob += dt;
             if (Defeated)
             {
-                if (kind == Kind.Abyssal && fall < 6f)
+                if (kind >= Kind.Abyssal && fall < 6f)
                 {   // purified, not destroyed: it glows gold-white and rises away, a guardian once more
                     if (fall == 0f) { var aura = Gfx.Prim(PrimitiveType.Sphere, Gfx.Additive(new Color(1f, 0.92f, 0.65f, 0.35f)), body, new Vector3(0f, 30f, 0f), Vector3.one * 70f); aura.name = "PurifiedAura"; }
                     fall += dt; body.localPosition += Vector3.up * fall * 4f * dt; body.Rotate(0f, 25f * dt, 0f);
@@ -553,7 +573,7 @@ namespace Nabz
             Vector3 toR = rider.transform.position - centre; toR.y = 0f;
             float reach = arenaR * (Phase == 1 ? 0.3f : Phase == 2 ? 0.45f : 0.55f);
             Vector3 goal = centre + (toR.sqrMagnitude > 1f ? toR.normalized : Vector3.forward) * reach;
-            if ((kind == Kind.Leviathan || kind == Kind.Abyssal) && Phase > 0 && Phase < 4)
+            if (IsSerpent && Phase > 0 && Phase < 4)
             {   // storm bolts crackle off the Leviathan through the whole chase
                 if (stormArc == null) stormArc = WingsuitCanyon.NewArc("LeviathanBolt", 1.1f);
                 stormT -= dt;
@@ -561,7 +581,7 @@ namespace Nabz
                 stormOn -= dt; stormArc.enabled = stormOn > 0f;
             }
             else if (stormArc) stormArc.enabled = false;
-            if ((kind == Kind.Leviathan || kind == Kind.Abyssal) && Phase > 0 && Phase < 4 && act != Act.Under && act != Act.Sinking)
+            if (IsSerpent && Phase > 0 && Phase < 4 && act != Act.Under && act != Act.Sinking)
             {   // THE CHASE: it flees ahead of you round the storm circuit, turning to fire back
                 float lead = Phase == 1 ? 60f : Phase == 2 ? 50f : 42f;
                 arena.Eval(Mathf.Repeat(rider.S + lead, arena.Length), out var cp, out var cfw, out _);
@@ -580,7 +600,7 @@ namespace Nabz
             }
             shake = Mathf.Max(0f, shake - dt);
             body.localPosition = new Vector3(Mathf.Sin(t * 37f) * shake * 0.5f, sinkY + Mathf.Sin(bob * 0.9f) * 0.8f, 0f);
-            eyeMat.SetColor("_EmissionColor", (kind == Kind.Thornback ? new Color(0.2f, 1f, 0.8f) : kind == Kind.Falcon || kind == Kind.Leviathan || kind == Kind.Abyssal ? new Color(0.55f, 0.9f, 1f) : new Color(1f, 0.6f, 0.1f)) * (act == Act.Charging || act == Act.Barrage ? 6f : 2.5f));
+            eyeMat.SetColor("_EmissionColor", (kind == Kind.Thornback ? new Color(0.2f, 1f, 0.8f) : kind == Kind.Falcon || IsSerpent ? new Color(0.55f, 0.9f, 1f) : new Color(1f, 0.6f, 0.1f)) * (act == Act.Charging || act == Act.Barrage ? 6f : 2.5f));
 
             float sw = act == Act.Sweep ? Mathf.Sin(Mathf.Clamp01(actT / 2.6f) * Mathf.PI) : 0f;
             if (armL) armL.localRotation = Quaternion.Euler(-20f - sw * 70f + Mathf.Sin(bob) * 6f, 0f, -10f - sw * 50f);
@@ -597,7 +617,7 @@ namespace Nabz
                     if (Phase == 1) BeginAct(r < 0.6f ? Act.Charging : Act.Rupture);
                     else if (Phase == 2) BeginAct(r < 0.45f ? Act.Barrage : r < 0.72f ? Act.Sinking : Act.Rupture);
                     else BeginAct(r < 0.38f ? Act.Sweep : r < 0.62f ? Act.Barrage : r < 0.82f ? Act.Sinking : Act.Rupture);
-                    nextAct = (Phase == 1 ? 3.2f : Phase == 2 ? 2.4f : 1.7f) * (kind == Kind.Falcon ? 0.8f : kind == Kind.Leviathan || kind == Kind.Abyssal ? 0.75f : 1f);   // the Warden attacks faster
+                    nextAct = (Phase == 1 ? 3.2f : Phase == 2 ? 2.4f : 1.7f) * (kind == Kind.Falcon ? 0.8f : IsSerpent ? 0.75f : 1f);   // the Warden attacks faster
                 }
             }
             Vector3 muzzle = armR ? armR.TransformPoint(new Vector3(0f, -18f, 4f)) : head.position;

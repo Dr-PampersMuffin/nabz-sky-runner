@@ -41,11 +41,11 @@ namespace Nabz
         {
             var h = new GameObject("Hazards").AddComponent<Hazards>();
             h.rider = r; DesertLook = desert; I = h;
-            h.stone = Creatures.Ocean ? Gfx.Textured("Tex/coralstone", new Color(0.85f, 0.8f, 0.85f), 2f) : Creatures.Sky ? Gfx.Textured("Tex/marble", new Color(0.98f, 0.95f, 0.9f), 2f) : Creatures.Ice ? Gfx.Textured("Tex/ice", new Color(0.75f, 0.9f, 1f), 2f) : Gfx.Textured(desert ? "Tex/sandstone" : "Tex/mossrock", desert ? new Color(0.95f, 0.75f, 0.55f) : new Color(0.7f, 0.72f, 0.7f), 2f);
-            h.stone2 = Gfx.Solid(Creatures.Ocean ? new Color(0.2f, 0.45f, 0.55f) : Creatures.Sky ? Gfx.Gold : Creatures.Ice ? new Color(0.45f, 0.55f, 0.75f) : desert ? new Color(0.75f, 0.5f, 0.3f) : new Color(0.4f, 0.45f, 0.42f), 0.2f);
+            h.stone = Creatures.Fire ? Gfx.Textured("Tex/obsidian", new Color(0.7f, 0.6f, 0.6f), 2f) : Creatures.Moon ? Gfx.Textured("Tex/moonrock", Color.white, 2f) : Creatures.Dream ? Gfx.Solid(new Color(0.85f, 0.85f, 1f), 0.98f, 0.3f, new Color(0.2f, 0.15f, 0.35f)) : Creatures.Ocean ? Gfx.Textured("Tex/coralstone", new Color(0.85f, 0.8f, 0.85f), 2f) : Creatures.Sky ? Gfx.Textured("Tex/marble", new Color(0.98f, 0.95f, 0.9f), 2f) : Creatures.Ice ? Gfx.Textured("Tex/ice", new Color(0.75f, 0.9f, 1f), 2f) : Gfx.Textured(desert ? "Tex/sandstone" : "Tex/mossrock", desert ? new Color(0.95f, 0.75f, 0.55f) : new Color(0.7f, 0.72f, 0.7f), 2f);
+            h.stone2 = Gfx.Solid(Creatures.Fire ? new Color(0.25f, 0.1f, 0.05f) : Creatures.Moon ? new Color(0.5f, 0.55f, 0.75f) : Creatures.Dream ? new Color(0.6f, 0.45f, 0.85f) : Creatures.Ocean ? new Color(0.2f, 0.45f, 0.55f) : Creatures.Sky ? Gfx.Gold : Creatures.Ice ? new Color(0.45f, 0.55f, 0.75f) : desert ? new Color(0.75f, 0.5f, 0.3f) : new Color(0.4f, 0.45f, 0.42f), 0.2f);
             h.warnY = Gfx.Glow(new Color(1f, 0.82f, 0.15f));
             h.warnB = Gfx.Glow(new Color(0.3f, 0.75f, 1f));
-            h.glowHot = Gfx.Glow(Creatures.Ocean ? new Color(1f, 0.45f, 0.75f) : Creatures.Sky ? new Color(0.4f, 0.9f, 1f) : Creatures.Ice ? new Color(0.75f, 0.4f, 1f) : desert ? new Color(1f, 0.45f, 0.15f) : new Color(0.4f, 1f, 0.9f));
+            h.glowHot = Gfx.Glow(Creatures.Fire ? new Color(1f, 0.45f, 0.05f) : Creatures.Moon ? new Color(0.55f, 0.8f, 1f) : Creatures.Dream ? new Color(1f, 0.45f, 0.85f) : Creatures.Ocean ? new Color(1f, 0.45f, 0.75f) : Creatures.Sky ? new Color(0.4f, 0.9f, 1f) : Creatures.Ice ? new Color(0.75f, 0.4f, 1f) : desert ? new Color(1f, 0.45f, 0.15f) : new Color(0.4f, 1f, 0.9f));
             return h;
         }
 

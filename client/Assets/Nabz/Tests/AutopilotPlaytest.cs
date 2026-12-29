@@ -15,6 +15,9 @@ public class AutopilotPlaytest
     [UnityTest, Timeout(1500000)] public IEnumerator World3_AuroraSpires() => Ride(2, "WORLD 3  STARFALL  (Aurora Warden)");
     [UnityTest, Timeout(1500000)] public IEnumerator World4_CloudKingdom() => Ride(3, "WORLD 4  SKYBREAKER  (Tempest Leviathan)");
     [UnityTest, Timeout(1500000)] public IEnumerator World5_AbyssalKingdom() => Ride(4, "WORLD 5  DEEP BLUE  (Eternal Leviathan)");
+    [UnityTest, Timeout(1500000)] public IEnumerator World6_InfernoCore() => Ride(5, "WORLD 6  FORGE OF AGES  (Forge Leviathan)");
+    [UnityTest, Timeout(1500000)] public IEnumerator World7_FracturedDimension() => Ride(6, "WORLD 7  DREAMFALL  (Prism Leviathan)");
+    [UnityTest, Timeout(1500000)] public IEnumerator World8_NullCitadel() => Ride(7, "WORLD 8  ETERNITY  (The Eternal One)");
 
     /// The playtest checks game logic, not pixels: switch every camera off so the software GPU in CI is not the bottleneck.
     static void NoRender()

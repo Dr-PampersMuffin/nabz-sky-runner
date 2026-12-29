@@ -337,10 +337,58 @@ public static class BuildScript
                 cam5.transform.SetPositionAndRotation(Nabz.World5.ArenaCentre + new Vector3(-260f, 120f, -260f), Quaternion.LookRotation(new Vector3(260f, -100f, 260f)));
                 Save(cam5, rt, "w5_17_sunken_temple"); n++;
             }
+            n += CaptureLate(rt);
             Debug.Log($"[Capture] {n} shots, renderers {UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Length}");
             EditorApplication.Exit(0);
         }
         catch (Exception e) { Debug.LogError("[Capture] failed: " + e); EditorApplication.Exit(1); }
+    }
+
+    /// Worlds 6 to 8: a run of ride shots each, a boss shot and an overview.
+    static int CaptureLate(RenderTexture rt)
+    {
+        int n = 0;
+        for (int w = 5; w <= 7; w++)
+        {
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            Nabz.TrackMesh.Style = w;
+            Nabz.Creatures.Fire = w == 5; Nabz.Creatures.Dream = w == 6; Nabz.Creatures.Moon = w == 7;
+            var root = new GameObject("World" + (w + 1)).transform;
+            var pk = Nabz.Pickups.Create(null);
+            var dr = Nabz.Drones.Create(null);
+            Nabz.TrackPath[] tr; Vector3 arena; Nabz.Boss.Kind kind;
+            if (w == 5) { Nabz.World6.Sky(root); tr = Nabz.World6.Build(root, pk, dr, out _); arena = Nabz.World6.ArenaCentre; kind = Nabz.Boss.Kind.Forge; }
+            else if (w == 6) { Nabz.World7.Sky(root); tr = Nabz.World7.Build(root, pk, dr, out _); arena = Nabz.World7.ArenaCentre; kind = Nabz.Boss.Kind.Prism; }
+            else { Nabz.World8.Sky(root); tr = Nabz.World8.Build(root, pk, dr, out _); arena = Nabz.World8.ArenaCentre; kind = Nabz.Boss.Kind.Eternal; }
+            var cam = new GameObject("CaptureCam" + (w + 1)).AddComponent<Camera>();
+            cam.nearClipPlane = 0.05f; cam.farClipPlane = 5000f; cam.fieldOfView = 90f;
+            cam.clearFlags = CameraClearFlags.Skybox; cam.targetTexture = rt;
+            int k = 1;
+            for (int t = 0; t < tr.Length - 1; t++)
+                foreach (float f in new[] { 0.05f, 0.25f, 0.45f, 0.65f, 0.85f })
+                {
+                    if (w == 5)
+                    {
+                        Nabz.World6.Mood(k % 2 == 0 ? 1f : 0f, 1f);
+                        for (int e = 0; e < 3; e++) foreach (var go in Nabz.World6.Eras[e]) go.SetActive(e == k % 3);
+                    }
+                    var T = tr[t];
+                    T.Eval(T.Length * f, out var p, out var fw, out var u);
+                    cam.transform.SetPositionAndRotation(p + u * 1.6f, Quaternion.LookRotation(fw, u));
+                    Save(cam, rt, "w" + (w + 1) + "_" + k.ToString("00") + "_ride" + (char)('a' + t) + "_" + (int)(f * 100)); n++; k++;
+                }
+            if (w == 5) { var g0 = Nabz.World6.GlideAt(0.3f); cam.transform.SetPositionAndRotation(g0, Quaternion.LookRotation(Nabz.World6.GlideAt(0.31f) - g0)); Save(cam, rt, "w6_" + (k++).ToString("00") + "_lava_glide"); n++; }
+            if (w == 6) { var g0 = Nabz.World7.GlideAt(0.25f); cam.transform.SetPositionAndRotation(g0, Quaternion.LookRotation(Nabz.World7.GlideAt(0.26f) - g0)); Save(cam, rt, "w7_" + (k++).ToString("00") + "_sky_doors"); n++; }
+            var last = tr[tr.Length - 1];
+            last.Eval(80f, out var bp, out _, out _);
+            Nabz.Boss.Preview(bp, kind);
+            last.Eval(20f, out var lp, out _, out var lu);
+            cam.transform.SetPositionAndRotation(lp + lu * 2f, Quaternion.LookRotation(bp + Vector3.up * 16f - lp));
+            Save(cam, rt, "w" + (w + 1) + "_" + (k++).ToString("00") + "_boss"); n++;
+            cam.transform.SetPositionAndRotation(arena + new Vector3(-300f, 160f, -300f), Quaternion.LookRotation(new Vector3(300f, -120f, 300f)));
+            Save(cam, rt, "w" + (w + 1) + "_" + (k++).ToString("00") + "_overview"); n++;
+        }
+        return n;
     }
 
     static void Save(Camera cam, RenderTexture rt, string name)
