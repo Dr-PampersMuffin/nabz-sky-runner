@@ -77,10 +77,6 @@ namespace Nabz
             if (pending >= 0) { var peek = SaveSystem.Read(pending); if (peek != null) World = Mathf.Clamp(peek.world, 0, 4); }
             if (pendingData != null) World = Mathf.Clamp(pendingData.world, 0, 4);
             World = Mathf.Clamp(World, 0, 4);
-            if (World == 4 && !Boss.BeatenKind(Boss.Kind.Leviathan)) World = 3;    // World 5 opens after the Tempest Leviathan
-            if (World == 3 && !Boss.BeatenKind(Boss.Kind.Falcon)) World = 2;       // World 4 opens after the Aurora Warden
-            if (World == 2 && !Boss.BeatenKind(Boss.Kind.Colossus)) World = 1;      // World 3 opens after the Sand Colossus
-            if (World == 1 && !Boss.BeatenKind(Boss.Kind.Thornback)) World = 0;     // World 2 opens after Thornback
 
             PlayerPrefs.SetInt("nabz_last_world", World); PlayerPrefs.Save();
             TrackMesh.Style = World;      // 0 pearl, 1 sandstone-and-gold temple track, 2 glacier ice

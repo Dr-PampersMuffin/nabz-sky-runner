@@ -59,7 +59,7 @@ namespace Nabz.FrontEnd
             }, 0);
         }
 
-        static bool Open(int w) => w == 0 || (w == 1 && Nabz.Boss.BeatenKind(Nabz.Boss.Kind.Thornback)) || (w == 2 && Nabz.Boss.BeatenKind(Nabz.Boss.Kind.Colossus)) || (w == 3 && Nabz.Boss.BeatenKind(Nabz.Boss.Kind.Falcon)) || (w == 4 && Nabz.Boss.BeatenKind(Nabz.Boss.Kind.Leviathan));
+        static bool Open(int w) => w <= 4;      // every built world can be picked straight from WORLDS
 
         void WorldsPage()
         {

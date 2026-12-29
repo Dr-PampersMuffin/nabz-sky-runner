@@ -273,7 +273,7 @@ namespace Nabz
                 RenderSettings.ambientGroundColor = new Color(0.15f, 0.15f, 0.35f);
                 RenderSettings.fogColor = new Color(0.12f, 0.1f, 0.25f);
                 RenderSettings.fogStartDistance = 400f; RenderSettings.fogEndDistance = 2600f;
-                if (sun) { sun.color = new Color(0.9f, 0.88f, 1f); sun.intensity = 1.25f; sun.transform.rotation = Quaternion.Euler(30f, 200f, 0f); }
+                if (sun) { sun.color = new Color(0.9f, 0.88f, 1f); sun.intensity = 1.25f; sun.transform.rotation = Quaternion.Euler(32f, 20f, 0f); }
             }
             if (tidesRoot) tidesRoot.SetActive(realm == 0);
             if (astralRoot) astralRoot.SetActive(realm == 1 || !Application.isPlaying);

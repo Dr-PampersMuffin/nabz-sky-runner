@@ -252,9 +252,9 @@ namespace Nabz
             RenderSettings.skybox = sky;
             DynamicGI.UpdateEnvironment();
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.6f, 0.64f, 0.8f);
-            RenderSettings.ambientEquatorColor = new Color(0.72f, 0.62f, 0.55f);
-            RenderSettings.ambientGroundColor = new Color(0.5f, 0.45f, 0.5f);
+            RenderSettings.ambientSkyColor = new Color(0.75f, 0.78f, 0.92f);
+            RenderSettings.ambientEquatorColor = new Color(0.85f, 0.75f, 0.68f);
+            RenderSettings.ambientGroundColor = new Color(0.62f, 0.56f, 0.6f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = new Color(0.98f, 0.9f, 0.82f);
@@ -262,7 +262,7 @@ namespace Nabz
             var sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional; sun.intensity = 1.2f; sun.color = Sun;
             sun.shadows = LightShadows.None;
-            sun.transform.rotation = Quaternion.Euler(22f, 190f, 0f);       // low golden sun ahead of the start
+            sun.transform.rotation = Quaternion.Euler(32f, 20f, 0f);       // light travels the way you ride: what you look at is sunlit
             RenderSettings.sun = sun;
             var sea = Gfx.Prim(PrimitiveType.Plane, Gfx.Solid(new Color(0.9f, 0.86f, 0.88f), 0.2f), root, Vector3.zero, new Vector3(700f, 1f, 700f));
             sea.name = "CloudSea";
@@ -465,6 +465,7 @@ namespace Nabz
             arc = NewArc("CanyonBolt", 1.6f);
             bolt = new GameObject("CanyonLightning").AddComponent<Light>();
             bolt.type = LightType.Point; bolt.range = 260f; bolt.intensity = 0f; bolt.color = new Color(0.8f, 0.85f, 1f);
+            bolt.enabled = false;            // the visible bolt is enough; no extra real-time light on the headset
         }
 
         /// Called by the rider every flight frame: extra forward acceleration from hugging a wall.
@@ -513,7 +514,7 @@ namespace Nabz
                 arc.enabled = true;
             }
             flash = Mathf.Max(0f, flash - Time.deltaTime * 3f);
-            bolt.intensity = flash * 6f;
+            bolt.intensity = 0f;
             arc.enabled = flash > 0.55f;
         }
     }

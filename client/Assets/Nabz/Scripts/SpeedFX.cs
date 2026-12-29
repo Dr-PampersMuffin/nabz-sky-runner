@@ -62,7 +62,7 @@ namespace Nabz
         void Build()
         {
             // speed lines: long thin streaks rushing past in a tube around you
-            var lg = new GameObject("SpeedLines"); lg.transform.SetParent(rider.Head, false); lg.transform.localPosition = new Vector3(0f, 0f, 30f);
+            var lg = new GameObject("SpeedLines"); lg.transform.SetParent(rider.transform, false); lg.transform.localPosition = new Vector3(0f, 1.4f, 30f);
             lines = lg.AddComponent<ParticleSystem>();
             var m = lines.main; m.startLifetime = 0.6f; m.startSpeed = -90f; m.startSize = 0.06f; m.maxParticles = 400;
             m.startColor = new Color(1f, 0.95f, 0.85f, 0.7f); m.simulationSpace = ParticleSystemSimulationSpace.Local;
@@ -72,7 +72,7 @@ namespace Nabz
             var pr = lines.GetComponent<ParticleSystemRenderer>(); pr.renderMode = ParticleSystemRenderMode.Stretch; pr.lengthScale = 0f; pr.velocityScale = 0.12f;
             pr.sharedMaterial = Gfx.Additive(Color.white);
             // the vapour cone: a burst of white mist flaring out around you as you break the barrier
-            var cg = new GameObject("VapourCone"); cg.transform.SetParent(rider.Head, false); cg.transform.localPosition = new Vector3(0f, 0f, 2.5f);
+            var cg = new GameObject("VapourCone"); cg.transform.SetParent(rider.transform, false); cg.transform.localPosition = new Vector3(0f, 1.4f, 4f);
             cone = cg.AddComponent<ParticleSystem>();
             var cm = cone.main; cm.startLifetime = 0.7f; cm.startSpeed = new ParticleSystem.MinMaxCurve(6f, 14f); cm.startSize = new ParticleSystem.MinMaxCurve(1.2f, 3f);
             cm.startColor = new Color(1f, 1f, 1f, 0.55f); cm.maxParticles = 300; cm.simulationSpace = ParticleSystemSimulationSpace.World; cm.playOnAwake = false;
@@ -87,11 +87,7 @@ namespace Nabz
             barFill = Gfx.Prim(PrimitiveType.Cube, Gfx.Glow(new Color(0.4f, 0.9f, 1f)), bar, new Vector3(-0.17f, 0f, -0.006f), new Vector3(0.001f, 0.025f, 0.004f)).transform;
             barLabel = Stage.Text(bar, new Vector3(0f, 0.04f, 0f), 0.0035f, new Color(1f, 0.9f, 0.6f));
             barLabel.text = "MACH";
-            // comfort vignette (Breeze and Rush comfort only)
-            var vq = GameObject.CreatePrimitive(PrimitiveType.Quad); Destroy(vq.GetComponent<Collider>());
-            vq.name = "SpeedVignette"; vq.transform.SetParent(rider.Head, false); vq.transform.localPosition = new Vector3(0f, 0f, 0.3f); vq.transform.localScale = Vector3.one * 0.9f;
-            vigMat = Gfx.Fade(new Color(0f, 0f, 0f, 0f)); vigMat.SetTexture("_BaseMap", VigTex());
-            vignette = vq.GetComponent<Renderer>(); vignette.sharedMaterial = vigMat;
+            // (no head-locked vignette: nothing is ever drawn in front of your eyes)
         }
 
         static Texture2D VigTex()
@@ -145,7 +141,7 @@ namespace Nabz
             var em = lines.emission; em.rateOverTime = Mathf.Clamp((v - 28f) * 9f, 0f, 380f) * (1f - 0.35f * FpsMeter.Level);
             var lm = lines.main; lm.startSpeed = -Mathf.Max(60f, v * 2.2f);
             float vig = rider.ComfortLevel == Comfort.Storm ? 0f : Mathf.InverseLerp(58f, 85f, v) * 0.6f;
-            vigMat.SetColor("_BaseColor", new Color(0f, 0f, 0f, Mathf.MoveTowards(vigMat.GetColor("_BaseColor").a, vig, dt * 1.5f)));
+            if (vigMat != null) vigMat.SetColor("_BaseColor", new Color(0f, 0f, 0f, Mathf.MoveTowards(vigMat.GetColor("_BaseColor").a, vig, dt * 1.5f)));
             barFill.localScale = new Vector3(Mathf.Max(0.001f, 0.34f * Gauge), 0.025f, 0.004f);
             barFill.localPosition = new Vector3(-0.17f + 0.17f * Gauge, 0f, -0.006f);
             barLabel.text = $"MACH {Mathf.Lerp(0.3f, 1f, Gauge):0.00}   {Mathf.RoundToInt(v * 3.6f)} km/h";
