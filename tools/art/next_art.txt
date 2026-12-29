@@ -1,1 +1,1 @@
-58_w5_sky_deep 59_w5_sky_astral 60_tex_seasand 61_tex_coralstone 62_card_kelp 63_card_coral
+64_w6_sky_forge 65_w7_sky_dream 66_w8_sky_moon 67_tex_obsidian 68_tex_moonrock 69_card_sakura 70_card_glowtree

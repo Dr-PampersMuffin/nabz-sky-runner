@@ -98,6 +98,18 @@ A = {
     "coral_palace": ("w5/52_w5_drowned_city.jpg",
                      "One drowned palace from this image: a tall underwater palace of pale stone with gold domes and slender"
                      " spires, covered in glowing pink, teal and orange coral and sea plants, on a rocky reef base. Three-quarter view."),
+    # ---- Worlds 6 to 8 (references are the user's images)
+    "era_colossus": ("w5_ref/dream7_fire_dragon.png",
+                     "An original giant ancient guardian statue for a fire world where three ages have melted together: a"
+                     " colossal bronze Greek warrior body wearing a Japanese samurai helmet and shoulder armour, holding a"
+                     " golden Egyptian pharaoh staff, cracks glowing with molten orange light, frost on one shoulder,"
+                     " standing upright facing forward."),
+    "dream_castle": ("w5_ref/dream3_cosmic_castle.png",
+                     "One fantasy castle from this image: white and gold castle with tall slender spires, domes and arched"
+                     " windows glowing warmly, standing on a small rocky floating island base. Three-quarter view."),
+    "moon_citadel": ("w5_ref/dream8_moon_citadel.png",
+                     "The moon citadel from this image: a tall silver-blue gothic citadel of many sharp spires and a great"
+                     " glowing arched gate, standing on a circular base ringed by glowing rune roads. Three-quarter view."),
 }
 
 
