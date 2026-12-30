@@ -1,0 +1,207 @@
+name: GREYMERE build
+
+# GREYMERE: builds the Unity project in greymere/ for Meta Quest 3 (APK), renders screenshots and plays
+# Chapter 1 start to finish with the autopilot. Push a run/grey-* branch, or run it from the Actions tab.
+# Uses the same Unity licence and Embur signing key secrets as the Nabz build.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["run/grey-*"]
+
+concurrency:
+  group: greymere-quest
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk /opt/ghc /usr/local/share/boost "$AGENT_TOOLSDIRECTORY" || true
+
+      - name: Check scripts parse
+        run: |
+          pip install -q tree-sitter tree-sitter-c-sharp
+          python3 tools/greymere/check_scripts.py
+
+      - name: Check secrets (names only)
+        env:
+          A: ${{ secrets.UNITY_LICENSE }}
+          B: ${{ secrets.UNITY_EMAIL }}
+          C: ${{ secrets.UNITY_PASSWORD }}
+          D: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          E: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          F: ${{ secrets.META_APP_ID }}
+          G: ${{ secrets.META_APP_SECRET }}
+        run: |
+          n=(UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASS META_APP_ID META_APP_SECRET)
+          v=("$A" "$B" "$C" "$D" "$E" "$F" "$G")
+          for i in "${!n[@]}"; do [ -n "${v[$i]}" ] && echo "${n[$i]}: set" || echo "${n[$i]}: MISSING"; done
+          [ -n "$A" ] || { echo "::error::Unity licence secrets are missing"; exit 1; }
+
+      - name: Signing key
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KS" ]; then printf %s "$KS" | base64 -d > greymere/nabz.keystore; echo "key ready"; fi
+
+      - uses: actions/cache@v4
+        with:
+          path: greymere/Library
+          key: Library-greymere-${{ hashFiles('greymere/Packages/manifest.json') }}-${{ github.run_number }}
+          restore-keys: Library-greymere-${{ hashFiles('greymere/Packages/manifest.json') }}-
+
+      # Pass 1: switch the input backend (OpenXR needs the Input System for head tracking and controllers).
+      # It only takes effect on the next Unity launch, so it runs as its own launch.
+      - name: Prepare project settings
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: greymere
+          targetPlatform: Android
+          buildMethod: BuildScript.Prepare
+          allowDirtyBuild: true
+
+      - name: Check the input backend is on
+        run: |
+          sudo grep -n "activeInputHandler" greymere/ProjectSettings/ProjectSettings.asset
+          sudo grep -q "activeInputHandler: 2" greymere/ProjectSettings/ProjectSettings.asset || { echo "::error::Input System backend is not on: the headset would not track"; exit 1; }
+
+      # Pass 2: the Quest build.
+      - name: Build with Unity
+        id: build1
+        continue-on-error: true
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          NABZ_KEYSTORE_PATH: /github/workspace/greymere/nabz.keystore
+        with:
+          projectPath: greymere
+          targetPlatform: Android
+          buildName: greymere
+          buildMethod: BuildScript.BuildQuest
+          customParameters: -versionCode ${{ github.run_number }} -appVersion 0.1.${{ github.run_number }} -keystorePath /github/workspace/greymere/nabz.keystore -keystorePass ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          allowDirtyBuild: true
+
+
+      # Retry once: the Android packager downloads libraries and public servers sometimes rate-limit (HTTP 429).
+      - name: Wait before retry
+        if: steps.build1.outcome == 'failure'
+        run: sleep 90
+
+      - name: Build with Unity (retry)
+        if: steps.build1.outcome == 'failure'
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          NABZ_KEYSTORE_PATH: /github/workspace/greymere/nabz.keystore
+        with:
+          projectPath: greymere
+          targetPlatform: Android
+          buildName: greymere
+          buildMethod: BuildScript.BuildQuest
+          customParameters: -versionCode ${{ github.run_number }} -appVersion 0.1.${{ github.run_number }} -keystorePath /github/workspace/greymere/nabz.keystore -keystorePass ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          allowDirtyBuild: true
+
+      - name: Report a failed build
+        if: steps.build1.outcome == 'failure'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          n=${{ github.run_number }}
+          sudo cat greymere/ci-build.txt ci-build.txt 2>/dev/null | head -200
+          mkdir -p out && (sudo cat greymere/ci-build.txt ci-build.txt 2>/dev/null; echo end) > out/build-$n.txt
+          git init -q rb && cd rb
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/$REPO.git"
+          git fetch -q origin ci-reports && git checkout -q -b ci-reports FETCH_HEAD
+          mkdir -p greymere/builds && cp ../out/build-$n.txt greymere/builds/
+          git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "build report $n"
+          for i in 1 2 3; do git push -q origin ci-reports && break; git pull -q --rebase origin ci-reports; done
+
+      - name: Find APK
+        id: apk
+        run: |
+          apk=$(sudo find build -name '*.apk' | head -1); echo "apk=$apk" >> "$GITHUB_OUTPUT"; ls -la "$apk"
+
+      - name: Verify the APK is a real VR app
+        run: |
+          apk="${{ steps.apk.outputs.apk }}"
+          aapt=$(ls -d /usr/local/lib/android/sdk/build-tools/*/aapt 2>/dev/null | tail -1)
+          sudo unzip -l "$apk" | grep -E "libopenxr_loader|libUnityOpenXR" | tee vr-check.txt
+          [ -n "$aapt" ] && "$aapt" dump xmltree "$apk" AndroidManifest.xml | grep -iE "intent.category|com.oculus|vr" | tee -a vr-check.txt
+          grep -q libopenxr_loader vr-check.txt || { echo "::error::No OpenXR loader in the APK: it would open as a flat window"; exit 1; }
+          grep -q "com.oculus.intent.category.VR" vr-check.txt || echo "::warning::VR launch category not found in manifest"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: greymere-apk-${{ github.run_number }}
+          path: ${{ steps.apk.outputs.apk }}
+          retention-days: 14
+
+      # Pass 3 (after the APK is safe): render the world from the player's eyes at points along the ride (cloud visual test).
+      - name: Visual test (screenshots of Greymere)
+        if: always()
+        timeout-minutes: 25
+        continue-on-error: true
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: greymere
+          targetPlatform: Android
+          buildMethod: BuildScript.Capture
+          allowDirtyBuild: true
+
+      - name: Autopilot playtest (plays Chapter 1 start to finish)
+        if: always()
+        timeout-minutes: 50
+        continue-on-error: true
+        uses: game-ci/unity-test-runner@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: greymere
+          testMode: playmode
+          artifactsPath: playtest
+          customParameters: -buildTarget Android -nographics
+
+      - name: Save screenshots to ci-reports
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          n=${{ github.run_number }}
+          ls -la ci-shots 2>/dev/null || { echo "::error::no screenshots rendered"; exit 1; }
+          mkdir -p out/shots/build-$n && sudo cp ci-shots/*.png out/shots/build-$n/ && sudo chown -R $USER out
+          mkdir -p out/playtest/build-$n
+          sudo cp greymere/ci-playtest/*.txt out/playtest/build-$n/ 2>/dev/null || true
+          sudo cp playtest/*.xml playtest/*.log out/playtest/build-$n/ 2>/dev/null || true
+          sudo chown -R $USER out
+          git init -q r && cd r
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/$REPO.git"
+          git fetch -q origin ci-reports && git checkout -q -b ci-reports FETCH_HEAD
+          mkdir -p greymere/shots && cp -r ../out/shots/build-$n greymere/shots/
+          mkdir -p greymere/playtest && cp -r ../out/playtest/build-$n greymere/playtest/ 2>/dev/null || true
+          git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screenshots build $n"
+          for i in 1 2 3; do git push -q origin ci-reports && break; git pull -q --rebase origin ci-reports; done
+

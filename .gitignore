@@ -29,3 +29,13 @@ build/
 *.keystore
 ci-shots/
 __pycache__/
+
+# GREYMERE Unity project
+greymere/Library/
+greymere/Temp/
+greymere/Logs/
+greymere/UserSettings/
+greymere/obj/
+greymere/build/
+greymere/*.keystore
+greymere/ci-playtest/
