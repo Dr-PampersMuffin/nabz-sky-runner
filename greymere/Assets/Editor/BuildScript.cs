@@ -186,7 +186,6 @@ public static class BuildScript
             asset.supportsCameraDepthTexture = false;
             asset.supportsCameraOpaqueTexture = false;
             asset.maxAdditionalLightsCount = 4;               // the flashlight, the car, a safe-room lamp, the alarm
-            asset.additionalLightsRenderingMode = LightRenderingMode.PerPixel;
             AssetDatabase.CreateAsset(asset, assetPath);
         }
         GraphicsSettings.defaultRenderPipeline = asset;
