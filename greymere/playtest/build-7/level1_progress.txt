@@ -1,0 +1,43 @@
+t 251  beat 14 outside  waypoint 41  pos (-2.0, 0.0, 30.0)
+15s  waypoint 0 Walk at (2, 0, -11)  beat bridge
+28s  waypoint 1 Walk at (0, 0, 29)  beat mill row
+36s  waypoint 2 Walk at (0, 0, 54)  beat mill row
+39s  waypoint 3 Walk at (8, 0, 60)  beat mill row
+41s  waypoint 4 Walk at (13, 0, 61)  beat diner
+44s  waypoint 5 Use at (18, 0, 59)  beat diner
+45s  waypoint 6 Walk at (15, 0, 61)  beat diner
+47s  waypoint 7 Walk at (9, 0, 61)  beat the drowned
+52s  waypoint 8 Walk at (0, 0, 74)  beat the drowned
+86s  waypoint 9 Walk at (0, 0, 181)  beat gate
+89s  waypoint 10 Climb at (0, 0, 188)  beat grounds
+90s  waypoint 11 Walk at (0, 0, 191)  beat grounds
+100s  waypoint 12 Walk at (27, 0, 196)  beat grounds
+103s  waypoint 13 Walk at (25, 0, 204)  beat grounds
+105s  waypoint 14 Climb at (24, 4, 204)  beat grounds
+106s  waypoint 15 Walk at (22, 4, 205)  beat stair room
+107s  waypoint 16 Walk at (21, 4, 206)  beat stair room
+111s  waypoint 17 Walk at (20, 0, 219)  beat corridor
+112s  waypoint 18 Walk at (20, 0, 223)  beat corridor
+122s  waypoint 19 Walk at (-11, 0, 224)  beat corridor
+124s  waypoint 20 Walk at (-12, 0, 221)  beat corridor
+129s  waypoint 21 Use at (-14, 0, 207)  beat corridor
+133s  waypoint 22 Walk at (-12, 0, 219)  beat ward 4 key
+134s  waypoint 23 Walk at (-12, 0, 223)  beat ward 4 key
+142s  waypoint 24 Use at (9, 0, 225)  beat ward 4 key
+144s  waypoint 25 Walk at (10, 0, 229)  beat ward 4 key
+152s  waypoint 26 WaitShift at (10, 0, 230)  beat the below
+154s  waypoint 27 Walk at (10, 0, 225)  beat the below
+157s  waypoint 28 Walk at (18, 0, 225)  beat the below
+159s  waypoint 29 Walk at (19, 0, 230)  beat night nurse
+162s  waypoint 30 Boss at (19, 0, 233)  beat night nurse
+163s  waypoint 31 Use at (19, 0, 233)  beat the ferryman
+165s  waypoint 32 Walk at (19, 0, 225)  beat the ferryman
+175s  waypoint 33 Walk at (-11, 0, 224)  beat the ferryman
+176s  waypoint 34 Walk at (-12, 0, 221)  beat the ferryman
+193s  STUCK before waypoint 35 at (-14.0, 0.0, 206.8), moved on
+193s  waypoint 35 Walk at (-14, 0, 203)  beat the ferryman
+194s  waypoint 36 Walk at (-14, 0, 200)  beat the ferryman
+196s  waypoint 37 Walk at (-14, 0, 193)  beat outside
+200s  waypoint 38 Walk at (-3, 0, 190)  beat outside
+202s  waypoint 39 Walk at (-1, 0, 183)  beat outside
+229s  waypoint 40 Walk at (-2, 0, 101)  beat outside

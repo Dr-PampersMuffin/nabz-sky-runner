@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="2" result="Passed" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-31 19:50:43Z" end-time="2026-12-31 19:54:33Z" duration="229.8647959">
+  <test-suite type="TestSuite" id="1008" name="GREYMERE" fullname="GREYMERE" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-31 19:50:43Z" end-time="2026-12-31 19:54:33Z" duration="229.864796" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1004" name="Greymere.PlayTests.dll" fullname="/github/workspace/greymere/Library/ScriptAssemblies/Greymere.PlayTests.dll" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-31 19:50:43Z" end-time="2026-12-31 19:54:33Z" duration="229.852308" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="137" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestFixture" id="1001" name="ChapterOnePlaytest" fullname="ChapterOnePlaytest" classname="ChapterOnePlaytest" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-31 19:50:43Z" end-time="2026-12-31 19:54:33Z" duration="229.844825" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1002" name="Level1_LowTide" fullname="ChapterOnePlaytest.Level1_LowTide" methodname="Level1_LowTide" classname="ChapterOnePlaytest" runstate="Runnable" seed="1805811347" result="Passed" start-time="2026-12-31 19:50:43Z" end-time="2026-12-31 19:52:56Z" duration="132.102176" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="Timeout" value="1500000" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[
+IgnoreFailingMessages:true
+[GREYMERE] started
+[Story] beat 1 bridge
+[Story] beat 2 mill row
+[Story] beat 3 diner
+[Story] beat 4 the drowned
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+[Story] beat 5 gate
+[Story] beat 6 grounds
+[Story] beat 7 stair room
+[Story] beat 8 corridor
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+[Story] beat 9 ward 4 key
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+[Story] beat 10 the shift
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+[Story] beat 11 the below
+[Story] beat 12 night nurse
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+[Story] beat 13 the ferryman
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+[Story] beat 14 outside
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+[Story] beat 15 end
+=== GREYMERE  LEVEL 1  LOW TIDE ===
+game time 264s  frames 9479
+finished True  beat 15 end  waypoint 43
+pipe True  ward key True  boss not met  below True
+stuck-and-moved 1  creatures alive 5
+errors/exceptions 0
+
+--- route ---
+15s  waypoint 0 Walk at (2, 0, -11)  beat bridge
+28s  waypoint 1 Walk at (0, 0, 29)  beat mill row
+36s  waypoint 2 Walk at (0, 0, 54)  beat mill row
+39s  waypoint 3 Walk at (8, 0, 60)  beat mill row
+41s  waypoint 4 Walk at (13, 0, 61)  beat diner
+44s  waypoint 5 Use at (18, 0, 59)  beat diner
+45s  waypoint 6 Walk at (15, 0, 61)  beat diner
+47s  waypoint 7 Walk at (9, 0, 61)  beat the drowned
+52s  waypoint 8 Walk at (0, 0, 74)  beat the drowned
+86s  waypoint 9 Walk at (0, 0, 181)  beat gate
+89s  waypoint 10 Climb at (0, 0, 188)  beat grounds
+90s  waypoint 11 Walk at (0, 0, 191)  beat grounds
+100s  waypoint 12 Walk at (27, 0, 196)  beat grounds
+103s  waypoint 13 Walk at (25, 0, 204)  beat grounds
+105s  waypoint 14 Climb at (24, 4, 204)  beat grounds
+106s  waypoint 15 Walk at (22, 4, 205)  beat stair room
+107s  waypoint 16 Walk at (21, 4, 206)  beat stair room
+111s  waypoint 17 Walk at (20, 0, 219)  beat corridor
+112s  waypoint 18 Walk at (20, 0, 223)  beat corridor
+122s  waypoint 19 Walk at (-11, 0, 224)  beat corridor
+124s  waypoint 20 Walk at (-12, 0, 221)  beat corridor
+129s  waypoint 21 Use at (-14, 0, 207)  beat corridor
+133s  waypoint 22 Walk at (-12, 0, 219)  beat ward 4 key
+134s  waypoint 23 Walk at (-12, 0, 223)  beat ward 4 key
+142s  waypoint 24 Use at (9, 0, 225)  beat ward 4 key
+144s  waypoint 25 Walk at (10, 0, 229)  beat ward 4 key
+152s  waypoint 26 WaitShift at (10, 0, 230)  beat the below
+154s  waypoint 27 Walk at (10, 0, 225)  beat the below
+157s  waypoint 28 Walk at (18, 0, 225)  beat the below
+159s  waypoint 29 Walk at (19, 0, 230)  beat night nurse
+162s  waypoint 30 Boss at (19, 0, 233)  beat night nurse
+163s  waypoint 31 Use at (19, 0, 233)  beat the ferryman
+165s  waypoint 32 Walk at (19, 0, 225)  beat the ferryman
+175s  waypoint 33 Walk at (-11, 0, 224)  beat the ferryman
+176s  waypoint 34 Walk at (-12, 0, 221)  beat the ferryman
+193s  STUCK before waypoint 35 at (-14.0, 0.0, 206.8), moved on
+193s  waypoint 35 Walk at (-14, 0, 203)  beat the ferryman
+194s  waypoint 36 Walk at (-14, 0, 200)  beat the ferryman
+196s  waypoint 37 Walk at (-14, 0, 193)  beat outside
+200s  waypoint 38 Walk at (-3, 0, 190)  beat outside
+202s  waypoint 39 Walk at (-1, 0, 183)  beat outside
+229s  waypoint 40 Walk at (-2, 0, 101)  beat outside
+257s  waypoint 41 Walk at (-2, 0, 11)  beat outside
+264s  waypoint 42 Gate at (-4, 0, -7)  beat end
+
+
+]]></output>
+        </test-case>
+        <test-case id="1003" name="Level2_TheUndertow" fullname="ChapterOnePlaytest.Level2_TheUndertow" methodname="Level2_TheUndertow" classname="ChapterOnePlaytest" runstate="Runnable" seed="957325309" result="Passed" start-time="2026-12-31 19:52:56Z" end-time="2026-12-31 19:54:33Z" duration="97.722851" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="Timeout" value="1500000" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[
+IgnoreFailingMessages:true
+[GREYMERE] started
+[Story] beat 20 sewer
+[Story] beat 24 floodgate
+[Story] beat 25 the gut worm
+[Story] beat 26 surface
+=== GREYMERE  LEVEL 2  THE UNDERTOW ===
+game time 195s  frames 7001
+finished True  beat 26 surface  waypoint 28
+valves turned 3/3  objective RUN.  The ladder at the far end
+stuck-and-moved 4  creatures alive 61
+errors/exceptions 0
+
+--- route ---
+286s  STUCK before waypoint 0 at (-1.1, -0.7, 5.0), moved on
+286s  waypoint 0 Walk at (-2, 0, 5)  beat sewer
+294s  waypoint 1 Walk at (-2, 0, 29)  beat sewer
+300s  waypoint 2 Walk at (-19, 0, 30)  beat sewer
+307s  waypoint 3 Walk at (-43, 1, 30)  beat sewer
+315s  waypoint 4 Valve at (-50, 0, 30)  beat sewer
+327s  STUCK before waypoint 5 at (-50.1, 0.0, 29.9), moved on
+327s  waypoint 5 Walk at (-20, 0, 30)  beat sewer
+332s  waypoint 6 Walk at (-3, 0, 30)  beat sewer
+337s  waypoint 7 Walk at (-2, 0, 44)  beat sewer
+338s  waypoint 8 Walk at (1, 0, 45)  beat sewer
+343s  waypoint 9 Walk at (2, 0, 59)  beat sewer
+348s  waypoint 10 Walk at (19, 0, 60)  beat sewer
+356s  waypoint 11 Walk at (43, 0, 60)  beat sewer
+363s  waypoint 12 Valve at (50, 0, 60)  beat sewer
+375s  STUCK before waypoint 13 at (50.1, 0.0, 60.2), moved on
+375s  waypoint 13 Walk at (20, 0, 60)  beat sewer
+381s  waypoint 14 Walk at (3, 0, 60)  beat sewer
+385s  waypoint 15 Walk at (2, 0, 74)  beat sewer
+387s  waypoint 16 Walk at (-1, 0, 75)  beat sewer
+391s  waypoint 17 Walk at (-2, 0, 89)  beat sewer
+397s  waypoint 18 Walk at (-19, 0, 90)  beat sewer
+405s  waypoint 19 Walk at (-43, 0, 90)  beat sewer
+412s  waypoint 20 Valve at (-50, 0, 90)  beat sewer
+424s  STUCK before waypoint 21 at (-50.1, 0.0, 89.9), moved on
+424s  waypoint 21 Walk at (-20, 0, 90)  beat floodgate
+429s  waypoint 22 Walk at (-3, 0, 90)  beat floodgate
+437s  waypoint 23 Gate at (-2, 0, 115)  beat floodgate
+439s  waypoint 24 Walk at (0, 0, 120)  beat floodgate
+442s  waypoint 25 Walk at (-5, 0, 125)  beat the gut worm
+453s  waypoint 26 Walk at (-6, 0, 159)  beat the gut worm
+456s  waypoint 27 Walk at (-1, 0, 167)  beat the gut worm
+
+
+Saving results to: /root/.config/unity3d/Embur/GREYMERE/TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

@@ -1,0 +1,31 @@
+t 184  beat 25 the gut worm  waypoint 26  pos (-5.8, 0.0, 145.7)
+286s  STUCK before waypoint 0 at (-1.1, -0.7, 5.0), moved on
+286s  waypoint 0 Walk at (-2, 0, 5)  beat sewer
+294s  waypoint 1 Walk at (-2, 0, 29)  beat sewer
+300s  waypoint 2 Walk at (-19, 0, 30)  beat sewer
+307s  waypoint 3 Walk at (-43, 1, 30)  beat sewer
+315s  waypoint 4 Valve at (-50, 0, 30)  beat sewer
+327s  STUCK before waypoint 5 at (-50.1, 0.0, 29.9), moved on
+327s  waypoint 5 Walk at (-20, 0, 30)  beat sewer
+332s  waypoint 6 Walk at (-3, 0, 30)  beat sewer
+337s  waypoint 7 Walk at (-2, 0, 44)  beat sewer
+338s  waypoint 8 Walk at (1, 0, 45)  beat sewer
+343s  waypoint 9 Walk at (2, 0, 59)  beat sewer
+348s  waypoint 10 Walk at (19, 0, 60)  beat sewer
+356s  waypoint 11 Walk at (43, 0, 60)  beat sewer
+363s  waypoint 12 Valve at (50, 0, 60)  beat sewer
+375s  STUCK before waypoint 13 at (50.1, 0.0, 60.2), moved on
+375s  waypoint 13 Walk at (20, 0, 60)  beat sewer
+381s  waypoint 14 Walk at (3, 0, 60)  beat sewer
+385s  waypoint 15 Walk at (2, 0, 74)  beat sewer
+387s  waypoint 16 Walk at (-1, 0, 75)  beat sewer
+391s  waypoint 17 Walk at (-2, 0, 89)  beat sewer
+397s  waypoint 18 Walk at (-19, 0, 90)  beat sewer
+405s  waypoint 19 Walk at (-43, 0, 90)  beat sewer
+412s  waypoint 20 Valve at (-50, 0, 90)  beat sewer
+424s  STUCK before waypoint 21 at (-50.1, 0.0, 89.9), moved on
+424s  waypoint 21 Walk at (-20, 0, 90)  beat floodgate
+429s  waypoint 22 Walk at (-3, 0, 90)  beat floodgate
+437s  waypoint 23 Gate at (-2, 0, 115)  beat floodgate
+439s  waypoint 24 Walk at (0, 0, 120)  beat floodgate
+442s  waypoint 25 Walk at (-5, 0, 125)  beat the gut worm
