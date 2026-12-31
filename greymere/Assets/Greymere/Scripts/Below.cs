@@ -13,19 +13,37 @@ namespace Greymere
         public static bool Running;
         static GameObject water;
 
+        static Cubemap black;
+        /// No sky reflections anywhere: wet surfaces only shine where a real light (your torch) hits them.
+        public static void NoReflections()
+        {
+            if (black == null)
+            {
+                black = new Cubemap(4, TextureFormat.RGBA32, false);
+                var px = new Color[16]; for (int i = 0; i < 16; i++) px[i] = Color.black;
+                for (int f = 0; f < 6; f++) black.SetPixels(px, (CubemapFace)f);
+                black.Apply();
+            }
+            RenderSettings.skybox = null;
+            RenderSettings.defaultReflectionMode = UnityEngine.Rendering.DefaultReflectionMode.Custom;
+            RenderSettings.customReflectionTexture = black;
+            RenderSettings.reflectionIntensity = 0f;
+        }
+
         public static void Fog()
         {
             Active = false;
+            NoReflections();
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Exponential;
-            RenderSettings.fogColor = new Color(0.5f, 0.52f, 0.53f); RenderSettings.fogDensity = 0.055f;
+            RenderSettings.fogColor = new Color(0.43f, 0.45f, 0.46f); RenderSettings.fogDensity = 0.06f;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.42f, 0.43f, 0.44f);
+            RenderSettings.ambientLight = new Color(0.5f, 0.5f, 0.5f);
         }
 
         public static void Indoors(float dark)
         {
-            RenderSettings.ambientLight = Color.Lerp(new Color(0.42f, 0.43f, 0.44f), new Color(0.035f, 0.04f, 0.045f), dark);
-            RenderSettings.fogColor = Color.Lerp(new Color(0.5f, 0.52f, 0.53f), new Color(0.01f, 0.012f, 0.014f), dark);
+            RenderSettings.ambientLight = Color.Lerp(new Color(0.5f, 0.5f, 0.5f), new Color(0.035f, 0.04f, 0.045f), dark);
+            RenderSettings.fogColor = Color.Lerp(new Color(0.43f, 0.45f, 0.46f), new Color(0.01f, 0.012f, 0.014f), dark);
             RenderSettings.fogDensity = Mathf.Lerp(0.055f, 0.09f, dark);
         }
 

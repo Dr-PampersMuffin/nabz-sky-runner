@@ -267,8 +267,7 @@ namespace Greymere
             for (int s = -1; s <= 1; s += 2) G.Prim(PrimitiveType.Cube, steel, Root, new Vector3(24.5f, 2.2f, 205f + s * 0.4f), new Vector3(0.05f, 4.4f, 0.05f));
             Climbable.Make(Root, new Bounds(new Vector3(24.5f, 2.2f, 205f), new Vector3(0.4f, 4.4f, 0.9f)), Vector3.left);
             // balcony grate, with the hatch over the ladder
-            B(new Vector3(24f, 3.85f, 202f), new Vector3(26.5f, 4f, 204.3f), S.Metal); B(new Vector3(24f, 3.85f, 205.7f), new Vector3(26.5f, 4f, 208f), S.Metal);
-            B(new Vector3(25.8f, 3.85f, 204.3f), new Vector3(26.5f, 4f, 205.7f), S.Metal);
+            B(new Vector3(24f, 3.85f, 202f), new Vector3(26.5f, 4f, 203.5f), S.Metal); B(new Vector3(24f, 3.85f, 206.5f), new Vector3(26.5f, 4f, 208f), S.Metal);
             B(new Vector3(26.4f, 4f, 202f), new Vector3(26.5f, 5f, 208f), S.Metal, false);
             // ---- 2nd floor stair room (safe room 2) and the ramp down
             B(new Vector3(16f, 3.7f, z0), new Vector3(24f, 4f, 208f), S.Tile);                   // landing floor

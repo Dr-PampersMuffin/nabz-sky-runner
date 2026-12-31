@@ -136,14 +136,19 @@ namespace Greymere
             yield return new WaitUntil(() => HasKey);
             Set(9, "ward 4 key");
             yield return new WaitUntil(() => town.Ward4.IsOpen);
+            // someone in the far bed, under the sheet, too still
+            var body = G.MeshObj("SheetBody", G.Blob(55, 0.5f), G.Tex("gown", new Color(0.8f, 0.8f, 0.78f), 1f, 0.2f), town.Root);
+            body.transform.position = new Vector3(10f, 0.95f, 236f); body.transform.localScale = new Vector3(0.6f, 0.35f, 1.8f);
             Say("Someone is in the far bed.  Sheet over the face.", 4f);
-            yield return new WaitUntil(() => Dist(town.Ward4Inside) < 2.5f);
+            yield return new WaitUntil(() => P.Feet.z > 228.4f && P.Feet.x > 6.3f && P.Feet.x < 13.8f);
+            Snd.At("gurgle", body.transform.position, 0.8f, 0.5f, 12f);
 
             // ---------------- THE SHIFT
             Set(10, "the shift");
             Director.I.Enabled = false;
             yield return StartCoroutine(Below.Shift(P.Feet));
             Set(11, "the below");
+            if (body != null) Destroy(body);
             Director.I.Enabled = true; Director.I.Tension = 1f;
             Say("The Below.\nThey can see the light.", 4f);
             Wickman.Spawn(new Vector3(-12f, 0f, 224f), 90f, 41);

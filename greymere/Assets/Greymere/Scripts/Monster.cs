@@ -112,7 +112,7 @@ namespace Greymere
         protected abstract void Animate(float dt, float speed);
 
         // ---------- shared flesh parts
-        protected static Material Skin(Color tint) => G.Tex("skin_drowned", tint, 1f, 0.78f);
+        protected static Material Skin(Color tint) => G.Tex("skin_drowned", tint, 1f, 0.62f);
         protected Transform Part(Transform parent, Mesh m, Material mat, Vector3 pos, Vector3 scale, Vector3 euler)
         {
             var g = G.MeshObj("part", m, mat, parent);
@@ -137,7 +137,7 @@ namespace Greymere
         {
             Init();
             HP = 55f; Speed = 1.15f + (seed % 3) * 0.15f; Damage = 20f;
-            var skin = Skin(new Color(0.8f, 0.85f, 0.8f));
+            var skin = Skin(new Color(0.62f, 0.64f, 0.66f));
             var dark = G.Solid(new Color(0.02f, 0.01f, 0.01f), 0.9f);
             Part(body, G.Blob(seed, 0.55f), skin, new Vector3(0f, 1.05f, 0f), new Vector3(0.75f, 1.0f, 0.6f), Vector3.zero);          // swollen torso
             Part(body, G.Blob(seed + 1, 0.5f), skin, new Vector3(0f, 1.38f, 0.12f), new Vector3(0.55f, 0.45f, 0.5f), new Vector3(10f, 0f, 0f));  // drooping belly fold
