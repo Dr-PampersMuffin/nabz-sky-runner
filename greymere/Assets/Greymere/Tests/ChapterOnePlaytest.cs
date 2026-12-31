@@ -30,7 +30,8 @@ public class ChapterOnePlaytest
         Player.I.Invulnerable = true;
         Time.timeScale = 2f;
         float t0 = Time.time; int frames = 0; float minFps = 999f;
-        while (Time.time - t0 < 1100f && !(Story.I != null && Story.I.Finished))
+        float r0 = Time.realtimeSinceStartup;
+        while (Time.time - t0 < 1100f && Time.realtimeSinceStartup - r0 < 720f && !(Story.I != null && Story.I.Finished))
         {
             frames++;
             if (Time.unscaledDeltaTime > 0f) minFps = Mathf.Min(minFps, 1f / Time.unscaledDeltaTime);

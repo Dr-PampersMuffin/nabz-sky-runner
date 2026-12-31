@@ -58,7 +58,12 @@ namespace Greymere
         {
             Level = level;
             Time.timeScale = Mathf.Max(Time.timeScale, 1f); GInput.Bot.Move = Vector3.zero;
-            foreach (var go in SceneManager.GetActiveScene().GetRootGameObjects()) Destroy(go);
+            foreach (var go in SceneManager.GetActiveScene().GetRootGameObjects())
+            {
+                string n = go.name.ToLowerInvariant();
+                if (n.Contains("test") || n.Contains("runner")) continue;       // never touch the test framework's own objects
+                Destroy(go);
+            }
             var g = new GameObject("GREYMERE-loader"); g.AddComponent<Loader>();
         }
         class Loader : MonoBehaviour { void Update() { if (FindAnyObjectByType<Player>() == null) { new GameObject("GREYMERE").AddComponent<Game>(); Destroy(gameObject); } } }

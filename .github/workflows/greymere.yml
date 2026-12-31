@@ -168,9 +168,9 @@ jobs:
           buildMethod: BuildScript.Capture
           allowDirtyBuild: true
 
-      - name: Autopilot playtest (plays Chapter 1 start to finish)
+      - name: Autopilot playtest (plays both levels start to finish)
         if: always()
-        timeout-minutes: 50
+        timeout-minutes: 35
         continue-on-error: true
         uses: game-ci/unity-test-runner@v4
         env:
