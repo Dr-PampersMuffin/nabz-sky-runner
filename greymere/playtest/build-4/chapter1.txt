@@ -1,0 +1,47 @@
+=== GREYMERE  CHAPTER 1  LOW TIDE ===
+game time 205s  frames 7355
+finished True  beat 15 end  waypoint 36
+pipe True  key True  boss not met  below True
+stuck-and-moved 2  creatures alive 2
+errors/exceptions 0
+
+--- route ---
+12s  waypoint 0 Walk at (2, 0, -11)  beat bridge
+25s  waypoint 1 Walk at (0, 0, 29)  beat mill row
+33s  waypoint 2 Walk at (0, 0, 54)  beat mill row
+36s  waypoint 3 Walk at (8, 0, 60)  beat mill row
+38s  waypoint 4 Walk at (13, 0, 61)  beat diner
+40s  waypoint 5 Use at (17, 0, 61)  beat diner
+41s  waypoint 6 Walk at (15, 0, 61)  beat diner
+43s  waypoint 7 Walk at (9, 0, 61)  beat diner
+48s  waypoint 8 Walk at (0, 0, 74)  beat the drowned
+82s  waypoint 9 Walk at (0, 0, 181)  beat gate
+85s  waypoint 10 Climb at (0, 0, 188)  beat grounds
+86s  waypoint 11 Walk at (0, 0, 191)  beat grounds
+95s  waypoint 12 Walk at (27, 0, 196)  beat grounds
+98s  waypoint 13 Walk at (25, 0, 204)  beat grounds
+101s  waypoint 14 Climb at (24, 4, 204)  beat grounds
+102s  waypoint 15 Walk at (22, 4, 205)  beat stair room
+102s  waypoint 16 Walk at (21, 4, 206)  beat stair room
+107s  waypoint 17 Walk at (20, 0, 219)  beat corridor
+108s  waypoint 18 Walk at (20, 0, 223)  beat corridor
+118s  waypoint 19 Walk at (-11, 0, 224)  beat corridor
+119s  waypoint 20 Walk at (-12, 0, 221)  beat corridor
+124s  waypoint 21 Use at (-14, 0, 208)  beat corridor
+128s  waypoint 22 Walk at (-12, 0, 219)  beat ward 4 key
+129s  waypoint 23 Walk at (-12, 0, 223)  beat ward 4 key
+137s  waypoint 24 Use at (9, 0, 225)  beat ward 4 key
+139s  waypoint 25 Walk at (10, 0, 229)  beat the shift
+147s  waypoint 26 WaitShift at (10, 0, 230)  beat the below
+148s  waypoint 27 Walk at (10, 0, 225)  beat the below
+151s  waypoint 28 Walk at (18, 0, 225)  beat the below
+153s  waypoint 29 Walk at (19, 0, 230)  beat night nurse
+159s  waypoint 30 Boss at (19, 0, 233)  beat night nurse
+174s  STUCK before waypoint 31 at (17.8, 0.0, 226.5), moved on
+174s  waypoint 31 Walk at (19, 0, 225)  beat the ferryman
+183s  waypoint 32 Walk at (-11, 0, 224)  beat the ferryman
+185s  waypoint 33 Walk at (-12, 0, 221)  beat the ferryman
+201s  STUCK before waypoint 34 at (-14.0, 0.0, 206.8), moved on
+201s  waypoint 34 Walk at (-14, 0, 203)  beat the ferryman
+202s  waypoint 35 Walk at (-14, 0, 200)  beat the ferryman
+
