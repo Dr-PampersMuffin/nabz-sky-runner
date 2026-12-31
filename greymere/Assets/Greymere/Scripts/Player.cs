@@ -7,19 +7,22 @@ using UnityEngine.InputSystem;
 
 namespace Greymere
 {
-    /// Daniel Hale. Hands only: hold a grip and swing your arms to walk, swing hard to run. Grip a ladder to climb.
-    /// Right hand: the flashlight (right trigger switches it). Left hand: whatever you pick up (left trigger).
+    /// Daniel Hale. Gorilla Tag movement, no buttons: put your hands on the ground and push to move, pull on walls
+    /// to climb, swing and let go to fling yourself. Right hand: the flashlight (right trigger switches it).
+    /// Left hand: whatever you pick up (left trigger).
     /// Hold both hands over your eyes for 3 seconds to pause.
     public class Player : MonoBehaviour
     {
         public static Player I;
+        public const int PlayerLayer = 8, MonsterLayer = 9;
+        static int SurfaceMask => ~((1 << PlayerLayer) | (1 << MonsterLayer) | (1 << Fx.UiLayer));
         public Transform Offset, Head, LHand, RHand;
         public float Health = 100f, Stamina = 1f;
         public bool HasPipe, Paused;
         public float Speed { get; private set; }
         public bool FlashOn => flashOn && !dead;
         public Vector3 Feet => transform.position;
-        public Vector3 Chest => Head.position - Vector3.up * 0.45f;
+        public Vector3 Chest => Head.position - Vector3.up * 0.35f;
         public bool Climbing { get; private set; }
         public float NoiseLevel => Mathf.Clamp01(Speed / 5f);       // how far creatures hear you
         public static float SnapTurn = 30f;
@@ -38,7 +41,7 @@ namespace Greymere
 
         public static Player Create(Vector3 pos, float yaw)
         {
-            var rig = new GameObject("Player");
+            var rig = new GameObject("Player") { layer = PlayerLayer };
             rig.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
             var p = rig.AddComponent<Player>(); I = p;
             p.cc = rig.AddComponent<CharacterController>();
@@ -147,9 +150,11 @@ namespace Greymere
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             if (dt <= 0f) return;
             // capsule follows the head, so room-scale walking is felt by walls too
-            Vector3 hl = Offset.InverseTransformPoint(Head.position);
-            cc.center = new Vector3(hl.x, 0.86f, hl.z);
-            cc.height = Mathf.Clamp(hl.y + 0.1f, 0.9f, 1.9f); cc.center = new Vector3(hl.x, cc.height * 0.5f + 0.02f, hl.z);
+            // Gorilla Tag stance: the world floor sits about knee-high, so your hands reach the ground (you are small)
+            bool gorilla = HeadTracker.Tracked && !GInput.Bot.Active;
+            Offset.localPosition = new Vector3(0f, gorilla ? -GorillaDrop : 0f, 0f);
+            Vector3 hl = transform.InverseTransformPoint(Head.position);
+            cc.height = Mathf.Clamp(hl.y + 0.12f, 0.6f, 1.9f); cc.center = new Vector3(hl.x, cc.height * 0.5f + 0.02f, hl.z);
 
             Vector3 lp = Offset.InverseTransformPoint(LHand.position), rp = Offset.InverseTransformPoint(RHand.position);
             lVel = Vector3.Lerp(lVel, (lp - lPrev) / dt, 0.5f); rVel = Vector3.Lerp(rVel, (rp - rPrev) / dt, 0.5f);
@@ -158,7 +163,8 @@ namespace Greymere
             if (Paused || dead) { lPrev = lp; rPrev = rp; return; }
 
             SnapTurnUpdate();
-            if (!ClimbUpdate(lp, rp, dt)) Walk(dt);
+            if (GInput.Bot.Active || !HeadTracker.Tracked) { if (!ClimbUpdate(lp, rp, dt)) Walk(dt); }
+            else Gorilla(dt);
             lPrev = lp; rPrev = rp;
 
             Tools(dt);
@@ -210,6 +216,78 @@ namespace Greymere
                 stepDist += Speed * dt;
                 if (stepDist > (Speed > 3f ? 1.1f : 0.75f)) { stepDist = 0f; Snd.At("step_" + Random.Range(0, 3), Feet, 0.35f + Speed * 0.08f, Random.Range(0.85f, 1.1f), 18f); }
             }
+            if (transform.position.y < -30f) Story.I?.Died();
+        }
+
+        // ------------------------------------------------------------------ Gorilla Tag locomotion
+        // A hand that touches any surface sticks there; moving it moves your body the opposite way. Push down to
+        // rise, sweep back to go forward, pull down on a wall to climb. Let go mid-swing and you keep the speed.
+        readonly bool[] touch = new bool[2]; readonly Vector3[] anchor = new Vector3[2];
+        readonly Vector3[] hist = new Vector3[8]; readonly float[] histT = new float[8]; int hi;
+        Vector3 fling; bool wasTouching; float tapCd;
+        public static float GorillaDrop = 0.5f, FlingBoost = 1.15f, MaxFling = 6.5f, HandRadius = 0.07f;
+        Transform HandOf(int h) => h == 0 ? LHand : RHand;
+        Vector3 Palm(int h) { var t = HandOf(h); return t.position + t.forward * 0.05f - t.up * 0.025f; }
+
+        void Gorilla(float dt)
+        {
+            if (Story.I != null && Story.I.Held) { for (int h = 0; h < 2; h++) touch[h] = false; return; }
+            Vector3 start = transform.position;
+            // 1. hands on a surface drag the body
+            Vector3 move = Vector3.zero; int n = 0;
+            for (int h = 0; h < 2; h++) if (touch[h]) { move += anchor[h] - Palm(h); n++; }
+            if (n > 0)
+            {
+                move /= n;
+                if (move.magnitude > 0.35f) move = move.normalized * 0.35f;
+                cc.Move(move);
+                fling = Vector3.zero;
+            }
+            // 2. which hands touch now
+            bool any = false;
+            for (int h = 0; h < 2; h++)
+            {
+                Vector3 pp = Palm(h);
+                bool t = Physics.CheckSphere(pp, HandRadius, SurfaceMask, QueryTriggerInteraction.Ignore);
+                if (t && !touch[h])
+                {
+                    anchor[h] = pp;
+                    if (tapCd <= 0f) { tapCd = 0.12f; GInput.Rumble(0.25f, 0.03f, h == 0, h == 1); Snd.At("step_" + Random.Range(0, 3), pp, 0.25f, 1.3f, 8f); }
+                }
+                else if (t && (anchor[h] - pp).sqrMagnitude > 0.3f * 0.3f) anchor[h] = pp;      // slipped
+                touch[h] = t; any |= t;
+            }
+            tapCd -= dt;
+            // 3. airborne: fling with the speed the arms gave you, then gravity
+            hist[hi] = transform.position; histT[hi] = Time.time; hi = (hi + 1) % hist.Length;
+            if (!any)
+            {
+                if (wasTouching)
+                {
+                    int oldest = hi; float span = Time.time - histT[oldest];
+                    if (span > 0.01f) fling = (transform.position - hist[oldest]) / span * FlingBoost;
+                    if (fling.magnitude > MaxFling) fling = fling.normalized * MaxFling;
+                    if (exhausted > 0f) fling *= 0.4f;
+                }
+                fling.y -= 9.81f * dt;
+                var flags = cc.Move(fling * dt);
+                if ((flags & CollisionFlags.Below) != 0) { fling.x *= Mathf.Exp(-8f * dt); fling.z *= Mathf.Exp(-8f * dt); if (fling.y < -1f) fling.y = -1f; }
+                if ((flags & CollisionFlags.Above) != 0 && fling.y > 0f) fling.y = 0f;
+            }
+            wasTouching = any;
+            Vector3 d = transform.position - start; d.y = 0f;
+            Speed = Mathf.Lerp(Speed, d.magnitude / dt, 0.2f);
+            if (Speed > 3.2f) { Stamina -= dt / 14f; if (Stamina <= 0f) { Stamina = 0f; exhausted = 3f; } }
+            else Stamina = Mathf.Min(1f, Stamina + dt / 6f);
+            exhausted = Mathf.Max(0f, exhausted - dt);
+            // hands rest on the surface they touch instead of sinking in
+            for (int h = 0; h < 2; h++)
+            {
+                var model = HandOf(h).Find("HandModel");
+                if (model) model.position = touch[h] ? Vector3.Lerp(model.position, anchor[h] + (HandOf(h).position - Palm(h)), 0.7f) : HandOf(h).TransformPoint(new Vector3(0f, -0.02f, -0.04f));
+            }
+            stepDist += Speed * dt;
+            if (any && stepDist > 1f) stepDist = 0f;
             if (transform.position.y < -30f) Story.I?.Died();
         }
 

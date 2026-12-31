@@ -26,9 +26,18 @@ namespace Greymere
         float Dist(Vector3 a) => Vector3.Distance(Flat(P.Feet), Flat(a));
         static Vector3 Flat(Vector3 v) { v.y = 0f; return v; }
         void Set(int b, string name) { Beat = b; BeatName = name; Debug.Log($"[Story] beat {b} {name}"); }
+        public void SetBeat(int b, string name) => Set(b, name);
         void Respawn(Vector3 at, float yaw) { respawn = at; respawnYaw = yaw; }
 
-        void Start() { Respawn(town.StartPos, 0f); StartCoroutine(Run()); }
+        public string Objective = "";
+        public void SetObjective(string o) { Objective = o; Say("OBJECTIVE:  " + o, 5f); }
+        public Weather Sky;
+
+        void Start()
+        {
+            if (Game.Level == 2) { Respawn(Sewer.StartPos, 0f); StartCoroutine(Sewer.Run(this)); }
+            else { Respawn(town.StartPos, 0f); StartCoroutine(Run()); }
+        }
 
         IEnumerator Run()
         {
@@ -40,20 +49,27 @@ namespace Greymere
             Snd.Head("radio_static", 0.5f, 0.8f);
             Fx.Card("G R E Y M E R E");
             yield return new WaitForSeconds(4f);
-            Fx.Card("CHAPTER 1\n\nLOW TIDE");
+            Fx.Card("LEVEL 1\n\nLOW TIDE");
             yield return new WaitForSeconds(3.5f);
+            Fx.Card("OBJECTIVE\n\nFIND THE KEY");
+            yield return new WaitForSeconds(3f);
             Fx.Card("");
             Snd.Ambience("amb_fog", 0.75f);
+            Snd.Music("music_weary", 0.32f);
+            Sky = Weather.Create();
             Fx.Fade(0f, Color.black);
             yield return new WaitForSeconds(2f);
             Held = false;
+            Objective = "Find the key";
+            Sky.Strike(1.2f);
             Set(1, "bridge");
             Say("The bridge is gone.  Behind me there is only fog.", 4.5f);
             yield return new WaitForSeconds(5f);
             Snd.Head("cassette_voice", 0.9f);
             Say("The tape plays by itself.  My own voice:\n\"...come back for her...\"", 5f);
             yield return new WaitForSeconds(5.5f);
-            Say("Hold a grip and swing your arms to walk.\nSwing hard to run.   Right trigger: flashlight.", 7f);
+            Say("Put your hands on the ground and push to move, like an ape.\nPull on walls to climb.  Right trigger: flashlight.  B: objective.", 8f);
+            StartCoroutine(GateHint());
             Shoes.Spawn(town.Root, new[] { new Vector3(1f, 0f, -8f), new Vector3(0.5f, 0f, 20f), new Vector3(2f, 0f, 48f), new Vector3(7.5f, 0f, 60.5f), new Vector3(12f, 0f, 61f) });
             Director.I.Tension = 0.4f;
 
@@ -63,6 +79,7 @@ namespace Greymere
             var crosser = Drowned.Spawn(new Vector3(-12f, 0f, 46f), 90f, false, 11);
             crosser.HearRange = 4f;
             Say("Small wet footprints.  Child-sized.  Leading on ahead.", 4f);
+            Director.I.LevelScare = StreetScare;
             yield return new WaitUntil(() => Dist(town.DinerInside) < 3f || P.Feet.z > 80f);
 
             // ---------------- the diner: safe room 1
@@ -116,7 +133,10 @@ namespace Greymere
             Respawn(town.StairRoom, 180f);
             Below.Indoors(1f);
             Snd.Music("music_safe", 0.4f); Director.I.Calm(60f);
-            Say("Inside.  It's dark as the lake.\nKeep the light on, or don't.  I don't know which is worse.", 6f);
+            Say("Inside.  It's dark as the lake.\nSomewhere in here, a baby is crying.", 6f);
+            Sky.Indoors = true;
+            Director.I.LevelScare = HospitalScare;
+            StartCoroutine(Cries());
             yield return new WaitUntil(() => P.Feet.y < 1f && P.Feet.z > 216f);
 
             // ---------------- the corridor
@@ -124,13 +144,18 @@ namespace Greymere
             Snd.Music(null); Snd.Ambience("amb_hospital", 0.8f);
             Director.I.Tension = 1f;
             Drowned.Spawn(new Vector3(-20f, 0f, 224f), 90f, false, 31);
+            Sister.Spawn(new Vector3(12f, 0f, 223.5f), 270f, 51);
+            Sister.Spawn(new Vector3(-19f, 0f, 233f), 180f, 52);
+            Sister.Spawn(new Vector3(-20f, 0f, 212f), 90f, 53);
+            StartCoroutine(WardThreeBurst());
             var sleeper = Drowned.Spawn(new Vector3(-9f, 0.7f, 236f), 0f, false, 32); sleeper.Dormant = true;
             StartCoroutine(Sleeper(sleeper));
             var key = Pickup.Make(town.KeyAt, "key", () =>
             {
-                HasKey = true; Say("WARD 4.  The tag is wet.", 3f);
+                HasKey = true; Say("WARD 4.  The tag is wet.  It's not the key I need.", 3.5f);
                 Snd.At("slam", new Vector3(-12f, 1f, 222f), 1f, 0.9f, 30f);
-                Drowned.Spawn(new Vector3(0f, 0f, 224f), 270f, false, 33);
+                P.Flicker(1.5f);
+                StartCoroutine(BehindYou());
             });
             Say("Reception should have keys.", 3f);
             yield return new WaitUntil(() => HasKey);
@@ -141,7 +166,9 @@ namespace Greymere
             body.transform.position = new Vector3(10f, 0.95f, 236f); body.transform.localScale = new Vector3(0.6f, 0.35f, 1.8f);
             Say("Someone is in the far bed.  Sheet over the face.", 4f);
             yield return new WaitUntil(() => P.Feet.z > 228.4f && P.Feet.x > 6.3f && P.Feet.x < 13.8f);
-            Snd.At("gurgle", body.transform.position, 0.8f, 0.5f, 12f);
+            // it sits up
+            Snd.At("scream", body.transform.position, 1f, 0.75f, 15f); Snd.Head("stinger", 1f); GInput.Rumble(1f, 0.5f);
+            for (float k = 0f; k < 1f; k += Time.deltaTime * 3f) { body.transform.rotation = Quaternion.Euler(-70f * k, 0f, 0f); body.transform.position = new Vector3(10f, 0.95f + k * 0.6f, 236f - k * 0.6f); yield return null; }
 
             // ---------------- THE SHIFT
             Set(10, "the shift");
@@ -166,13 +193,18 @@ namespace Greymere
             Snd.Head("stinger", 1f); Snd.Music("music_chase", 0.8f);
             Say("THE NIGHT NURSE.\nShe brings the dead back.  Break her cart!", 5f);
             yield return new WaitUntil(() => Boss.Defeated);
-            yield return new WaitForSeconds(4f);
+            bool gotKey = false;
+            Pickup.Make(Boss.Cart.HitPoint + Vector3.up * 0.25f, "key", () => { gotKey = true; Say("THE KEY.  Iron, heavy, a tag:  STORM DRAIN.", 4f); });
+            Say("Something fell out of the cart's drawer.  A key.", 4f);
+            yield return new WaitUntil(() => gotKey);
+            Objective = "Get back to the storm drain by the bridge";
 
             // ---------------- the Ferryman
             Set(13, "the ferryman");
             Snd.Music(null);
             town.Theatre.Locked = false; town.Theatre.Open(true);
             if (town.FrontChains) Destroy(town.FrontChains.gameObject);
+            town.OpenGate();
             town.FrontDoor.Locked = false; town.FrontDoor.Open(true);
             Snd.At("hit_metal", town.LobbyDoor + Vector3.up, 1f, 0.6f, 50f);
             yield return new WaitForSeconds(2f);
@@ -180,6 +212,8 @@ namespace Greymere
             ferry.Activate(new Vector3(-21f, 0f, 224f));
             Snd.Head("bell", 0.8f, 0.6f);
             Say("Chains falling, far away.  The front doors.\nAnd something else.  Dragging iron.\nDon't look at it.  Don't stop looking at it.  RUN.", 7f);
+            yield return new WaitForSeconds(7f);
+            SetObjective("Get back to the storm drain by the bridge");
             yield return new WaitUntil(() => P.Feet.z < 199f && P.Feet.x < 0f);
 
             // ---------------- outside: the Below has followed
@@ -188,7 +222,14 @@ namespace Greymere
             RenderSettings.fogColor = new Color(0.12f, 0.02f, 0.01f); RenderSettings.fogDensity = 0.07f;
             Snd.Head("bell", 1f, 0.5f);
             Say("The street is rust and meat.  The bell is coming from the lake.", 4f);
-            yield return new WaitUntil(() => P.Feet.z < 192f);
+            Sky.Indoors = false; Snd.Music("music_weary", 0.4f);
+            Drowned.Spawn(new Vector3(-2f, 0f, 150f), 0f, true, 61); Drowned.Spawn(new Vector3(2f, 0f, 110f), 0f, true, 62);
+            Drowned.Spawn(new Vector3(-1f, 0f, 70f), 0f, true, 63); Sister.Spawn(new Vector3(1f, 0f, 30f), 0f, 64);
+            Director.I.LevelScare = StreetScare;
+            yield return new WaitUntil(() => Vector3.Distance(P.Feet, Town.I.SewerGateAt) < 2.8f);
+            Say("The key turns in the padlock.", 2f);
+            Snd.At("gate_open", Town.I.SewerGateAt + Vector3.up, 1f, 1f, 30f);
+            for (float k = 0f; k < 1f; k += Time.deltaTime * 0.5f) { if (Town.I.SewerBars) Town.I.SewerBars.localPosition = new Vector3(0f, 1f + k * 1.9f, 0.3f); yield return null; }
 
             // ---------------- end of chapter
             Set(15, "end");
@@ -198,11 +239,69 @@ namespace Greymere
             Snd.Ambience("silence", 0f); Snd.Head("bell", 1f, 0.45f);
             yield return new WaitForSeconds(3f);
             Held = true;
-            Fx.Card("CHAPTER 1:  LOW TIDE\n\nThe woman on the tape was never in Ward 4.\nShe was in the car you left burning.\n\nNEXT:  DEAD AIR");
-            yield return new WaitForSeconds(12f);
-            Fx.Card("pull both triggers to walk Greymere again");
-            yield return new WaitUntil(() => GInput.TrigL > 0.8f && GInput.TrigR > 0.8f);
-            Game.Restart();
+            Fx.Card("LEVEL 1:  LOW TIDE  -  COMPLETE\n\nThe woman on the tape was never in Ward 4.\n\nYou climb down into the dark under Greymere.");
+            yield return new WaitForSeconds(7f);
+            Fx.Card("LEVEL 2\n\nTHE UNDERTOW");
+            yield return new WaitForSeconds(3f);
+            Game.Load(2);
+        }
+
+        IEnumerator GateHint()
+        {
+            while (Vector3.Distance(P.Feet, town.SewerGateAt) > 4f) { if (Beat > 3) yield break; yield return null; }
+            Say("A storm drain, locked with a padlock.  Water runs out of it.\nThe key must be somewhere in this town.", 5f);
+        }
+
+        /// Babies crying behind the walls of the hospital, never where you are.
+        IEnumerator Cries()
+        {
+            Vector3[] rooms = { new Vector3(-19f, 1f, 236f), new Vector3(-9f, 1f, 236f), new Vector3(1f, 1f, 236f), new Vector3(10f, 1f, 236f), new Vector3(-14f, 1f, 210f), new Vector3(-21f, 1f, 224f) };
+            while (Beat >= 7 && Beat < 14)
+            {
+                yield return new WaitForSeconds(Random.Range(10f, 22f));
+                var at = rooms[Random.Range(0, rooms.Length)];
+                if (Vector3.Distance(at, P.Feet) > 5f) Snd.At("baby_cry_" + Random.Range(0, 3), at, Below.Active ? 1f : 0.7f, Below.Active ? 0.85f : 1f, 30f);
+            }
+        }
+
+        /// A toddler's silhouette runs across the corridor ahead, screaming, and is gone.
+        bool HospitalScare(Player p)
+        {
+            Vector3 f = p.Head.forward; f.y = 0f; f.Normalize();
+            Vector3 c = p.Feet + f * 7f;
+            if (c.z < 222.3f || c.z > 225.7f) { if (Random.value < 0.5f) { Snd.At("baby_cry_" + Random.Range(0, 3), p.Feet - f * 6f + Vector3.up, 0.9f, 0.9f, 20f); return true; } return false; }
+            Vector3 side = Vector3.Cross(Vector3.up, f);
+            ShadowChild.Run(new Vector3(c.x, 0f, 222.4f), new Vector3(c.x + side.x * 0.1f, 0f, 225.6f));
+            return true;
+        }
+
+        bool StreetScare(Player p)
+        {
+            Vector3 f = p.Head.forward; f.y = 0f; f.Normalize();
+            Vector3 c = p.Feet + f * 12f;
+            if (Random.value < 0.5f) { ShadowChild.Run(new Vector3(-6f, 0f, c.z), new Vector3(6f, 0f, c.z + 2f)); return true; }
+            Sky?.Strike(0.3f); Snd.At("baby_cry_" + Random.Range(0, 3), c + Vector3.up * 3f + Vector3.Cross(Vector3.up, f) * 10f, 0.8f, 0.9f, 30f);
+            return true;
+        }
+
+        /// When you take the ward key: the lights flicker, and when you turn round she is already there.
+        IEnumerator BehindYou()
+        {
+            yield return new WaitForSeconds(2.2f);
+            Vector3 back = -P.Head.forward; back.y = 0f; back.Normalize();
+            var s = Sister.Spawn(P.Feet + back * 1.7f, Quaternion.LookRotation(-back).eulerAngles.y, 59);
+            float t0 = Time.time;
+            while (Time.time - t0 < 6f && Vector3.Angle(P.Head.forward, s.transform.position - P.Head.position) > 50f) yield return null;
+            s.JumpScare();
+        }
+
+        /// A nurse throws Ward 3's door open as you pass it.
+        IEnumerator WardThreeBurst()
+        {
+            while (Vector3.Distance(P.Feet, new Vector3(1f, 0f, 224f)) > 3f) yield return null;
+            var s = Sister.Spawn(new Vector3(1f, 0f, 227.5f), 180f, 58);
+            Snd.At("slam", new Vector3(1f, 1f, 226f), 1f, 0.9f, 25f);
+            s.JumpScare();
         }
 
         IEnumerator Sleeper(Drowned d)
@@ -221,9 +320,10 @@ namespace Greymere
             bool c = false;
             foreach (var m in Monster.All) if (m.Alive && m.Hunting && Vector3.Distance(m.transform.position, P.Feet) < 12f) { c = true; break; }
             if (Boss != null && !Boss.Defeated) c = true;
-            if (c != chase) { chase = c; if (Beat >= 4 && Beat != 7) Snd.Music(c ? "music_chase" : null, 0.7f); }
+            if (c != chase) { chase = c; if (Beat >= 4 && Beat != 7) Snd.Music(c ? "music_chase" : Game.Level == 2 ? "music_sewer" : (Beat < 7 || Beat >= 14 ? "music_weary" : null), c ? 0.7f : 0.35f); }
             // indoors and out
-            if (Beat >= 6 && !Below.Active && !Below.Running && !outsideBelow)
+            if (GInput.BDown && Objective.Length > 0) Say("OBJECTIVE:  " + Objective, 4f);
+            if (Game.Level == 1 && Beat >= 6 && !Below.Active && !Below.Running && !outsideBelow)
             {
                 bool inside = P.Feet.z > 200.5f && P.Feet.x > -24f && P.Feet.x < 24f;
                 Below.Indoors(inside ? 1f : 0f);

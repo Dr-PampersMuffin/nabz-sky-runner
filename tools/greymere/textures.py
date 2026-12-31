@@ -96,3 +96,19 @@ save("skin_drowned", skin * (1 - 0.4 * sv) + col([0.2, 0.15, 0.3]) * sv * 0.4)
 gown = col([0.7, 0.72, 0.66]) * (0.75 + 0.3 * fbm(base=8)[..., None]); gb = np.clip((fbm(base=4, seed=7) - 0.6) * 4, 0, 1)[..., None]
 save("gown", gown * (1 - gb) + col([0.3, 0.05, 0.03]) * gb)
 oil = col([0.22, 0.2, 0.1]) * (0.6 + 0.6 * fbm(base=16)[..., None]); save("oilskin", oil)
+
+# ---------------- the sewers
+by = (yy * 20) % 1; bx = (xx * 10 + 0.5 * (np.floor(yy * 20) % 2)) % 1
+mortar = ((by < 0.1) | (bx < 0.05))[..., None]
+sb = col([0.3, 0.22, 0.16]) * (0.6 + 0.5 * fbm(base=16, seed=21)[..., None]); sb = np.where(mortar, col([0.12, 0.12, 0.1]), sb)
+slime = np.clip((fbm(base=6, seed=22) - 0.45) * 2.5, 0, 1)[..., None] * np.clip(1.3 - yy[..., None] * 1.4, 0, 1)
+sb = sb * (1 - slime) + col([0.12, 0.2, 0.08]) * slime * (0.7 + 0.5 * fbm(base=32, seed=23)[..., None])
+save("sewer_brick", sb)
+sl = col([0.09, 0.1, 0.05]) * (0.6 + 0.6 * fbm(base=8, seed=24)[..., None]) + (fbm(base=32, seed=25)[..., None] > 0.85) * col([0.1, 0.09, 0.04])
+save("sludge", sl)
+bl = col([0.32, 0.01, 0.01]) * (0.55 + 0.6 * fbm(base=8, seed=26)[..., None]) + col([0.15, 0.0, 0.0]) * (fbm(base=24, seed=27)[..., None] > 0.7)
+save("blood", bl)
+cw = col([0.35, 0.34, 0.3]) * (0.6 + 0.45 * fbm(base=8, seed=28)[..., None]) * (1 - 0.4 * slime)
+save("sewer_floor", cw)
+bone = col([0.85, 0.8, 0.68]) * (0.75 + 0.3 * fbm(base=16, seed=29)[..., None]); save("bone", bone)
+chit = col([0.12, 0.08, 0.05]) * (0.6 + 0.6 * fbm(base=12, seed=30)[..., None]) + (fbm(base=40, seed=31)[..., None] > 0.82) * col([0.2, 0.15, 0.08]); save("chitin", chit)

@@ -23,6 +23,7 @@ namespace Greymere
         protected void Init()
         {
             if (body != null) return;
+            gameObject.layer = Player.MonsterLayer;
             cc = gameObject.AddComponent<CharacterController>();
             cc.height = 1.8f; cc.radius = 0.32f; cc.center = new Vector3(0f, 0.9f, 0f);
             body = new GameObject("Body").transform; body.SetParent(transform, false);
@@ -75,15 +76,31 @@ namespace Greymere
             return false;
         }
 
+        // ---------- jump scares: when a creature finds you close up, it screams and lunges at your face
+        static float lastJump = -99f;
+        public static float JumpGap = 16f;
+        protected float dash;
+        protected virtual string Scream => "scream";
+        protected virtual float ScreamPitch => 1f;
+        public void JumpScare()
+        {
+            lastJump = Time.time; dash = 0.45f; Hunting = true;
+            Snd.At(Scream, HitPoint, 1f, ScreamPitch * Random.Range(0.92f, 1.08f), 25f);
+            Snd.Head("stinger", 0.95f, Random.Range(0.85f, 1.15f));
+            GInput.Rumble(1f, 0.45f); Fx.Blood(0.3f);
+            if (Director.I != null) Director.I.Spike(45f);
+        }
+        protected bool CanJump => Time.time - lastJump > JumpGap;
+
         protected virtual void Update()
         {
             if (!Alive || P == null || P.Paused) return;
-            float dt = Time.deltaTime; t += dt; attackCd -= dt; stagger -= dt;
-            if (!Hunting && Senses()) { Hunting = true; OnNotice(); }
+            float dt = Time.deltaTime; t += dt; attackCd -= dt; stagger -= dt; dash -= dt;
+            if (!Hunting && Senses()) { Hunting = true; OnNotice(); if (DistToPlayer < 8f && CanJump) JumpScare(); }
             if (Hunting && DistToPlayer > HearRange * 2.2f) Hunting = false;
             Vector3 goal = Hunting ? P.Feet : home + new Vector3(Mathf.Sin(t * 0.13f + home.x) * 4f, 0f, Mathf.Cos(t * 0.11f + home.z) * 4f);
             Vector3 to = Flat(goal - transform.position);
-            float sp = stagger > 0f ? 0f : Hunting ? Speed : Speed * 0.35f;
+            float sp = stagger > 0f ? 0f : dash > 0f ? 7f : Hunting ? Speed : Speed * 0.35f;
             if (to.magnitude < Reach * 0.8f && Hunting) sp = 0f;
             Vector3 v = to.sqrMagnitude > 0.01f ? to.normalized * sp : Vector3.zero;
             v = Avoid(v);
@@ -110,6 +127,24 @@ namespace Greymere
         protected virtual void OnNotice() { }
         protected virtual void Attack() { P.Hurt(Damage, transform.position); }
         protected abstract void Animate(float dt, float speed);
+
+        // ---------- gore: bones through the skin, blood that never stops dripping
+        protected void Bone(Transform parent, Vector3 pos, Vector3 euler, float len)
+        {
+            var b = G.Prim(PrimitiveType.Cylinder, G.Tex("bone", Color.white, 1f, 0.55f), parent, pos, new Vector3(0.035f, len * 0.5f, 0.035f));
+            b.transform.localEulerAngles = euler;
+            G.Prim(PrimitiveType.Sphere, G.Tex("blood", Color.white, 1f, 0.9f), parent, pos - b.transform.localRotation * Vector3.up * len * 0.45f, Vector3.one * 0.07f);
+        }
+        protected void Drip(Transform at, float rate = 10f)
+        {
+            var g = new GameObject("Drip"); g.transform.SetParent(at, false);
+            var ps = g.AddComponent<ParticleSystem>();
+            var m = ps.main; m.startLifetime = 1.2f; m.startSpeed = 0.05f; m.startSize = new ParticleSystem.MinMaxCurve(0.015f, 0.035f); m.gravityModifier = 1f; m.maxParticles = 80;
+            m.startColor = new Color(0.4f, 0f, 0f, 1f); m.simulationSpace = ParticleSystemSimulationSpace.World;
+            var em = ps.emission; em.rateOverTime = rate;
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Sphere; sh.radius = 0.06f;
+            ps.GetComponent<ParticleSystemRenderer>().sharedMaterial = G.Solid(new Color(0.35f, 0f, 0f), 0.95f);
+        }
 
         // ---------- shared flesh parts
         protected static Material Skin(Color tint) => G.Tex("skin_drowned", tint, 1f, 0.62f);

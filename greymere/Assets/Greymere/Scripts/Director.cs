@@ -53,6 +53,7 @@ namespace Greymere
             Vector3 back = -p.Head.forward; back.y = 0f; back.Normalize();
             Vector3 at = p.Feet;
             var options = new List<string> { "breath", "steps", "music", "slam", "flicker", "watcher", "whisper" };
+            if (LevelScare != null) { options.Add("level"); options.Add("level"); options.Add("level"); }
             if (lookBack > 3f) { options.Add("breath"); options.Add("steps"); }       // they fear what's behind them: lean on it
             for (int tries = 0; tries < 6; tries++)
             {
@@ -74,6 +75,9 @@ namespace Greymere
                         p.Flicker(Random.Range(1.5f, 3.5f)); Snd.At("whisper_1", p.Head.position + back * 2f, 0.4f, 0.6f, 5f); break;
                     case "watcher":
                         Watcher(p); break;
+                    case "level":
+                        if (!LevelScare(p)) continue;
+                        break;
                 }
                 Used(k, at);
                 if (Random.value < 0.35f) calm = 25f;
@@ -109,6 +113,9 @@ namespace Greymere
         }
 
         public void Calm(float sec) { calm = Mathf.Max(calm, sec); }
+        public void Spike(float amount) { Dread = Mathf.Min(100f, Dread + amount); }
+        /// The level can add its own scares (babies running in the hospital, a spider dropping in the sewers).
+        public System.Func<Player, bool> LevelScare;
     }
 
     /// Disappears the moment you look away from it.

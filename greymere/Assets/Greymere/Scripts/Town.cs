@@ -17,6 +17,16 @@ namespace Greymere
             Ward4Door = new Vector3(10f, 0f, 226f), Ward4Inside = new Vector3(10f, 0f, 233f), TheatreDoor = new Vector3(19f, 0f, 226f),
             TheatreInside = new Vector3(19f, 0f, 233f), LobbyDoor = new Vector3(-14f, 0f, 200f), Exit = new Vector3(-14f, 0f, 190f);
         public Door Ward4, Theatre, FrontDoor;
+        public Vector3 SewerGateAt = new Vector3(-5.6f, 0f, -8f);
+        public Transform SewerBars, GateLeaf;
+        /// After the Night Nurse falls, the hospital gate swings open behind you (so you can run back to the bridge).
+        public void OpenGate()
+        {
+            if (GateLeaf == null) return;
+            var c = GateLeaf.GetComponent<BoxCollider>(); if (c) c.enabled = false;
+            GateLeaf.rotation = Quaternion.Euler(0f, -100f, 0f);
+            Snd.At("door_creak", GateLeaf.position + Vector3.up, 1f, 0.6f, 40f);
+        }
         public Transform FrontChains;
         public readonly List<Light> HospitalLights = new List<Light>();
         public readonly List<Renderer> CeilingPanels = new List<Renderer>();
@@ -78,6 +88,13 @@ namespace Greymere
             Wall(new Vector3(-46f, 0f, 260f), new Vector3(46f, 10f, 262f)); Wall(new Vector3(-46f, 0f, -33f), new Vector3(46f, 10f, -32f));
             Bridge();
             Car();
+            // the storm drain gate by the bridge: the way to Level 2, locked
+            var gate = new GameObject("DrainCulvert").transform; gate.SetParent(Root, false);
+            SewerBars = PilotDressing.SewerGate(gate, Vector3.zero);
+            gate.SetPositionAndRotation(new Vector3(-7f, 0f, -8f), Quaternion.Euler(0f, -90f, 0f));
+            // a pram left in the road, and pacifiers in the gutter
+            PilotDressing.Pram(Root, new Vector3(3.4f, 0f, 36f), 200f);
+            for (int i = 0; i < 6; i++) PilotDressing.Pacifier(Root, new Vector3((i % 2 == 0 ? -4.4f : 4.3f), 0.02f, 12f + i * 23f), i * 57f);
             for (int i = 0; i < 18; i++) Puddles.Add(new Vector3((i % 2 == 0 ? -1f : 1f) * (1.5f + (i * 7 % 3)), 0.03f, 4f + i * 9.5f));
             foreach (var p in Puddles) { var w = G.Prim(PrimitiveType.Cylinder, G.Solid(new Color(0.05f, 0.06f, 0.07f), 0.97f), Root, p, new Vector3(1.6f, 0.005f, 1.1f)); w.name = "Puddle"; }
             // ---------------- Mill Row
@@ -210,15 +227,18 @@ namespace Greymere
         {
             // the gate: chained shut. Climb it.
             var iron = Fog(S.Metal);
+            GateLeaf = new GameObject("GateLeaf").transform; GateLeaf.SetParent(Root, false); GateLeaf.position = new Vector3(-3f, 0f, 186f);
             for (float x = -42f; x <= 42f; x += 0.6f)
             {
                 if (Mathf.Abs(x) > 3f && Mathf.Abs(x) < 3.4f) continue;
                 var bar = G.Prim(PrimitiveType.Cube, iron, Root, new Vector3(x, 1.25f, 186f), new Vector3(0.05f, 2.5f, 0.05f));
+                if (Mathf.Abs(x) < 3f) bar.transform.SetParent(GateLeaf, true);
                 Surfaces.Add((bar.GetComponent<Renderer>(), S.Metal));
             }
             B(new Vector3(-42f, 2.4f, 185.95f), new Vector3(42f, 2.5f, 186.05f), S.Metal, false);
             B(new Vector3(-42f, 0.9f, 185.95f), new Vector3(42f, 1.0f, 186.05f), S.Metal, false);
-            Wall(new Vector3(-45f, 0f, 185.8f), new Vector3(45f, 2.55f, 186.2f));
+            Wall(new Vector3(-45f, 0f, 185.8f), new Vector3(-3f, 2.55f, 186.2f)); Wall(new Vector3(3f, 0f, 185.8f), new Vector3(45f, 2.55f, 186.2f));
+            var gc = GateLeaf.gameObject.AddComponent<BoxCollider>(); gc.center = new Vector3(3f, 1.27f, 0f); gc.size = new Vector3(6f, 2.55f, 0.4f);
             var chain = G.Prim(PrimitiveType.Cube, G.Solid(new Color(0.3f, 0.28f, 0.25f), 0.6f, 0.8f), Root, new Vector3(0f, 1.2f, 185.9f), new Vector3(0.5f, 0.35f, 0.08f));
             Climbable.Make(Root, new Bounds(new Vector3(0f, 1.4f, 186f), new Vector3(5.8f, 2.6f, 0.5f)), Vector3.forward);
             var sign = G.Text(Root, new Vector3(0f, 3.2f, 185.8f), 0.03f, new Color(0.7f, 0.68f, 0.6f), "ST. BRANNOCH HOSPITAL");
@@ -316,6 +336,23 @@ namespace Greymere
                     G.Prim(PrimitiveType.Cube, sheet, Root, bp + new Vector3(0f, 0.65f, 0f), new Vector3(0.95f, 0.15f, 2f));
                     G.Prim(PrimitiveType.Cylinder, Fog(S.Metal), Root, bp + new Vector3(0.7f, 0.9f, -0.9f), new Vector3(0.03f, 0.9f, 0.03f));
                 }
+            // pacifiers everywhere on the hospital floors
+            var prnd = new System.Random(12);
+            for (int i = 0; i < 26; i++)
+            {
+                Vector3 at = i < 12 ? new Vector3(-22f + (float)prnd.NextDouble() * 44f, 0.04f, 222.5f + (float)prnd.NextDouble() * 3f)
+                           : i < 20 ? new Vector3(-23f + (float)prnd.NextDouble() * 36f, 0.04f, 227f + (float)prnd.NextDouble() * 12f)
+                                    : new Vector3(-23f + (float)prnd.NextDouble() * 18f, 0.04f, 201f + (float)prnd.NextDouble() * 20f);
+                PilotDressing.Pacifier(Root, at, (float)prnd.NextDouble() * 360f);
+            }
+            // cots in the wards, some overturned
+            var cot = Fog(S.Metal);
+            for (int i = 0; i < 6; i++)
+            {
+                var c = G.Prim(PrimitiveType.Cube, cot, Root, new Vector3(-21f + i * 6.5f, 0.45f, 230f), new Vector3(0.6f, 0.4f, 0.95f), true);
+                if (i % 2 == 1) c.transform.rotation = Quaternion.Euler(0f, 20f, 85f);
+                Surfaces.Add((c.GetComponent<Renderer>(), S.Metal));
+            }
             // corridor ceiling panels: real lights in a few, the rest glow and flicker
             for (int i = 0; i < 8; i++)
             {

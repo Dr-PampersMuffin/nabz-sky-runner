@@ -264,3 +264,141 @@ if __name__ == "__main__":
     save("door_creak", door_creak()); save("slam", slam()); save("bulb_pop", bulb_pop()); save("hit_flesh", hit_flesh()); save("hit_metal", hit_metal())
     save("defib", defib()); save("shift_rise", shift_rise(), True); save("grab", grab()); save("cassette_voice", cassette_voice())
     save("music_box", music_box()); save("music_safe", safe_room(), True, 0.6); save("music_chase", chase(), True, 0.8)
+
+# ============================================================ v2: the pilot's new horrors and the sewers
+def thunder(seed):
+    r = np.random.default_rng(seed); n = N(7); tt = t(n)
+    crack = hp(noise(n), 1500) * np.exp(-tt * 9) * 0.8
+    rumble = lp(noise(n), 120) * (np.exp(-tt * 0.5) * (0.6 + 0.4 * np.abs(np.sin(2 * np.pi * tt * r.uniform(0.6, 1.2)))))
+    rolls = sum(lp(noise(n), 300) * np.exp(-((tt - r.uniform(0.3, 3)) / 0.35) ** 2) * r.uniform(0.3, 0.8) for _ in range(5))
+    return fade(reverb(crack + rumble * 1.8 + rolls, 4, 0.5, 1200), 0.002, 1.5)
+def baby_cry(seed, sec=3.2):
+    # an infant's wail: a strained voiced "waaah" with pitch breaks, far down a corridor
+    r = np.random.default_rng(seed); n = N(sec); x = np.zeros(n); st = 0.1
+    while st < sec - 0.8:
+        ln = r.uniform(0.6, 1.3); k = N(ln); tk = t(k)
+        f0 = r.uniform(380, 520) * (1 + 0.25 * np.sin(np.pi * tk / tk[-1])) * (1 + 0.03 * np.sin(2 * np.pi * 7 * tk))
+        f0 = f0 * (1 + 0.5 * (r.random(k) < 0.002).cumsum() % 2 * 0.0)  # keep the line continuous
+        ph = 2 * np.pi * np.cumsum(f0) / SR
+        v = sum(np.sin(ph * h) / h ** 0.9 for h in range(1, 9))
+        v = bp(v, 600, 4500) + bp(noise(k), 2000, 6000) * 0.15       # rough, breathy
+        env = np.sin(np.pi * tk / tk[-1]) ** 0.6
+        x[N(st):N(st) + k] += v * env
+        st += ln + r.uniform(0.25, 0.6)                               # the gasp between wails
+        g = N(0.18)
+        if N(st) + g < n: x[N(st) - g:N(st)] += bp(noise(g), 1500, 5000) * np.linspace(0, 1, g) * 0.3
+    return fade(reverb(x, 2.5, 0.55, 2500), 0.05, 0.4)
+def child_scream():
+    n = N(1.6); tt = t(n); f = 900 + 500 * np.sin(np.pi * tt / tt[-1]) + 60 * np.sin(2 * np.pi * 13 * tt)
+    v = sum(np.sin(2 * np.pi * np.cumsum(f * h) / SR) / h for h in (1, 2, 3, 4)) + noise(n) * 0.3
+    v = np.tanh(bp(v, 700, 7000) * 2.5) * np.sin(np.pi * tt / tt[-1]) ** 0.4
+    return fade(reverb(v, 2.5, 0.5), 0.01, 0.3)
+def nurse_breath():
+    n = N(3); tt = t(n)
+    x = bp(noise(n), 200, 1800) * (np.sin(np.pi * (tt % 1.5) / 1.5) ** 3)
+    x += bp(tone(70 + 10 * np.sin(2 * np.pi * 0.7 * tt), n, "saw"), 100, 800) * 0.25 * (np.sin(np.pi * (tt % 1.5) / 1.5) ** 2)
+    return loopseam(x, 0.2)
+def syringe():
+    n = N(0.7); x = hp(noise(n), 3000) * np.exp(-t(n) * 30) + bp(noise(n), 400, 1200) * np.exp(-np.maximum(0, t(n) - 0.08) * 8) * (t(n) > 0.06) * 0.7
+    return fade(x, 0.001, 0.1)
+def music_weary(sec=64):
+    # slow, worn piano over a bowed drone: grief, not action
+    n = N(sec); x = np.zeros(n)
+    chords = [(45, [57, 60, 64]), (41, [57, 60, 65]), (48, [55, 60, 64]), (40, [56, 59, 64])]
+    melody = [76, 74, 72, 71, 72, 69, 0, 0, 72, 71, 69, 67, 69, 64, 0, 0]
+    bar = 4.0
+    def piano(f, d):
+        k = N(d); tk = t(k)
+        return sum(np.sin(2 * np.pi * f * h * tk * (1 + 0.0004 * h * h)) * np.exp(-tk * (1.2 + h * 0.8)) / h for h in (1, 2, 3, 4, 5)) * np.minimum(1, tk * 200)
+    for b in range(int(sec / bar)):
+        root, ch = chords[b % 4]; st = N(b * bar)
+        if st + N(4) < n: x[st:st + N(4)] += piano(mtof(root - 12), 4) * 0.5
+        for j, m in enumerate(ch):
+            s2 = N(b * bar + 0.5 + j * 0.35)
+            if s2 + N(3.5) < n: x[s2:s2 + N(3.5)] += piano(mtof(m), 3.5) * 0.3
+        for j in range(2):
+            m = melody[(b * 2 + j) % len(melody)]
+            s3 = N(b * bar + j * 2)
+            if m and s3 + N(3) < n: x[s3:s3 + N(3)] += piano(mtof(m), 3) * 0.35
+    tt = t(n); strings = sum(np.sin(2 * np.pi * f * tt + np.sin(2 * np.pi * 5 * tt) * 0.02) for f in (110, 164.8, 220)) * (0.5 + 0.5 * np.sin(2 * np.pi * tt / 16)) * 0.06
+    x = reverb(x + lp(strings, 1500), 3.5, 0.45, 3000)
+    return np.stack([loopseam(x, 1.5), loopseam(np.roll(x, 60), 1.5)], 1)
+def rat_squeak(seed):
+    r = np.random.default_rng(seed); n = N(0.5); x = np.zeros(n)
+    for i in range(r.integers(2, 5)):
+        k = N(r.uniform(0.03, 0.08)); st = N(i * 0.1)
+        f = r.uniform(3500, 6000) * (1 + 0.3 * np.sin(np.linspace(0, np.pi, k)))
+        x[st:st + k] += np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.linspace(0, np.pi, k))
+    return fade(reverb(x, 0.8, 0.3), 0.001, 0.05)
+def skitter_loop():
+    n = N(2); x = np.zeros(n)
+    for _ in range(400):
+        p = rng.integers(0, n - 200); k = rng.integers(20, 120); x[p:p + k] += hp(noise(k), 2500) * np.exp(-np.arange(k) / 25) * rng.uniform(0.2, 1)
+    return loopseam(x, 0.1)
+def hiss():
+    n = N(1.8); tt = t(n); x = bp(noise(n), 2500, 9000) * np.sin(np.pi * tt / tt[-1]) ** 0.5
+    x += bp(noise(n), 300, 900) * 0.3 * np.exp(-tt * 2)
+    return fade(reverb(x, 1, 0.25), 0.02, 0.2)
+def worm_roar():
+    n = N(4); tt = t(n); f = 38 + 18 * np.sin(np.pi * tt / tt[-1]) + 6 * np.sin(2 * np.pi * 9 * tt)
+    v = sum(np.sin(2 * np.pi * np.cumsum(f * h) / SR) / h for h in range(1, 12)) + bp(noise(n), 100, 1500) * 0.8
+    gurg = bp(noise(n), 200, 900) * (np.sin(2 * np.pi * 17 * tt) > 0.3) * 0.5
+    return fade(reverb(np.tanh((v + gurg) * 1.8) * np.sin(np.pi * tt / tt[-1]) ** 0.4, 3, 0.45, 1500), 0.05, 0.5)
+def zombie_groan(seed):
+    r = np.random.default_rng(seed); n = N(2.6); tt = t(n); f = r.uniform(85, 120) * (1 - 0.25 * tt / tt[-1]) + 8 * np.sin(2 * np.pi * 4 * tt)
+    v = bp(tone(f, n, "saw"), 120, 1400) + bp(noise(n), 300, 2000) * 0.4
+    v *= np.sin(np.pi * tt / tt[-1]) ** 0.7 * (0.7 + 0.3 * np.sin(2 * np.pi * 3 * tt))
+    return fade(reverb(np.tanh(v * 2), 1.5, 0.3), 0.05, 0.3)
+def amb_sewer():
+    n = N(32); tt = t(n)
+    flow = lp(noise(n), 500) * 0.6 + bp(noise(n), 800, 2500) * 0.08 * (0.6 + 0.4 * np.sin(2 * np.pi * tt / 5))
+    drips = np.zeros(n)
+    for _ in range(90):
+        p = rng.integers(0, n - N(0.2)); k = N(0.06); f = rng.uniform(700, 1800)
+        drips[p:p + k] += np.sin(2 * np.pi * (f + 600 * np.exp(-t(k) * 60)) * t(k)) * np.exp(-t(k) * 50) * rng.uniform(0.1, 0.35)
+    drips = reverb(drips, 2.5, 0.6, 2500)
+    pipes = np.zeros(n)
+    for st in (5, 14, 23):
+        k = N(4); tk = t(k); g = bp(tone(48 + 10 * np.sin(2 * np.pi * 0.3 * tk), k, "saw"), 60, 500) * np.sin(np.pi * tk / tk[-1]) ** 2
+        pipes[N(st):N(st) + k] += g * 0.5
+    pipes = reverb(pipes, 4, 0.7, 1000)
+    hum = sum(np.sin(2 * np.pi * f * tt) for f in (36.7, 37.3)) * 0.15
+    x = flow + drips + pipes + hum
+    return np.stack([loopseam(x), loopseam(np.roll(x, N(0.4)))], 1)
+def valve_creak():
+    n = N(1.2); tt = t(n); f = 140 + 60 * np.sin(2 * np.pi * 1.5 * tt)
+    pulses = (np.sin(2 * np.pi * np.cumsum(f) / SR) > 0.95).astype(float)
+    return fade(reverb(bp(lp(pulses, 3000), 150, 2500) + hit_metal()[:n] * 0.15, 1.5, 0.4), 0.02, 0.2)
+def gate_open():
+    n = N(5); tt = t(n)
+    x = bp(noise(n), 60, 700) * (0.5 + 0.5 * np.sin(2 * np.pi * 0.8 * tt) ** 2) + sum(np.sin(2 * np.pi * f * tt) for f in (55, 82)) * 0.3 * np.sin(np.pi * tt / tt[-1])
+    x[-N(1):] += lp(noise(N(1)), 300) * np.exp(-t(N(1)) * 5) * 1.5
+    return fade(reverb(x, 3, 0.5, 1500), 0.2, 0.3)
+def splat():
+    n = N(0.8); x = lp(noise(n), 1200) * np.exp(-t(n) * 12) + bp(noise(n), 300, 900) * np.exp(-np.maximum(0, t(n) - 0.05) * 6) * 0.6
+    return fade(x, 0.001, 0.1)
+def music_sewer(sec=48):
+    n = N(sec); tt = t(n)
+    drone = sum(np.sin(2 * np.pi * f * tt + rng.uniform(0, 6)) for f in (32.7, 33.1, 49, 65.4)) * (0.6 + 0.4 * np.sin(2 * np.pi * tt / 12))
+    x = drone * 0.3
+    for st in np.arange(2, sec - 3, 6.0):
+        k = N(2.5); tk = t(k)
+        clang = sum(np.sin(2 * np.pi * f * tk) * np.exp(-tk * d) for f, d in [(196, 2), (277, 3), (415, 4), (622, 6)])
+        x[N(st):N(st) + k] += clang * 0.25
+    x += bp(noise(n), 200, 900) * 0.05 * (np.sin(2 * np.pi * tt / 3) > 0.7)
+    x = reverb(x, 5, 0.55, 1500)
+    return np.stack([loopseam(x, 1), loopseam(np.roll(x, 90), 1)], 1)
+
+def render_v2():
+    for i in range(3): save(f"thunder_{i}", thunder(40 + i), True)
+    for i in range(3): save(f"baby_cry_{i}", baby_cry(70 + i), g=0.8)
+    save("child_scream", child_scream()); save("nurse_breath", nurse_breath(), g=0.7); save("syringe", syringe())
+    save("music_weary", music_weary(), True, 0.55)
+    for i in range(3): save(f"rat_{i}", rat_squeak(90 + i), g=0.7)
+    save("skitter_loop", skitter_loop(), g=0.7); save("hiss", hiss()); save("worm_roar", worm_roar())
+    for i in range(3): save(f"zombie_{i}", zombie_groan(110 + i))
+    save("amb_sewer", amb_sewer(), True, 0.75); save("valve_creak", valve_creak()); save("gate_open", gate_open(), True)
+    save("splat", splat()); save("music_sewer", music_sewer(), True, 0.6)
+
+if __name__ == "__main__":
+    render_v2()

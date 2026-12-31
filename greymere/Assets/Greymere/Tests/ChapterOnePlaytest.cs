@@ -9,7 +9,12 @@ using Greymere;
 public class ChapterOnePlaytest
 {
     [UnityTest, Timeout(1500000)]
-    public IEnumerator ChapterOne_LowTide()
+    public IEnumerator Level1_LowTide() { return Play(1, "level1", "LEVEL 1  LOW TIDE"); }
+
+    [UnityTest, Timeout(1500000)]
+    public IEnumerator Level2_TheUndertow() { return Play(2, "level2", "LEVEL 2  THE UNDERTOW"); }
+
+    IEnumerator Play(int level, string file, string title)
     {
         LogAssert.ignoreFailingMessages = true;
         int errors = 0; var errLines = new System.Text.StringBuilder();
@@ -17,7 +22,9 @@ public class ChapterOnePlaytest
         Application.logMessageReceived += grab;
         Directory.CreateDirectory("ci-playtest");
         yield return null;
-        if (Object.FindAnyObjectByType<Game>() == null) new GameObject("GREYMERE").AddComponent<Game>();
+        Game.Fresh(level);
+        float w0 = Time.realtimeSinceStartup;
+        while ((Player.I == null || Story.I == null || Game.Level != level || Object.FindAnyObjectByType<Game>() == null) && Time.realtimeSinceStartup - w0 < 20f) yield return null;
         yield return null; yield return null;
         var ap = new GameObject("AutoPilot").AddComponent<AutoPilot>();
         Player.I.Invulnerable = true;
@@ -27,23 +34,24 @@ public class ChapterOnePlaytest
         {
             frames++;
             if (Time.unscaledDeltaTime > 0f) minFps = Mathf.Min(minFps, 1f / Time.unscaledDeltaTime);
-            if (frames % 600 == 0) File.WriteAllText("ci-playtest/chapter1_progress.txt", $"t {Time.time - t0:0}  beat {Story.I.Beat} {Story.I.BeatName}  waypoint {ap.Waypoint}  pos {Player.I.Feet:F1}\n" + ap.Log);
+            if (frames % 600 == 0) File.WriteAllText($"ci-playtest/{file}_progress.txt", $"t {Time.time - t0:0}  beat {Story.I.Beat} {Story.I.BeatName}  waypoint {ap.Waypoint}  pos {Player.I.Feet:F1}\n" + ap.Log);
             yield return null;
         }
         Time.timeScale = 1f;
         Application.logMessageReceived -= grab;
         var sb = new System.Text.StringBuilder();
-        sb.AppendLine("=== GREYMERE  CHAPTER 1  LOW TIDE ===");
+        sb.AppendLine($"=== GREYMERE  {title} ===");
         sb.AppendLine($"game time {Time.time - t0:0}s  frames {frames}");
         sb.AppendLine($"finished {Story.I.Finished}  beat {Story.I.Beat} {Story.I.BeatName}  waypoint {ap.Waypoint}");
-        sb.AppendLine($"pipe {Player.I.HasPipe}  key {Story.I.HasKey}  boss {(Story.I.Boss != null ? (Story.I.Boss.Defeated ? "defeated" : "alive") : "not met")}  below {Below.Active}");
+        sb.AppendLine(level == 1 ? $"pipe {Player.I.HasPipe}  ward key {Story.I.HasKey}  boss {(Story.I.Boss != null ? (Story.I.Boss.Defeated ? "defeated" : "alive") : "not met")}  below {Below.Active}" : $"valves turned {Sewer.Turned}/3  objective {Story.I.Objective}");
         sb.AppendLine($"stuck-and-moved {ap.Teleports}  creatures alive {Monster.All.Count}");
         sb.AppendLine($"errors/exceptions {errors}");
         sb.AppendLine(errLines.ToString());
         sb.AppendLine("--- route ---");
         sb.AppendLine(ap.Log.ToString());
-        File.WriteAllText("ci-playtest/chapter1.txt", sb.ToString());
+        File.WriteAllText($"ci-playtest/{file}.txt", sb.ToString());
+        Object.Destroy(ap.gameObject);
         Debug.Log(sb.ToString());
-        Assert.IsTrue(Story.I.Finished, "Chapter 1 did not reach its end");
+        Assert.IsTrue(Story.I.Finished, title + " did not reach its end");
     }
 }

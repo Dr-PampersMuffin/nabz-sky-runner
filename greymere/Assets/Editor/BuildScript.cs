@@ -147,6 +147,39 @@ public static class BuildScript
             var f = Greymere.Ferryman.Spawn(Vector3.zero); f.gameObject.SetActive(true); f.transform.position = new Vector3(-8f, 0f, 224f); f.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
             Shot("16_ferryman", new Vector3(-3f, 1.65f, 224f), new Vector3(-8f, 1.8f, 224f), false, true);
             Shot("17_below_street", new Vector3(-6f, 1.65f, 191f), new Vector3(0f, 2f, 160f), false, true);
+            // the pilot's new horrors (back in the Fog)
+            foreach (var (r, k) in town.Surfaces) if (r != null) r.sharedMaterial = Greymere.Town.Fog(k);
+            Greymere.Below.Active = false;
+            var sis = Greymere.Sister.Spawn(new Vector3(0f, 0f, 224f), 90f, 5);
+            Shot("18_ward_sister", new Vector3(2.2f, 1.2f, 224f), new Vector3(0f, 1.5f, 224f), true, true);
+            UnityEngine.Object.DestroyImmediate(sis.gameObject);
+            Shot("19_sewer_gate", new Vector3(-3.5f, 1.2f, -8f), new Vector3(-7f, 1f, -8f), false, true);
+            Shot("20_pram", new Vector3(1.5f, 1.2f, 33.5f), new Vector3(3.4f, 0.6f, 36f), false, true);
+            // LEVEL 2: the sewers
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            Greymere.Sewer.Build();
+            cam = new GameObject("CaptureCam2").AddComponent<Camera>();
+            cam.nearClipPlane = 0.03f; cam.farClipPlane = 220f; cam.fieldOfView = 95f; cam.clearFlags = CameraClearFlags.SolidColor;
+            rt = new RenderTexture(1280, 720, 24); cam.targetTexture = rt;
+            torch = new GameObject("Torch2").AddComponent<Light>();
+            torch.type = LightType.Spot; torch.range = 24f; torch.spotAngle = 52f; torch.intensity = 7f; torch.color = new Color(1f, 0.9f, 0.74f);
+            torch.transform.SetParent(cam.transform, false); torch.transform.localPosition = new Vector3(0.2f, -0.3f, 0.2f);
+            void Sew(string name, Vector3 eye, Vector3 look) { cam.backgroundColor = RenderSettings.fogColor; cam.transform.position = eye; cam.transform.rotation = Quaternion.LookRotation(look - eye); Save(cam, rt, name); n++; }
+            Sew("21_sewer_tunnel", new Vector3(-2.2f, 1.2f, 6f), new Vector3(-1f, 1f, 30f));
+            var rat = Greymere.Rat.Spawn(new Vector3(-2f, 0f, 12f), 180f, 1); var rat2 = Greymere.Rat.Spawn(new Vector3(-2.5f, 0f, 13f), 200f, 2);
+            Sew("22_giant_rats", new Vector3(-2.2f, 1.0f, 9.6f), new Vector3(-2.2f, 0.3f, 12.5f));
+            var z = Greymere.Zombie.Spawn(new Vector3(-2.2f, 0f, 20f), 180f, 3);
+            Sew("23_sewer_worker", new Vector3(-2.2f, 1.2f, 18.2f), new Vector3(-2.2f, 1.5f, 20f));
+            var ro = Greymere.Roach.Spawn(new Vector3(2.2f, 0f, 26f), 180f, 4);
+            Sew("24_headless_roach", new Vector3(2.2f, 1.0f, 24.2f), new Vector3(2.2f, 0.25f, 26f));
+            var sp = Greymere.Spider.Spawn(new Vector3(-2.2f, 3.3f, 36f), 5);
+            Sew("25_spider_ceiling", new Vector3(-2.2f, 1.2f, 33f), new Vector3(-2.2f, 3.2f, 36f));
+            var wm = Greymere.Worm.Spawn(new Vector3(0f, -0.6f, 44f), 6);
+            Sew("26_worm", new Vector3(-2.2f, 1.2f, 41f), new Vector3(0f, 0.2f, 44f));
+            Sew("27_valve_room", new Vector3(-44f, 1.2f, 30f), new Vector3(-51.6f, 1.3f, 30f));
+            Sew("28_floodgate", new Vector3(0f, 1.2f, 110f), new Vector3(0f, 1.5f, 118f));
+            var gw = Greymere.GutWorm.Spawn(new Vector3(0f, 1.6f, 140f));
+            Sew("29_gut_worm", new Vector3(-5f, 1.2f, 128f), new Vector3(0f, 2f, 140f));
             Debug.Log($"[Capture] {n} shots");
             EditorApplication.Exit(0);
         }
