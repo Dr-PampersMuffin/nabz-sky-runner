@@ -1,0 +1,41 @@
+=== GREYMERE  LEVEL 2  THE UNDERTOW ===
+game time 195s  frames 7014
+finished True  beat 26 surface  waypoint 28
+valves turned 3/3  objective RUN.  The ladder at the far end
+stuck-and-moved 4  creatures alive 55
+errors/exceptions 0
+
+--- route ---
+1122s  STUCK before waypoint 0 at (-1.1, -0.7, 5.0), moved on
+1122s  waypoint 0 Walk at (-2, 0, 5)  beat sewer
+1130s  waypoint 1 Walk at (-2, 0, 29)  beat sewer
+1136s  waypoint 2 Walk at (-19, 0, 30)  beat sewer
+1144s  waypoint 3 Walk at (-43, 0, 30)  beat sewer
+1151s  waypoint 4 Valve at (-50, 0, 30)  beat sewer
+1163s  STUCK before waypoint 5 at (-50.1, 0.0, 29.9), moved on
+1163s  waypoint 5 Walk at (-20, 0, 30)  beat sewer
+1168s  waypoint 6 Walk at (-3, 0, 30)  beat sewer
+1173s  waypoint 7 Walk at (-2, 0, 44)  beat sewer
+1174s  waypoint 8 Walk at (1, 0, 45)  beat sewer
+1179s  waypoint 9 Walk at (2, 0, 59)  beat sewer
+1185s  waypoint 10 Walk at (19, 0, 60)  beat sewer
+1192s  waypoint 11 Walk at (43, 0, 60)  beat sewer
+1199s  waypoint 12 Valve at (50, 0, 60)  beat sewer
+1212s  STUCK before waypoint 13 at (49.9, 0.0, 60.2), moved on
+1212s  waypoint 13 Walk at (20, 0, 60)  beat sewer
+1217s  waypoint 14 Walk at (3, 0, 60)  beat sewer
+1222s  waypoint 15 Walk at (2, 0, 74)  beat sewer
+1223s  waypoint 16 Walk at (-1, 0, 75)  beat sewer
+1228s  waypoint 17 Walk at (-2, 0, 89)  beat sewer
+1233s  waypoint 18 Walk at (-19, 0, 90)  beat sewer
+1241s  waypoint 19 Walk at (-43, 0, 90)  beat sewer
+1248s  waypoint 20 Valve at (-50, 0, 90)  beat sewer
+1260s  STUCK before waypoint 21 at (-50.0, 0.0, 89.9), moved on
+1260s  waypoint 21 Walk at (-20, 0, 90)  beat floodgate
+1266s  waypoint 22 Walk at (-3, 0, 90)  beat floodgate
+1274s  waypoint 23 Gate at (-2, 0, 115)  beat floodgate
+1276s  waypoint 24 Walk at (0, 0, 120)  beat floodgate
+1278s  waypoint 25 Walk at (-5, 0, 125)  beat the gut worm
+1289s  waypoint 26 Walk at (-6, 0, 159)  beat the gut worm
+1292s  waypoint 27 Walk at (-1, 0, 167)  beat the gut worm
+

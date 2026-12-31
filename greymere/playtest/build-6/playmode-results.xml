@@ -1,0 +1,270 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="2" result="Failed(Child)" total="2" passed="1" failed="1" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-31 19:16:00Z" end-time="2026-12-31 19:26:48Z" duration="648.1135302">
+  <test-suite type="TestSuite" id="1008" name="GREYMERE" fullname="GREYMERE" runstate="Runnable" testcasecount="2" result="Failed" site="Child" start-time="2026-12-31 19:16:00Z" end-time="2026-12-31 19:26:48Z" duration="648.113530" total="2" passed="1" failed="1" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <failure>
+      <message><![CDATA[One or more child tests had errors]]></message>
+    </failure>
+    <test-suite type="Assembly" id="1004" name="Greymere.PlayTests.dll" fullname="/github/workspace/greymere/Library/ScriptAssemblies/Greymere.PlayTests.dll" runstate="Runnable" testcasecount="2" result="Failed" site="Child" start-time="2026-12-31 19:16:00Z" end-time="2026-12-31 19:26:48Z" duration="648.099839" total="2" passed="1" failed="1" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="137" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <failure>
+        <message><![CDATA[One or more child tests had errors]]></message>
+      </failure>
+      <test-suite type="TestFixture" id="1001" name="ChapterOnePlaytest" fullname="ChapterOnePlaytest" classname="ChapterOnePlaytest" runstate="Runnable" testcasecount="2" result="Failed" site="Child" start-time="2026-12-31 19:16:00Z" end-time="2026-12-31 19:26:48Z" duration="648.097787" total="2" passed="1" failed="1" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <failure>
+          <message><![CDATA[One or more child tests had errors]]></message>
+        </failure>
+        <test-case id="1002" name="Level1_LowTide" fullname="ChapterOnePlaytest.Level1_LowTide" methodname="Level1_LowTide" classname="ChapterOnePlaytest" runstate="Runnable" seed="74188490" result="Failed" start-time="2026-12-31 19:16:00Z" end-time="2026-12-31 19:25:10Z" duration="550.138950" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="Timeout" value="1500000" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <failure>
+            <message><![CDATA[  LEVEL 1  LOW TIDE did not reach its end
+  Expected: True
+  But was:  False
+]]></message>
+            <stack-trace><![CDATA[at ChapterOnePlaytest+<Play>d__2.MoveNext () [0x0058e] in /github/workspace/greymere/Assets/Greymere/Tests/ChapterOnePlaytest.cs:56
+at UnityEngine.TestTools.TestEnumerator+<Execute>d__7.MoveNext () [0x0004e] in ./Library/PackageCache/com.unity.test-framework@d74e8e2cf45a/UnityEngine.TestRunner/NUnitExtensions/Attributes/TestEnumerator.cs:44
+]]></stack-trace>
+          </failure>
+          <output><![CDATA[
+IgnoreFailingMessages:true
+[GREYMERE] started
+[Story] beat 1 bridge
+[Story] beat 2 mill row
+[Story] beat 3 diner
+[Story] beat 4 the drowned
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+[Story] beat 5 gate
+[Story] beat 6 grounds
+[Story] beat 7 stair room
+[Story] beat 8 corridor
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+[Story] beat 9 ward 4 key
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+[Story] beat 10 the shift
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+[Story] beat 11 the below
+[Story] beat 12 night nurse
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+Setting the duration while system is still playing is not supported. Please wait until the system has stopped and all particles have expired or call Stop with ParticleSystemStopBehavior.StopEmittingAndClear to completely stop the system.
+=== GREYMERE  LEVEL 1  LOW TIDE ===
+game time 1100s  frames 39557
+finished False  beat 12 night nurse  waypoint 31
+pipe True  ward key True  boss not met  below True
+stuck-and-moved 77  creatures alive 6
+errors/exceptions 0
+
+--- route ---
+15s  waypoint 0 Walk at (2, 0, -11)  beat bridge
+28s  waypoint 1 Walk at (0, 0, 29)  beat mill row
+36s  waypoint 2 Walk at (0, 0, 54)  beat mill row
+39s  waypoint 3 Walk at (8, 0, 60)  beat mill row
+41s  waypoint 4 Walk at (13, 0, 61)  beat diner
+44s  waypoint 5 Use at (18, 0, 59)  beat diner
+45s  waypoint 6 Walk at (15, 0, 61)  beat diner
+47s  waypoint 7 Walk at (9, 0, 61)  beat the drowned
+53s  waypoint 8 Walk at (0, 0, 74)  beat the drowned
+86s  waypoint 9 Walk at (0, 0, 181)  beat gate
+90s  waypoint 10 Climb at (0, 0, 188)  beat grounds
+91s  waypoint 11 Walk at (0, 0, 191)  beat grounds
+100s  waypoint 12 Walk at (27, 0, 196)  beat grounds
+103s  waypoint 13 Walk at (25, 0, 204)  beat grounds
+106s  waypoint 14 Climb at (24, 4, 204)  beat grounds
+106s  waypoint 15 Walk at (22, 4, 205)  beat stair room
+107s  waypoint 16 Walk at (21, 4, 206)  beat stair room
+111s  waypoint 17 Walk at (20, 0, 219)  beat corridor
+113s  waypoint 18 Walk at (20, 0, 223)  beat corridor
+123s  waypoint 19 Walk at (-11, 0, 224)  beat corridor
+124s  waypoint 20 Walk at (-12, 0, 221)  beat corridor
+129s  waypoint 21 Use at (-14, 0, 207)  beat corridor
+133s  waypoint 22 Walk at (-12, 0, 219)  beat ward 4 key
+134s  waypoint 23 Walk at (-12, 0, 223)  beat ward 4 key
+142s  waypoint 24 Use at (9, 0, 225)  beat ward 4 key
+144s  waypoint 25 Walk at (10, 0, 229)  beat ward 4 key
+153s  waypoint 26 WaitShift at (10, 0, 230)  beat the below
+154s  waypoint 27 Walk at (10, 0, 225)  beat the below
+157s  waypoint 28 Walk at (18, 0, 225)  beat the below
+159s  waypoint 29 Walk at (19, 0, 230)  beat night nurse
+163s  waypoint 30 Boss at (19, 0, 233)  beat night nurse
+175s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+187s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+199s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+211s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+223s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+235s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+247s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+259s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+271s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+283s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+295s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+307s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+319s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+331s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+343s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+355s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+367s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+379s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+391s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+403s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+415s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+427s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+440s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+452s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+464s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+476s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+488s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+500s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+512s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+524s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+536s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+548s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+560s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+572s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+584s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+596s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+608s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+620s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+632s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+644s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+656s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+668s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+680s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+692s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+705s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+717s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+729s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+741s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+753s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+765s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+777s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+789s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+801s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+813s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+825s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+837s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+849s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+861s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+873s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+885s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+897s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+909s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+921s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+933s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+945s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+957s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+969s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+981s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+993s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+1005s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+1018s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+1030s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+1042s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+1054s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+1066s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+1078s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+1090s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+
+
+]]></output>
+        </test-case>
+        <test-case id="1003" name="Level2_TheUndertow" fullname="ChapterOnePlaytest.Level2_TheUndertow" methodname="Level2_TheUndertow" classname="ChapterOnePlaytest" runstate="Runnable" seed="650605607" result="Passed" start-time="2026-12-31 19:25:10Z" end-time="2026-12-31 19:26:48Z" duration="97.934444" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="Timeout" value="1500000" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[
+IgnoreFailingMessages:true
+[GREYMERE] started
+[Story] beat 20 sewer
+[Story] beat 24 floodgate
+[Story] beat 25 the gut worm
+[Story] beat 26 surface
+=== GREYMERE  LEVEL 2  THE UNDERTOW ===
+game time 195s  frames 7014
+finished True  beat 26 surface  waypoint 28
+valves turned 3/3  objective RUN.  The ladder at the far end
+stuck-and-moved 4  creatures alive 55
+errors/exceptions 0
+
+--- route ---
+1122s  STUCK before waypoint 0 at (-1.1, -0.7, 5.0), moved on
+1122s  waypoint 0 Walk at (-2, 0, 5)  beat sewer
+1130s  waypoint 1 Walk at (-2, 0, 29)  beat sewer
+1136s  waypoint 2 Walk at (-19, 0, 30)  beat sewer
+1144s  waypoint 3 Walk at (-43, 0, 30)  beat sewer
+1151s  waypoint 4 Valve at (-50, 0, 30)  beat sewer
+1163s  STUCK before waypoint 5 at (-50.1, 0.0, 29.9), moved on
+1163s  waypoint 5 Walk at (-20, 0, 30)  beat sewer
+1168s  waypoint 6 Walk at (-3, 0, 30)  beat sewer
+1173s  waypoint 7 Walk at (-2, 0, 44)  beat sewer
+1174s  waypoint 8 Walk at (1, 0, 45)  beat sewer
+1179s  waypoint 9 Walk at (2, 0, 59)  beat sewer
+1185s  waypoint 10 Walk at (19, 0, 60)  beat sewer
+1192s  waypoint 11 Walk at (43, 0, 60)  beat sewer
+1199s  waypoint 12 Valve at (50, 0, 60)  beat sewer
+1212s  STUCK before waypoint 13 at (49.9, 0.0, 60.2), moved on
+1212s  waypoint 13 Walk at (20, 0, 60)  beat sewer
+1217s  waypoint 14 Walk at (3, 0, 60)  beat sewer
+1222s  waypoint 15 Walk at (2, 0, 74)  beat sewer
+1223s  waypoint 16 Walk at (-1, 0, 75)  beat sewer
+1228s  waypoint 17 Walk at (-2, 0, 89)  beat sewer
+1233s  waypoint 18 Walk at (-19, 0, 90)  beat sewer
+1241s  waypoint 19 Walk at (-43, 0, 90)  beat sewer
+1248s  waypoint 20 Valve at (-50, 0, 90)  beat sewer
+1260s  STUCK before waypoint 21 at (-50.0, 0.0, 89.9), moved on
+1260s  waypoint 21 Walk at (-20, 0, 90)  beat floodgate
+1266s  waypoint 22 Walk at (-3, 0, 90)  beat floodgate
+1274s  waypoint 23 Gate at (-2, 0, 115)  beat floodgate
+1276s  waypoint 24 Walk at (0, 0, 120)  beat floodgate
+1278s  waypoint 25 Walk at (-5, 0, 125)  beat the gut worm
+1289s  waypoint 26 Walk at (-6, 0, 159)  beat the gut worm
+1292s  waypoint 27 Walk at (-1, 0, 167)  beat the gut worm
+
+
+Saving results to: /root/.config/unity3d/Embur/GREYMERE/TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

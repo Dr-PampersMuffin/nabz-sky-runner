@@ -1,0 +1,108 @@
+t 1085  beat 12 night nurse  waypoint 31  pos (19.0, 0.0, 232.6)
+15s  waypoint 0 Walk at (2, 0, -11)  beat bridge
+28s  waypoint 1 Walk at (0, 0, 29)  beat mill row
+36s  waypoint 2 Walk at (0, 0, 54)  beat mill row
+39s  waypoint 3 Walk at (8, 0, 60)  beat mill row
+41s  waypoint 4 Walk at (13, 0, 61)  beat diner
+44s  waypoint 5 Use at (18, 0, 59)  beat diner
+45s  waypoint 6 Walk at (15, 0, 61)  beat diner
+47s  waypoint 7 Walk at (9, 0, 61)  beat the drowned
+53s  waypoint 8 Walk at (0, 0, 74)  beat the drowned
+86s  waypoint 9 Walk at (0, 0, 181)  beat gate
+90s  waypoint 10 Climb at (0, 0, 188)  beat grounds
+91s  waypoint 11 Walk at (0, 0, 191)  beat grounds
+100s  waypoint 12 Walk at (27, 0, 196)  beat grounds
+103s  waypoint 13 Walk at (25, 0, 204)  beat grounds
+106s  waypoint 14 Climb at (24, 4, 204)  beat grounds
+106s  waypoint 15 Walk at (22, 4, 205)  beat stair room
+107s  waypoint 16 Walk at (21, 4, 206)  beat stair room
+111s  waypoint 17 Walk at (20, 0, 219)  beat corridor
+113s  waypoint 18 Walk at (20, 0, 223)  beat corridor
+123s  waypoint 19 Walk at (-11, 0, 224)  beat corridor
+124s  waypoint 20 Walk at (-12, 0, 221)  beat corridor
+129s  waypoint 21 Use at (-14, 0, 207)  beat corridor
+133s  waypoint 22 Walk at (-12, 0, 219)  beat ward 4 key
+134s  waypoint 23 Walk at (-12, 0, 223)  beat ward 4 key
+142s  waypoint 24 Use at (9, 0, 225)  beat ward 4 key
+144s  waypoint 25 Walk at (10, 0, 229)  beat ward 4 key
+153s  waypoint 26 WaitShift at (10, 0, 230)  beat the below
+154s  waypoint 27 Walk at (10, 0, 225)  beat the below
+157s  waypoint 28 Walk at (18, 0, 225)  beat the below
+159s  waypoint 29 Walk at (19, 0, 230)  beat night nurse
+163s  waypoint 30 Boss at (19, 0, 233)  beat night nurse
+175s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+187s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+199s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+211s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+223s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+235s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+247s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+259s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+271s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+283s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+295s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+307s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+319s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+331s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+343s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+355s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+367s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+379s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+391s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+403s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+415s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+427s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+440s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+452s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+464s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+476s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+488s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+500s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+512s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+524s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+536s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+548s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+560s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+572s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+584s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+596s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+608s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+620s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+632s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+644s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+656s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+668s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+680s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+692s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+705s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+717s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+729s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+741s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+753s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+765s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+777s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+789s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+801s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+813s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+825s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+837s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+849s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+861s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+873s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+885s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+897s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+909s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+921s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+933s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+945s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+957s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+969s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+981s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+993s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+1005s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+1018s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+1030s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+1042s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+1054s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+1066s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
+1078s  STUCK before waypoint 31 at (19.0, 0.0, 232.6), moved on
