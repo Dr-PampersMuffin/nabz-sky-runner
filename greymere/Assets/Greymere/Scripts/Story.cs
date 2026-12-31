@@ -194,8 +194,12 @@ namespace Greymere
             Say("THE NIGHT NURSE.\nShe brings the dead back.  Break her cart!", 5f);
             yield return new WaitUntil(() => Boss.Defeated);
             bool gotKey = false;
-            Pickup.Make(Boss.Cart.HitPoint + Vector3.up * 0.25f, "key", () => { gotKey = true; Say("THE KEY.  Iron, heavy, a tag:  STORM DRAIN.", 4f); });
-            Say("Something fell out of the cart's drawer.  A key.", 4f);
+            // the cart's drawer bursts open and a key skids across the tiles to your feet
+            Vector3 fw = P.Head.forward; fw.y = 0f; fw.Normalize();
+            Vector3 keyAt = P.Feet + fw * 0.7f + Vector3.up * 0.06f;
+            Pickup.Make(keyAt, "key", () => { gotKey = true; Say("THE KEY.  Iron, heavy, a tag:  STORM DRAIN.", 4f); });
+            Snd.At("hit_metal", keyAt, 0.8f, 1.7f, 15f);
+            Say("The cart's drawer bursts open.  A key skids across the tiles to my feet.", 4.5f);
             yield return new WaitUntil(() => gotKey);
             Objective = "Get back to the storm drain by the bridge";
 

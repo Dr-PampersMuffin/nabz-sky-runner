@@ -58,9 +58,9 @@ namespace Greymere
         {
             Root = new GameObject("Sewers").transform; Valves.Clear(); Turned = 0;
             Mats();
-            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Exponential; RenderSettings.fogDensity = 0.11f;
-            RenderSettings.fogColor = new Color(0.012f, 0.014f, 0.01f);
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight = new Color(0.03f, 0.035f, 0.03f);
+            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Exponential; RenderSettings.fogDensity = 0.075f;
+            RenderSettings.fogColor = new Color(0.03f, 0.034f, 0.024f);
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight = new Color(0.1f, 0.105f, 0.085f);
             Below.NoReflections();
             // ---- the main tunnel, z 0..118, with side openings at z 30 (west), 60 (east), 90 (west)
             Tunnel(new Vector3(0f, 0f, -4f), new Vector3(0f, 0f, 118f), true);
@@ -77,7 +77,7 @@ namespace Greymere
             Side(-1, 30f, "A"); Side(1, 60f, "B"); Side(-1, 90f, "C");
             // ---- the floodgate and the Gut beyond it
             Floodgate = Box(new Vector3(-3f, -1.2f, 117.6f), new Vector3(3f, 3.6f, 118.2f), iron);
-            G.Text(Floodgate.transform, new Vector3(0f, 0.25f, -0.52f), 0.02f, new Color(0.6f, 0.5f, 0.3f), "FLOODGATE\nOPENS WHEN VALVES A  B  C\nARE TURNED").transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            G.Text(Root, new Vector3(0f, 2.4f, 117.5f), 0.02f, new Color(0.75f, 0.62f, 0.38f), "FLOODGATE\nOPENS WHEN VALVES A  B  C\nARE TURNED");
             Gut();
             // ---- the blood-water in the channels
             Water = G.Prim(PrimitiveType.Quad, G.Solid(new Color(0.16f, 0.015f, 0.01f), 0.97f), Root, new Vector3(0f, WaterTop, 80f), new Vector3(200f, 200f, 1f));
@@ -198,10 +198,16 @@ namespace Greymere
         static void Lights()
         {
             // a few red work lamps; glowing fungus; otherwise only your torch
-            foreach (var p in new[] { new Vector3(0f, 3.3f, 30f), new Vector3(0f, 3.3f, 60f), new Vector3(0f, 3.3f, 90f), new Vector3(0f, 8f, 140f) })
+            var lamps = new List<Vector3>();
+            for (float z = 8f; z < 118f; z += 16f) lamps.Add(new Vector3(0f, 3.3f, z));
+            lamps.Add(ValveRoom(0) + Vector3.up * 4f); lamps.Add(ValveRoom(1) + Vector3.up * 4f); lamps.Add(ValveRoom(2) + Vector3.up * 4f);
+            lamps.Add(new Vector3(0f, 8f, 135f)); lamps.Add(new Vector3(0f, 8f, 155f));
+            int li = 0;
+            foreach (var p in lamps)
             {
                 var g = new GameObject("WorkLamp"); g.transform.SetParent(Root, false); g.transform.position = p;
-                var l = g.AddComponent<Light>(); l.type = LightType.Point; l.range = 9f; l.intensity = 1.6f; l.color = new Color(0.9f, 0.08f, 0.04f);
+                bool warm = li++ % 2 == 0;
+                var l = g.AddComponent<Light>(); l.type = LightType.Point; l.range = 11f; l.intensity = warm ? 2.2f : 2.6f; l.color = warm ? new Color(1f, 0.55f, 0.25f) : new Color(0.95f, 0.1f, 0.05f);
                 g.AddComponent<Flicker>();
                 G.Prim(PrimitiveType.Sphere, G.Glow(new Color(0.9f, 0.1f, 0.05f)), Root, p, Vector3.one * 0.18f);
             }

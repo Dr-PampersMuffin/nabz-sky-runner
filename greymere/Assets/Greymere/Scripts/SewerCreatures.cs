@@ -69,8 +69,8 @@ namespace Greymere
         {
             Init();
             HP = 95f; Speed = 1.0f + (seed % 2) * 0.25f; Damage = 26f; HearRange = 14f;
-            var overall = G.Solid(new Color(0.28f, 0.3f, 0.12f), 0.5f);
-            var skin = Skin(new Color(0.55f, 0.5f, 0.48f));
+            var overall = G.Tex("chitin", new Color(1.1f, 1.25f, 0.9f), 2f, 0.45f);
+            var skin = Skin(new Color(0.5f, 0.46f, 0.45f));
             var blood = G.Tex("blood", Color.white, 1f, 0.92f); var meat = G.Tex("flesh", Color.white, 1f, 0.9f);
             Part(body, G.Blob(seed, 0.3f), overall, new Vector3(0f, 1.15f, 0f), new Vector3(0.6f, 0.75f, 0.4f), Vector3.zero);
             for (int s = -1; s <= 1; s += 2) Part(body, G.Blob(seed + 2 + s, 0.25f), overall, new Vector3(s * 0.15f, 0.42f, 0f), new Vector3(0.22f, 0.85f, 0.22f), Vector3.zero);
